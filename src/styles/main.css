@@ -1,0 +1,155 @@
+@import 'tailwindcss';
+
+:root {
+  font-family: system-ui, sans-serif;
+  color: #242b28;
+  background: #f4f3ef;
+  color-scheme: light dark;
+  --paper: #fffefa;
+  --line: #d9dcd5;
+  --muted: #5f6c64;
+  --accent: #365e4a;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  padding: 0.45rem 0.7rem;
+  border-radius: 5px;
+}
+button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font-weight: 750;
+  font-size: 1.15rem;
+}
+.save-status {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: 2rem;
+  max-width: 112rem;
+  margin: auto;
+  padding: 2rem;
+}
+.sidebar h2 {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.current-note {
+  border-left: 2px solid var(--accent);
+  padding: 0.7rem;
+  overflow-wrap: anywhere;
+}
+.paper {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  width: 100%;
+  max-width: 55rem;
+  min-width: 0;
+  min-height: 68vh;
+  padding: clamp(1rem, 3vw, 3rem);
+}
+.note-title {
+  width: 100%;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 650;
+  background: transparent;
+  border: none;
+  margin-bottom: 1rem;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.tiptap {
+  min-height: 45vh;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+.tiptap h2 {
+  font-size: 1.4rem;
+  font-weight: bold;
+}
+.tiptap p {
+  margin: 0.6rem 0;
+}
+.tiptap ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+.tiptap pre {
+  background: #262d30;
+  color: #e4e8df;
+  padding: 1rem;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+.hljs-keyword,
+.hljs-built_in {
+  color: #c0abff;
+}
+.hljs-string {
+  color: #b6d39b;
+}
+.hljs-number,
+.hljs-literal {
+  color: #efbe92;
+}
+.hljs-comment {
+  color: #9aa6ac;
+}
+@media (max-width: 700px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .sidebar {
+    display: none;
+  }
+  .app-header {
+    padding: 1rem;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #e6e8e2;
+    background: #202622;
+    --paper: #282f2b;
+    --line: #48524b;
+    --muted: #b3bdb5;
+    --accent: #a5cbad;
+  }
+}
