@@ -1,0 +1,241 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow C: handwriting",
+    "locale": "en",
+    "output": "docs/diagrams/handwriting-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person or browser"
+        },
+        "frontend": {
+          "label": "UI step (main thread)"
+        },
+        "backend": {
+          "label": "Application logic (main thread)"
+        },
+        "messagebus": {
+          "label": "Web Worker or async step"
+        },
+        "database": {
+          "label": "Local storage"
+        },
+        "security": {
+          "label": "Failure or guard"
+        },
+        "cloud": {
+          "label": "Planned, not built"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "user",
+      "label": "Writer"
+    },
+    {
+      "id": "view",
+      "label": "Ink surface (area or page)"
+    },
+    {
+      "id": "ink",
+      "label": "Ink engine and renderer"
+    },
+    {
+      "id": "doc",
+      "label": "Editor document"
+    }
+  ],
+  "mainPath": ["mode", "capture", "process", "live", "commit", "attrs", "autosave", "shown"],
+  "nodes": [
+    {
+      "id": "mode",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Handwriting mode",
+      "sublabel": "pen, pencil, highlighter",
+      "explanation": "A handwriting area inside a typed document, or a handwritten note, chapter or page. The tools follow the open document's own writing mode, never its notebook's."
+    },
+    {
+      "id": "capture",
+      "lane": "view",
+      "col": 1,
+      "type": "frontend",
+      "label": "Capture pointer",
+      "sublabel": "pointer capture, coalesced"
+    },
+    {
+      "id": "process",
+      "lane": "ink",
+      "col": 2,
+      "type": "backend",
+      "label": "Process points",
+      "sublabel": "pressure width, simplify"
+    },
+    {
+      "id": "live",
+      "lane": "ink",
+      "col": 3,
+      "type": "backend",
+      "label": "Render live stroke",
+      "sublabel": "Canvas 2D, per frame"
+    },
+    {
+      "id": "commit",
+      "lane": "view",
+      "col": 4,
+      "type": "frontend",
+      "label": "Commit on pointer up",
+      "sublabel": "encode packed stroke"
+    },
+    {
+      "id": "attrs",
+      "lane": "doc",
+      "col": 4,
+      "type": "database",
+      "label": "Write ink node",
+      "sublabel": "area: editor txn; page: page doc",
+      "explanation": "A handwriting area updates its inkBlock attributes in one editor transaction. A full handwritten page writes the single inkBlock of its own page document, so autosave, versions and recovery work the same for both."
+    },
+    {
+      "id": "autosave",
+      "lane": "doc",
+      "col": 5,
+      "type": "database",
+      "label": "Autosave",
+      "sublabel": "Flow B"
+    },
+    {
+      "id": "shown",
+      "lane": "user",
+      "col": 5,
+      "type": "external",
+      "label": "Stroke on page"
+    },
+    {
+      "id": "erase",
+      "lane": "ink",
+      "col": 1,
+      "type": "backend",
+      "label": "Eraser",
+      "sublabel": "hit-test whole strokes"
+    },
+    {
+      "id": "lasso",
+      "lane": "ink",
+      "col": 0,
+      "type": "backend",
+      "label": "Lasso select",
+      "sublabel": "move, delete, recognise"
+    },
+    {
+      "id": "undo",
+      "lane": "doc",
+      "col": 3,
+      "type": "database",
+      "label": "Undo and redo",
+      "sublabel": "editor or page-stack history"
+    }
+  ],
+  "edges": [
+    {
+      "id": "mode-capture",
+      "from": "mode",
+      "to": "capture",
+      "role": "main"
+    },
+    {
+      "id": "capture-process",
+      "from": "capture",
+      "to": "process",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "process-live",
+      "from": "process",
+      "to": "live",
+      "role": "main"
+    },
+    {
+      "id": "live-commit",
+      "from": "live",
+      "to": "commit",
+      "role": "main"
+    },
+    {
+      "id": "commit-attrs",
+      "from": "commit",
+      "to": "attrs",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "attrs-autosave",
+      "from": "attrs",
+      "to": "autosave",
+      "role": "main"
+    },
+    {
+      "id": "autosave-shown",
+      "from": "autosave",
+      "to": "shown",
+      "role": "main"
+    },
+    {
+      "id": "capture-erase",
+      "from": "capture",
+      "to": "erase",
+      "label": "eraser tool",
+      "role": "branch"
+    },
+    {
+      "id": "mode-lasso",
+      "from": "mode",
+      "to": "lasso",
+      "label": "lasso tool",
+      "role": "branch"
+    },
+    {
+      "id": "erase-attrs",
+      "from": "erase",
+      "to": "attrs",
+      "label": "remove strokes",
+      "role": "branch"
+    },
+    {
+      "id": "undo-attrs",
+      "from": "undo",
+      "to": "attrs",
+      "label": "restore attrs",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Implemented",
+      "items": [
+        "Strokes stay editable vectors: [x, y, pressure, dt] packed into flat number arrays",
+        "Shapes, highlighter, lasso move/delete, zoom and block resize",
+        "Undo/redo use the editor history in typed documents and a bounded page-stack history on handwritten pages",
+        "Full-page handwriting is available to any note or chapter (standalone, in a notebook or in a manuscript)",
+        "Page paper inherits app → notebook → note or chapter → page; only pages near the view mount canvases"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Not used or planned",
+      "items": [
+        "Perfect Freehand is not a dependency; renderer.ts draws pressure-aware strokes itself",
+        "Binary (typed-array) stroke encoding is planned; today the packed arrays are JSON"
+      ]
+    }
+  ]
+}

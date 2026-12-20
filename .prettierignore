@@ -5,3 +5,10 @@ playwright-report
 test-results
 package-lock.json
 .husky/_
+.impeccable/hook.cache.json
+.archify
+# Local tooling runtime files, generated outside the project
+.github/modernize/.runtime
+# Generated Archify diagram viewers and exports
+docs/diagrams/*.html
+docs/diagrams/*.svg

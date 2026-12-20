@@ -14,12 +14,14 @@ for (let i = 0; i < args.length; i++) {
   if (arg === '--grep' || arg === '-g') {
     if (!args[i + 1]) fail('Provide a grep expression.')
     options.push('--grep', args[++i])
-  } else if (arg === '--headed' || arg === '--list') {
+  } else if (arg === '--headed' || arg === '--list' || arg === '--update-snapshots') {
     options.push(arg)
   } else {
     const path = resolve(root, arg)
     if (!existsSync(path) || !statSync(path).isFile() || !/\.spec\.ts$/.test(path)) {
-      fail('Pass specific tests/e2e/*.spec.ts files, optionally with --grep, --headed or --list.')
+      fail(
+        'Pass specific tests/e2e/*.spec.ts files, optionally with --grep, --headed, --list or --update-snapshots.',
+      )
     }
     const inside = relative(specRoot, realpathSync(path))
     if (inside.startsWith('..') || isAbsolute(inside)) fail('Spec must be inside tests/e2e.')

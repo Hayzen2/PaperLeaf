@@ -1,0 +1,234 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow F: writing assistance",
+    "locale": "en",
+    "output": "docs/diagrams/writing-assistance-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person or browser"
+        },
+        "frontend": {
+          "label": "UI step (main thread)"
+        },
+        "backend": {
+          "label": "Application logic (main thread)"
+        },
+        "messagebus": {
+          "label": "Web Worker or async step"
+        },
+        "database": {
+          "label": "Local storage"
+        },
+        "security": {
+          "label": "Failure or guard"
+        },
+        "cloud": {
+          "label": "Planned, not built"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "user",
+      "label": "Writer"
+    },
+    {
+      "id": "plugin",
+      "label": "Assist plugin (main thread)"
+    },
+    {
+      "id": "worker",
+      "label": "Spelling worker"
+    },
+    {
+      "id": "ui",
+      "label": "Suggestion popover"
+    },
+    {
+      "id": "fail",
+      "label": "Failure",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": ["type", "changed", "debounce", "check", "decorate", "popup", "choose", "apply"],
+  "nodes": [
+    {
+      "id": "type",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Type in a paragraph"
+    },
+    {
+      "id": "changed",
+      "lane": "plugin",
+      "col": 1,
+      "type": "backend",
+      "label": "Collect changed words",
+      "sublabel": "skips code and ink blocks"
+    },
+    {
+      "id": "debounce",
+      "lane": "plugin",
+      "col": 2,
+      "type": "backend",
+      "label": "Debounce",
+      "sublabel": "300 to 450 ms"
+    },
+    {
+      "id": "check",
+      "lane": "worker",
+      "col": 3,
+      "type": "messagebus",
+      "label": "Check and suggest",
+      "sublabel": "nspell, custom words"
+    },
+    {
+      "id": "complete",
+      "lane": "worker",
+      "col": 2,
+      "type": "messagebus",
+      "label": "Rank completions",
+      "sublabel": "dictionary + document words"
+    },
+    {
+      "id": "decorate",
+      "lane": "plugin",
+      "col": 4,
+      "type": "backend",
+      "label": "Underline misspellings",
+      "sublabel": "ProseMirror decorations"
+    },
+    {
+      "id": "popup",
+      "lane": "ui",
+      "col": 4,
+      "type": "frontend",
+      "label": "Cursor popup",
+      "sublabel": "corrections or completions"
+    },
+    {
+      "id": "choose",
+      "lane": "user",
+      "col": 5,
+      "type": "external",
+      "label": "Accept or dismiss",
+      "sublabel": "Tab, Enter, Esc, click"
+    },
+    {
+      "id": "apply",
+      "lane": "plugin",
+      "col": 5,
+      "type": "backend",
+      "label": "Replace word",
+      "sublabel": "normal undoable edit"
+    },
+    {
+      "id": "nodict",
+      "lane": "fail",
+      "col": 3,
+      "type": "security",
+      "label": "Spelling unavailable",
+      "sublabel": "dictionary failed to load"
+    }
+  ],
+  "edges": [
+    {
+      "id": "type-changed",
+      "from": "type",
+      "to": "changed",
+      "role": "main"
+    },
+    {
+      "id": "changed-debounce",
+      "from": "changed",
+      "to": "debounce",
+      "role": "main"
+    },
+    {
+      "id": "debounce-check",
+      "from": "debounce",
+      "to": "check",
+      "label": "postMessage",
+      "role": "main",
+      "variant": "dashed"
+    },
+    {
+      "id": "check-decorate",
+      "from": "check",
+      "to": "decorate",
+      "label": "misspelled words",
+      "role": "main",
+      "variant": "dashed"
+    },
+    {
+      "id": "decorate-popup",
+      "from": "decorate",
+      "to": "popup",
+      "label": "click word",
+      "role": "main"
+    },
+    {
+      "id": "popup-choose",
+      "from": "popup",
+      "to": "choose",
+      "role": "main"
+    },
+    {
+      "id": "choose-apply",
+      "from": "choose",
+      "to": "apply",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "changed-complete",
+      "from": "changed",
+      "to": "complete",
+      "label": "prefix at cursor",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "complete-popup",
+      "from": "complete",
+      "to": "popup",
+      "label": "completions",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "check-nodict",
+      "from": "check",
+      "to": "nodict",
+      "label": "load error",
+      "role": "error",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Implemented",
+      "items": [
+        "The worker and its SCOWL Hunspell dictionary load on first use, from this origin",
+        "Custom words come from settings; Add to dictionary updates the worker",
+        "No LLM, grammar service or network correction"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Limits",
+      "items": [
+        "Dictionary files are not precached, so spelling may be unavailable offline unless the browser cached them",
+        "The dictionary is US English"
+      ]
+    }
+  ]
+}

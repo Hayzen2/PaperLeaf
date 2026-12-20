@@ -1,0 +1,149 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow J: unifying books and notebooks (schema v3)",
+    "locale": "en",
+    "output": "docs/diagrams/database-migration-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": { "label": "Person or browser" },
+        "backend": { "label": "Application logic (main thread)" },
+        "database": { "label": "Local storage" },
+        "security": { "label": "Failure or guard" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "user", "label": "Writer and browser" },
+    { "id": "db", "label": "Dexie / IndexedDB" },
+    { "id": "mig", "label": "migrate.ts (pure)" },
+    { "id": "backup", "label": "Backup restore" }
+  ],
+  "mainPath": ["launch", "check", "read", "upgrade", "write", "ready"],
+  "nodes": [
+    {
+      "id": "launch",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Open Paperleaf",
+      "sublabel": "database stored at v2"
+    },
+    {
+      "id": "check",
+      "lane": "db",
+      "col": 1,
+      "type": "database",
+      "label": "Version-change transaction",
+      "sublabel": "v2 → v3, stores unchanged",
+      "explanation": "db.ts declares version 3 with the same stores and indexes. Dexie runs the upgrade inside the version-change transaction before any other code reads the library."
+    },
+    {
+      "id": "read",
+      "lane": "db",
+      "col": 2,
+      "type": "database",
+      "label": "Read all items",
+      "sublabel": "documents and versions untouched"
+    },
+    {
+      "id": "upgrade",
+      "lane": "mig",
+      "col": 3,
+      "type": "backend",
+      "label": "upgradeLegacyItems",
+      "sublabel": "book → manuscript notebook",
+      "explanation": "Each book keeps its id, title, order, timestamps, tags, favourite, Trash state and paper defaults, and becomes kind notebook with structure manuscript; bookMode becomes the default writing mode. Chapters of handwritten books (even inside folders) get writing = handwritten. Current items pass through unchanged."
+    },
+    {
+      "id": "write",
+      "lane": "db",
+      "col": 4,
+      "type": "database",
+      "label": "Put changed rows only",
+      "sublabel": "same ids, same parents"
+    },
+    {
+      "id": "ready",
+      "lane": "user",
+      "col": 5,
+      "type": "external",
+      "label": "Library opens intact",
+      "sublabel": "tabs, favourites, Trash kept"
+    },
+    {
+      "id": "rollback",
+      "lane": "mig",
+      "col": 5,
+      "type": "security",
+      "label": "Any error rolls back",
+      "sublabel": "stays at v2; retried next launch"
+    },
+    {
+      "id": "restore",
+      "lane": "backup",
+      "col": 1,
+      "type": "external",
+      "label": "Restore an older backup",
+      "sublabel": "JSON with book items"
+    },
+    {
+      "id": "parse",
+      "lane": "backup",
+      "col": 2,
+      "type": "backend",
+      "label": "parseBackup",
+      "sublabel": "upgrades before writing"
+    }
+  ],
+  "edges": [
+    { "id": "launch-check", "from": "launch", "to": "check", "role": "main" },
+    { "id": "check-read", "from": "check", "to": "read", "role": "main" },
+    {
+      "id": "read-upgrade",
+      "from": "read",
+      "to": "upgrade",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    { "id": "upgrade-write", "from": "upgrade", "to": "write", "role": "main" },
+    { "id": "write-ready", "from": "write", "to": "ready", "role": "main" },
+    {
+      "id": "upgrade-rollback",
+      "from": "upgrade",
+      "to": "rollback",
+      "label": "throws",
+      "role": "branch"
+    },
+    { "id": "restore-parse", "from": "restore", "to": "parse", "role": "branch" },
+    {
+      "id": "parse-upgrade",
+      "from": "parse",
+      "to": "upgrade",
+      "label": "same function",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Guarantees (unit and browser tested)",
+      "items": [
+        "No store is cleared or recreated; only changed item rows are rewritten",
+        "Idempotent: a second run changes nothing, so restored backups and retries are safe",
+        "Document content, strokes, page overrides and version history are never touched"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Not covered",
+      "items": [
+        "An older Paperleaf tab still open during the upgrade is closed by Dexie and must reload",
+        "Attachments are still inside document JSON (schema v4 is planned)"
+      ]
+    }
+  ]
+}

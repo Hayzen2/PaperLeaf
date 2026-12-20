@@ -1,0 +1,276 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Paperleaf performance and memory",
+    "locale": "en",
+    "output": "docs/diagrams/performance-memory-architecture.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "frontend": {
+          "label": "Loaded code"
+        },
+        "backend": {
+          "label": "Runtime state (main thread)"
+        },
+        "messagebus": {
+          "label": "Worker memory"
+        },
+        "database": {
+          "label": "Persistent storage"
+        },
+        "cloud": {
+          "label": "Planned, not built"
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "entry",
+      "type": "frontend",
+      "label": "Entry chunk",
+      "sublabel": "shell only, ~180 KB gzip",
+      "explanation": "Last measured build: 560 KB entry chunk, 179.55 KB gzip. Sample content, editor, settings, palette and export code are separate chunks.",
+      "pos": [556, 40],
+      "size": [180, 64]
+    },
+    {
+      "id": "lazy",
+      "type": "frontend",
+      "label": "Lazy chunks",
+      "sublabel": "editor, settings, languages",
+      "explanation": "defineAsyncComponent and dynamic import(): DocumentEditor, CommandPalette, SettingsDialog, RightPanel, export service, sample library, highlight.js grammars and optional fonts.",
+      "pos": [556, 180],
+      "size": [180, 64]
+    },
+    {
+      "id": "tabs",
+      "type": "backend",
+      "label": "Open documents",
+      "sublabel": "6 editors kept, 12 tabs",
+      "explanation": "Only documents in open tabs are held in memory. KeepAlive keeps at most 6 editor instances; the tab list is capped at 12.",
+      "pos": [556, 320],
+      "size": [180, 64]
+    },
+    {
+      "id": "autosave",
+      "type": "backend",
+      "label": "Incremental autosave",
+      "sublabel": "dirty document only",
+      "explanation": "Each edited document saves on its own debounce; untouched documents and chapters are never rewritten.",
+      "pos": [40, 320],
+      "size": [180, 64]
+    },
+    {
+      "id": "virtual",
+      "type": "cloud",
+      "label": "Page virtualization",
+      "sublabel": "planned: typed chapters",
+      "explanation": "Typed page boundaries are computed for display and never stored. Handwritten page stacks are already virtualized (see Ink canvases); rendering only the visible pages of a very long typed chapter is planned, not built.",
+      "pos": [814, 320],
+      "size": [180, 64]
+    },
+    {
+      "id": "ink",
+      "type": "backend",
+      "label": "Ink canvases",
+      "sublabel": "pages near the view",
+      "explanation": "Packed strokes are decoded when an ink block or handwritten page renders; a base canvas holds committed strokes and a live canvas the active one. Handwritten page stacks mount canvases only within one screen of the view, release page data beyond five screens, and give only the active page a live canvas (8 MP cap per canvas).",
+      "pos": [556, 460],
+      "size": [180, 64]
+    },
+    {
+      "id": "spellw",
+      "type": "messagebus",
+      "label": "Spelling worker",
+      "sublabel": "created on first use",
+      "pos": [298, 180],
+      "size": [180, 64]
+    },
+    {
+      "id": "recw",
+      "type": "messagebus",
+      "label": "Recognition worker",
+      "sublabel": "freed after 60 s idle",
+      "explanation": "recognitionService terminates the worker 60 s after the last request and before switching engines.",
+      "pos": [556, 600],
+      "size": [180, 64]
+    },
+    {
+      "id": "session",
+      "type": "cloud",
+      "label": "Model session",
+      "sublabel": "planned: one at a time",
+      "explanation": "Planned ONNX Runtime session. Activating a model disposes the previous engine first, so two models are never resident.",
+      "pos": [556, 740],
+      "size": [180, 64]
+    },
+    {
+      "id": "idb",
+      "type": "database",
+      "label": "IndexedDB",
+      "sublabel": "JSON docs, packed ink",
+      "explanation": "Documents as Tiptap JSON with packed stroke arrays; at most 50 versions per document.",
+      "pos": [298, 900],
+      "size": [180, 64]
+    },
+    {
+      "id": "precache",
+      "type": "database",
+      "label": "SW precache",
+      "sublabel": "app shell and fonts",
+      "explanation": "Workbox precache in production builds. Models and dictionaries are excluded so they are never fetched unless used.",
+      "pos": [1072, 900],
+      "size": [180, 64]
+    },
+    {
+      "id": "modelfiles",
+      "type": "cloud",
+      "label": "Model file cache",
+      "sublabel": "planned: Cache API or OPFS",
+      "pos": [556, 900],
+      "size": [180, 64]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Runtime memory (this tab)",
+      "wraps": ["entry", "lazy", "tabs", "autosave", "virtual", "ink", "spellw", "recw", "session"]
+    },
+    {
+      "kind": "region",
+      "label": "Persistent storage (this device)",
+      "wraps": ["idb", "precache", "modelfiles"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "precache-entry",
+      "from": "precache",
+      "to": "entry",
+      "label": "serves shell",
+      "fromSide": "top",
+      "toSide": "right"
+    },
+    {
+      "id": "entry-lazy",
+      "from": "entry",
+      "to": "lazy",
+      "label": "import()",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "lazy-tabs",
+      "from": "lazy",
+      "to": "tabs",
+      "label": "editor",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "lazy-spellw",
+      "from": "lazy",
+      "to": "spellw",
+      "label": "on use",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "idb-tabs",
+      "from": "idb",
+      "to": "tabs",
+      "label": "load on open",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "tabs-autosave",
+      "from": "tabs",
+      "to": "autosave",
+      "label": "edits",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "autosave-idb",
+      "from": "autosave",
+      "to": "idb",
+      "label": "changed doc only",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "tabs-virtual",
+      "from": "tabs",
+      "to": "virtual",
+      "label": "planned",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "tabs-ink",
+      "from": "tabs",
+      "to": "ink",
+      "label": "ink blocks",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "ink-recw",
+      "from": "ink",
+      "to": "recw",
+      "label": "Smart Pen",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "recw-session",
+      "from": "recw",
+      "to": "session",
+      "label": "planned",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "modelfiles-session",
+      "from": "modelfiles",
+      "to": "session",
+      "label": "planned load",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "In place",
+      "items": [
+        "Lazy-loaded editor, settings, palette, export, languages and fonts",
+        "Incremental per-document autosave; opening a document never writes it",
+        "Spelling and recognition workers start on first use; recognition is released when idle",
+        "Packed vector strokes inside the document JSON"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Planned",
+      "items": [
+        "Typed chapter virtualization for very long manuscripts (handwritten pages are already virtualized)",
+        "Binary stroke encoding",
+        "Model session loading from a local file cache, one model at a time"
+      ]
+    }
+  ]
+}

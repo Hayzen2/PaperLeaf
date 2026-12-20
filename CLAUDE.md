@@ -45,6 +45,22 @@ backend, accounts, cloud AI, LLM, Rust, or database server.
 - Report exact verification commands and pass/fail counts, as well as checks not
   run and why. Never claim tests passed without running them.
 
+## Continuous integration — mandatory
+
+- CI (`.github/workflows/check.yml`) runs on every push and pull request,
+  on Ubuntu with Node 22: `npm ci`, then `npm run check` (ESLint, Prettier,
+  `vue-tsc`, Vitest), then `npm run build`. It does not run Playwright.
+- Before every commit or push, run `npm run check` and `npm run build`
+  locally and make sure both pass. Never push a change that breaks CI, and
+  never weaken a check, skip hooks or edit the workflow to make it pass.
+- Keep `package-lock.json` in sync with `package.json` (`npm ci` fails
+  otherwise): change dependencies only with npm, and commit both files.
+- CI runs on Linux, which is case-sensitive: import paths must match file
+  names exactly, even though Windows and macOS ignore case.
+- After pushing, check the workflow result (`gh run list`, `gh run view`)
+  and fix any failure before starting new work.
+- Report the CI result with the other verification results.
+
 ## Scope
 
 This is a starter scaffold, not a complete product. See docs/architecture.md.

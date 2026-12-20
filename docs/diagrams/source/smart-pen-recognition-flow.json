@@ -1,0 +1,312 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow D: Smart Pen recognition",
+    "locale": "en",
+    "output": "docs/diagrams/smart-pen-recognition-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person or browser"
+        },
+        "frontend": {
+          "label": "UI step (main thread)"
+        },
+        "backend": {
+          "label": "Application logic (main thread)"
+        },
+        "messagebus": {
+          "label": "Web Worker or async step"
+        },
+        "database": {
+          "label": "Local storage"
+        },
+        "security": {
+          "label": "Failure or guard"
+        },
+        "cloud": {
+          "label": "Planned, not built"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "user",
+      "label": "Writer"
+    },
+    {
+      "id": "pen",
+      "label": "Smart Pen panel"
+    },
+    {
+      "id": "svc",
+      "label": "Recognition service"
+    },
+    {
+      "id": "worker",
+      "label": "Recognition worker"
+    },
+    {
+      "id": "fail",
+      "label": "Failure and fallback",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "select",
+    "collect",
+    "request",
+    "engine",
+    "raster",
+    "infer",
+    "result",
+    "confirm",
+    "insert"
+  ],
+  "nodes": [
+    {
+      "id": "select",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Select Smart Pen",
+      "sublabel": "engine and output font"
+    },
+    {
+      "id": "collect",
+      "lane": "pen",
+      "col": 0,
+      "type": "frontend",
+      "label": "Collect strokes",
+      "sublabel": "one ink block at a time"
+    },
+    {
+      "id": "request",
+      "lane": "user",
+      "col": 1,
+      "type": "external",
+      "label": "Press Recognise",
+      "sublabel": "or lasso, Recognise"
+    },
+    {
+      "id": "engine",
+      "lane": "svc",
+      "col": 1,
+      "type": "backend",
+      "label": "Resolve engine",
+      "sublabel": "model, native, preview"
+    },
+    {
+      "id": "native",
+      "lane": "svc",
+      "col": 4,
+      "type": "backend",
+      "label": "Native recogniser",
+      "sublabel": "Handwriting Recognition API"
+    },
+    {
+      "id": "raster",
+      "lane": "worker",
+      "col": 2,
+      "type": "messagebus",
+      "label": "Rasterise line",
+      "sublabel": "64 px greyscale image"
+    },
+    {
+      "id": "infer",
+      "lane": "worker",
+      "col": 3,
+      "type": "cloud",
+      "label": "Model inference",
+      "sublabel": "ONNX Runtime Web",
+      "tag": "planned"
+    },
+    {
+      "id": "result",
+      "lane": "pen",
+      "col": 4,
+      "type": "frontend",
+      "label": "Text + alternatives",
+      "sublabel": "Simulated label if preview"
+    },
+    {
+      "id": "confirm",
+      "lane": "user",
+      "col": 5,
+      "type": "external",
+      "label": "Confirm or edit text"
+    },
+    {
+      "id": "insert",
+      "lane": "pen",
+      "col": 5,
+      "type": "frontend",
+      "label": "Insert editable text",
+      "sublabel": "chosen font; one undo step"
+    },
+    {
+      "id": "none",
+      "lane": "fail",
+      "col": 1,
+      "type": "security",
+      "label": "No engine available",
+      "sublabel": "ink stays as ink"
+    },
+    {
+      "id": "cancel",
+      "lane": "fail",
+      "col": 0,
+      "type": "security",
+      "label": "Cancel or stale request",
+      "sublabel": "AbortController"
+    },
+    {
+      "id": "error",
+      "lane": "fail",
+      "col": 2,
+      "type": "security",
+      "label": "Empty or failed result",
+      "sublabel": "no-model, empty, error"
+    },
+    {
+      "id": "restore",
+      "lane": "fail",
+      "col": 5,
+      "type": "security",
+      "label": "Restore handwriting",
+      "sublabel": "strokes kept on block"
+    }
+  ],
+  "edges": [
+    {
+      "id": "select-collect",
+      "from": "select",
+      "to": "collect",
+      "role": "main"
+    },
+    {
+      "id": "collect-request",
+      "from": "collect",
+      "to": "request",
+      "role": "main"
+    },
+    {
+      "id": "request-engine",
+      "from": "request",
+      "to": "engine",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "engine-raster",
+      "from": "engine",
+      "to": "raster",
+      "label": "model or preview",
+      "role": "main",
+      "variant": "dashed"
+    },
+    {
+      "id": "raster-infer",
+      "from": "raster",
+      "to": "infer",
+      "label": "approved model",
+      "role": "main"
+    },
+    {
+      "id": "infer-result",
+      "from": "infer",
+      "to": "result",
+      "role": "main"
+    },
+    {
+      "id": "result-confirm",
+      "from": "result",
+      "to": "confirm",
+      "role": "main"
+    },
+    {
+      "id": "confirm-insert",
+      "from": "confirm",
+      "to": "insert",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "engine-native",
+      "from": "engine",
+      "to": "native",
+      "label": "native enabled",
+      "role": "branch"
+    },
+    {
+      "id": "native-result",
+      "from": "native",
+      "to": "result",
+      "role": "branch"
+    },
+    {
+      "id": "raster-result",
+      "from": "raster",
+      "to": "result",
+      "label": "preview sample",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "engine-none",
+      "from": "engine",
+      "to": "none",
+      "label": "none usable",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "collect-cancel",
+      "from": "collect",
+      "to": "cancel",
+      "label": "new stroke, Cancel",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "raster-error",
+      "from": "raster",
+      "to": "error",
+      "label": "no model",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "insert-restore",
+      "from": "insert",
+      "to": "restore",
+      "label": "Restore",
+      "role": "return"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Implemented",
+      "items": [
+        "Engine order: active model, then native (if supported and enabled), then the labelled preview when simulation is on",
+        "The worker rasterises encoded strokes off the main thread",
+        "Conversion keeps the original strokes on the ink block; Restore puts them back"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Planned or limited",
+      "items": [
+        "No approved model, so model requests return \"no-model\"",
+        "Native recognition exists only on some Chromium platforms",
+        "Recognition is started by the user; automatic word or line detection is planned",
+        "No engine reports confidence yet, so every result needs confirmation"
+      ]
+    }
+  ]
+}

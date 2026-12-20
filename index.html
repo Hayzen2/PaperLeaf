@@ -2,9 +2,46 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f6f5f1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#f6f1ef" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#211e21" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Local-first notes, books and handwriting." />
+    <link rel="icon" href="/icon-192.png" type="image/png" />
     <title>Paperleaf</title>
+    <!--
+      Restore appearance and panel geometry before the first paint so the
+      workspace never flashes the wrong theme or jumps after mounting.
+      Mirrors src/features/settings/bootPreferences.ts.
+    -->
+    <script>
+      ;(function () {
+        var root = document.documentElement
+        var settings = {}
+        var layout = {}
+        try {
+          settings = JSON.parse(localStorage.getItem('paperleaf.settings') || '{}') || {}
+          layout = JSON.parse(localStorage.getItem('paperleaf.layout') || '{}') || {}
+        } catch (e) {}
+        var theme = settings.theme || 'system'
+        var dark =
+          theme === 'dark' ||
+          (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        root.classList.toggle('dark', dark)
+        root.style.backgroundColor = dark ? '#211e21' : '#f6f1ef'
+        if (settings.reduceMotion) root.dataset.motion = 'reduce'
+        if (settings.uiScale) root.style.fontSize = settings.uiScale + '%'
+        function px(value, min, max, fallback) {
+          var n = Number(value)
+          return (isFinite(n) && n >= min && n <= max ? n : fallback) + 'px'
+        }
+        root.style.setProperty('--library-w', px(layout.libraryWidth, 208, 440, 264))
+        root.style.setProperty('--outline-w', px(layout.outlineWidth, 220, 420, 280))
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>

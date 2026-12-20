@@ -1,0 +1,346 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Paperleaf system architecture",
+    "locale": "en",
+    "output": "docs/diagrams/system-architecture.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person"
+        },
+        "frontend": {
+          "label": "Presentation (main thread)"
+        },
+        "backend": {
+          "label": "Application logic (main thread)"
+        },
+        "messagebus": {
+          "label": "Web Worker (off main thread)"
+        },
+        "database": {
+          "label": "Local persistence"
+        },
+        "security": {
+          "label": "Offline infrastructure"
+        },
+        "cloud": {
+          "label": "Optional static hosting"
+        }
+      }
+    }
+  },
+  "components": [
+    {
+      "id": "writer",
+      "type": "external",
+      "label": "Writer",
+      "sublabel": "keyboard, mouse, pen",
+      "pos": [800, 40],
+      "size": [170, 64]
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "Vue workspace",
+      "sublabel": "editor, library, ink panels",
+      "explanation": "Vue 3 + shadcn-vue components: WorkspaceShell, LibrarySidebar/Browser, DocumentEditor (Tiptap), InkBlockView, SmartPenPanel, ModelManager and SettingsDialog. The editor, palette, settings and side panel are loaded with defineAsyncComponent.",
+      "pos": [560, 340],
+      "size": [170, 64]
+    },
+    {
+      "id": "stores",
+      "type": "backend",
+      "label": "Pinia stores",
+      "sublabel": "documents, library, models",
+      "explanation": "Document store (debounced autosave, versions, recovery journal), library store (tree, trash, tags), workspace/settings stores, ink and Smart Pen stores, and the model store. All run on the main thread.",
+      "pos": [560, 490],
+      "size": [170, 64]
+    },
+    {
+      "id": "assist",
+      "type": "backend",
+      "label": "Writing assistance",
+      "sublabel": "ProseMirror plugin + client",
+      "explanation": "writingAssist.ts debounces analysis (300-450 ms), skips code and ink blocks, and asks spellClient for checks, suggestions and completions.",
+      "pos": [290, 340],
+      "size": [170, 64]
+    },
+    {
+      "id": "recog",
+      "type": "backend",
+      "label": "Recognition service",
+      "sublabel": "one engine at a time",
+      "explanation": "recognitionService.ts owns a single engine. Switching engines disposes the previous one; an idle engine is released after 60 s.",
+      "pos": [1050, 490],
+      "size": [170, 64]
+    },
+    {
+      "id": "io",
+      "type": "backend",
+      "label": "Import, export, backup",
+      "sublabel": "Markdown, EPUB, PDF, JSON",
+      "explanation": "exportService.ts runs on the main thread and yields between documents. PDF uses the browser print dialog in a hidden frame.",
+      "pos": [800, 490],
+      "size": [170, 64]
+    },
+    {
+      "id": "spellw",
+      "type": "messagebus",
+      "label": "Spelling worker",
+      "sublabel": "nspell + SCOWL dictionary",
+      "explanation": "Created on first use. Loads en.aff/en.dic from the app origin, checks words, suggests corrections and ranks prefix completions.",
+      "pos": [40, 190],
+      "size": [170, 64]
+    },
+    {
+      "id": "recw",
+      "type": "messagebus",
+      "label": "Recognition worker",
+      "sublabel": "preprocessing; no model yet",
+      "tag": "inference planned",
+      "explanation": "Rasterises encoded strokes to a 64 px greyscale line image. With no approved model it returns 'no-model'; the preview engine returns labelled sample text only.",
+      "pos": [1050, 640],
+      "size": [170, 64]
+    },
+    {
+      "id": "planw",
+      "type": "messagebus",
+      "label": "Search, export workers",
+      "sublabel": "planned: not built",
+      "tag": "planned",
+      "explanation": "Planned: a search-index worker and an import/export worker. Today search filters in memory and export runs on the main thread.",
+      "pos": [800, 790],
+      "size": [170, 64]
+    },
+    {
+      "id": "dexie",
+      "type": "database",
+      "label": "IndexedDB (Dexie)",
+      "sublabel": "items, documents, versions",
+      "explanation": "Database 'paperleaf', schema version 2. Rich text is stored as Tiptap JSON; ink strokes are packed inside inkBlock nodes; images are data URLs inside the document.",
+      "pos": [560, 640],
+      "size": [170, 64]
+    },
+    {
+      "id": "local",
+      "type": "database",
+      "label": "localStorage",
+      "sublabel": "settings, layout, journal",
+      "explanation": "Small synchronous preferences read before first paint, the open-tab session, the active model id and a best-effort journal of unsaved edits.",
+      "pos": [290, 490],
+      "size": [170, 64]
+    },
+    {
+      "id": "modelcache",
+      "type": "database",
+      "label": "Model file cache",
+      "sublabel": "planned: Cache API or OPFS",
+      "tag": "planned",
+      "explanation": "Planned store for verified model binaries. Nothing writes model files today; only metadata records exist in IndexedDB.",
+      "pos": [1050, 790],
+      "size": [170, 64]
+    },
+    {
+      "id": "sw",
+      "type": "security",
+      "label": "Service Worker",
+      "sublabel": "Workbox precache (prod)",
+      "explanation": "vite-plugin-pwa precaches JS, CSS, HTML, icons and fonts in production builds. Models and dictionaries are excluded from the precache.",
+      "pos": [560, 190],
+      "size": [170, 64]
+    },
+    {
+      "id": "host",
+      "type": "cloud",
+      "label": "Static host",
+      "sublabel": "app assets, dictionary",
+      "tag": "no documents sent",
+      "explanation": "Serves the built app and the dictionary files. Approved model files would also come from here once a model is approved. It receives no document content, strokes or images.",
+      "pos": [40, 40],
+      "size": [170, 64]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "User's device: browser tab",
+      "wraps": [
+        "ui",
+        "stores",
+        "assist",
+        "recog",
+        "io",
+        "spellw",
+        "recw",
+        "planw",
+        "dexie",
+        "local",
+        "modelcache",
+        "sw"
+      ],
+      "pad": 26
+    }
+  ],
+  "connections": [
+    {
+      "id": "writer-ui",
+      "from": "writer",
+      "to": "ui",
+      "label": "edits, strokes",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "right"
+    },
+    {
+      "id": "ui-stores",
+      "from": "ui",
+      "to": "stores",
+      "label": "actions (sync)",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "ui-assist",
+      "from": "ui",
+      "to": "assist",
+      "label": "doc changes",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "ui-recog",
+      "from": "ui",
+      "to": "recog",
+      "label": "Smart Pen strokes",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "ui-io",
+      "from": "ui",
+      "to": "io",
+      "label": "export, restore",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "stores-dexie",
+      "from": "stores",
+      "to": "dexie",
+      "label": "async transactions",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "stores-local",
+      "from": "stores",
+      "to": "local",
+      "label": "sync",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "assist-spellw",
+      "from": "assist",
+      "to": "spellw",
+      "label": "postMessage",
+      "variant": "dashed",
+      "fromSide": "left",
+      "toSide": "bottom"
+    },
+    {
+      "id": "recog-recw",
+      "from": "recog",
+      "to": "recw",
+      "label": "postMessage",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "io-dexie",
+      "from": "io",
+      "to": "dexie",
+      "label": "read, bulk write",
+      "fromSide": "bottom",
+      "toSide": "right"
+    },
+    {
+      "id": "io-planw",
+      "from": "io",
+      "to": "planw",
+      "label": "planned offload",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "recw-cache",
+      "from": "recw",
+      "to": "modelcache",
+      "label": "planned model load",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "host-sw",
+      "from": "host",
+      "to": "sw",
+      "label": "app assets",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "sw-ui",
+      "from": "sw",
+      "to": "ui",
+      "label": "cached app shell",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "host-spellw",
+      "from": "host",
+      "to": "spellw",
+      "label": "dictionary fetch",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Built today",
+      "items": [
+        "Library, editor, code blocks, ink, Smart Pen UI, autosave, versions, recovery",
+        "Spelling and autocomplete in a worker with a local dictionary",
+        "Markdown, EPUB, print-to-PDF export and JSON backup on the main thread"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Planned, not built",
+      "items": [
+        "Model downloads, integrity checks and ONNX Runtime inference",
+        "Model file cache (Cache API or OPFS)",
+        "Search-index and import/export workers"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Privacy boundary",
+      "items": [
+        "No backend, account, cloud AI or LLM",
+        "Documents, strokes and images never leave the device",
+        "The static host only serves files the app requests"
+      ]
+    }
+  ]
+}

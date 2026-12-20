@@ -1,8 +1,123 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { DocumentRecord } from '../features/documents/types'
+import type { DocumentRecord, DocumentVersion } from '../features/documents/types'
+import type { LegacyLibraryItem, LibraryItem } from '../features/library/types'
+import { upgradeLegacyItems } from '../features/library/migrate'
+import type { InstalledModelRecord } from '../features/recognition/types'
+import { storageNotice } from './storageStatus'
 
-export const db = new Dexie('paperleaf') as Dexie & {
+export type PaperleafDb = Dexie & {
   documents: EntityTable<DocumentRecord, 'id'>
+  items: EntityTable<LibraryItem, 'id'>
+  versions: EntityTable<DocumentVersion, 'id'>
+  models: EntityTable<InstalledModelRecord, 'id'>
 }
 
+export const db = new Dexie('paperleaf') as PaperleafDb
+
+/** The newest schema version this build declares. Raise it with each `db.version(n)`. */
+export const SCHEMA_VERSION = 3
+
+// Version 1 (starter): a single persisted note. Never edit a released version.
 db.version(1).stores({ documents: 'id, updatedAt' })
+
+// Version 2: library tree metadata, version history and installed model records.
+// Existing documents become notes at the library root so no user text is lost.
+db.version(2)
+  .stores({
+    documents: 'id, updatedAt',
+    items: 'id, parentId, kind, updatedAt, lastOpenedAt, trashedAt',
+    versions: '++id, documentId, createdAt',
+    models: 'id',
+  })
+  .upgrade(async (tx) => {
+    const documents = await tx.table<DocumentRecord, string>('documents').toArray()
+    let order = 1024
+    for (const doc of documents) {
+      const item: LibraryItem = {
+        id: doc.id,
+        kind: 'note',
+        parentId: null,
+        title: doc.title || 'Untitled note',
+        order,
+        favorite: false,
+        tags: [],
+        createdAt: doc.updatedAt,
+        updatedAt: doc.updatedAt,
+        lastOpenedAt: doc.updatedAt,
+        trashedAt: null,
+      }
+      order += 1024
+      await tx.table<LibraryItem, string>('items').put(item)
+    }
+  })
+
+// Version 3: books and notebooks are unified. Each legacy `book` becomes a
+// notebook with the manuscript structure (same id, children, documents,
+// versions, tags, favourites and Trash state). Stores and indexes are
+// unchanged. The upgrade runs inside Dexie's version-change transaction: if
+// anything throws, the whole upgrade rolls back and the database stays at
+// version 2, so it can simply be retried. Running it on already-upgraded
+// items changes nothing.
+db.version(3)
+  .stores({
+    documents: 'id, updatedAt',
+    items: 'id, parentId, kind, updatedAt, lastOpenedAt, trashedAt',
+    versions: '++id, documentId, createdAt',
+    models: 'id',
+  })
+  .upgrade(async (tx) => {
+    const table = tx.table<LegacyLibraryItem, string>('items')
+    const { changed } = upgradeLegacyItems(await table.toArray())
+    if (changed.length) await table.bulkPut(changed as LegacyLibraryItem[])
+  })
+
+// Another tab upgraded or deleted the database. Dexie closes this connection
+// (its default handler) so the other tab can proceed; this tab's code may now
+// be older than the data, so ask the user to reload.
+db.on('versionchange', (event) => {
+  if (event.newVersion === null || event.newVersion > SCHEMA_VERSION * 10) {
+    storageNotice.value = 'changed-elsewhere'
+  }
+})
+
+// This tab's upgrade waits for another tab to let go of the database.
+db.on('blocked', () => {
+  storageNotice.value = 'upgrade-blocked'
+})
+
+// Dexie opens a database written by a newer build too (without upgrading it).
+db.on(
+  'ready',
+  () => {
+    const installed = db.backendDB()?.version ?? 0
+    if (installed > SCHEMA_VERSION * 10) storageNotice.value = 'newer-version'
+    else if (storageNotice.value === 'upgrade-blocked') storageNotice.value = null
+  },
+  true,
+)
+
+/** Best-effort storage estimate; unavailable in some browsers. */
+export async function estimateStorage(): Promise<{
+  usage: number
+  quota: number
+  persisted: boolean
+} | null> {
+  if (typeof navigator === 'undefined' || !navigator.storage?.estimate) return null
+  try {
+    const [estimate, persisted] = await Promise.all([
+      navigator.storage.estimate(),
+      navigator.storage.persisted?.() ?? Promise.resolve(false),
+    ])
+    return { usage: estimate.usage ?? 0, quota: estimate.quota ?? 0, persisted }
+  } catch {
+    return null
+  }
+}
+
+export async function requestPersistentStorage(): Promise<boolean> {
+  try {
+    return (await navigator.storage?.persist?.()) ?? false
+  } catch {
+    return false
+  }
+}

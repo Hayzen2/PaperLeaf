@@ -1,0 +1,250 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow A: application initialization",
+    "locale": "en",
+    "output": "docs/diagrams/application-initialization-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person or browser"
+        },
+        "frontend": {
+          "label": "UI step (main thread)"
+        },
+        "backend": {
+          "label": "Application logic (main thread)"
+        },
+        "messagebus": {
+          "label": "Web Worker or async step"
+        },
+        "database": {
+          "label": "Local storage"
+        },
+        "security": {
+          "label": "Failure or guard"
+        },
+        "cloud": {
+          "label": "Planned, not built"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "browser",
+      "label": "Browser"
+    },
+    {
+      "id": "app",
+      "label": "Main thread"
+    },
+    {
+      "id": "idb",
+      "label": "IndexedDB"
+    },
+    {
+      "id": "fail",
+      "label": "Failure and recovery",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": ["launch", "prefs", "mount", "opendb", "meta", "tabs", "editor", "shown"],
+  "nodes": [
+    {
+      "id": "launch",
+      "lane": "browser",
+      "col": 0,
+      "type": "external",
+      "label": "Open or reload",
+      "sublabel": "network or SW cache"
+    },
+    {
+      "id": "prefs",
+      "lane": "app",
+      "col": 1,
+      "type": "frontend",
+      "label": "Apply theme, layout",
+      "sublabel": "inline script, before paint"
+    },
+    {
+      "id": "mount",
+      "lane": "app",
+      "col": 2,
+      "type": "frontend",
+      "label": "Mount Vue + Pinia",
+      "sublabel": "settings, tabs from localStorage"
+    },
+    {
+      "id": "opendb",
+      "lane": "idb",
+      "col": 2,
+      "type": "database",
+      "label": "Open paperleaf DB",
+      "sublabel": "Dexie runs v1 to v3 upgrades"
+    },
+    {
+      "id": "meta",
+      "lane": "idb",
+      "col": 3,
+      "type": "database",
+      "label": "Load item metadata",
+      "sublabel": "samples seeded on first run"
+    },
+    {
+      "id": "tabs",
+      "lane": "app",
+      "col": 4,
+      "type": "backend",
+      "label": "Restore active tab",
+      "sublabel": "reads one document record"
+    },
+    {
+      "id": "editor",
+      "lane": "app",
+      "col": 5,
+      "type": "frontend",
+      "label": "Lazy-load editor",
+      "sublabel": "Tiptap chunk; languages on use"
+    },
+    {
+      "id": "shown",
+      "lane": "browser",
+      "col": 5,
+      "type": "external",
+      "label": "Workspace shown"
+    },
+    {
+      "id": "defaults",
+      "lane": "fail",
+      "col": 1,
+      "type": "security",
+      "label": "Use default settings",
+      "sublabel": "storage blocked or bad JSON"
+    },
+    {
+      "id": "dberr",
+      "lane": "fail",
+      "col": 3,
+      "type": "security",
+      "label": "Storage error screen",
+      "sublabel": "explains it; reload or retry"
+    },
+    {
+      "id": "pruned",
+      "lane": "fail",
+      "col": 4,
+      "type": "security",
+      "label": "Drop missing tabs",
+      "sublabel": "trashed or deleted items"
+    },
+    {
+      "id": "recovery",
+      "lane": "fail",
+      "col": 5,
+      "type": "messagebus",
+      "label": "Recovery banner",
+      "sublabel": "journal newer than IndexedDB"
+    }
+  ],
+  "edges": [
+    {
+      "id": "launch-prefs",
+      "from": "launch",
+      "to": "prefs",
+      "role": "main"
+    },
+    {
+      "id": "prefs-mount",
+      "from": "prefs",
+      "to": "mount",
+      "role": "main"
+    },
+    {
+      "id": "mount-opendb",
+      "from": "mount",
+      "to": "opendb",
+      "label": "library.load()",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "opendb-meta",
+      "from": "opendb",
+      "to": "meta",
+      "role": "main"
+    },
+    {
+      "id": "meta-tabs",
+      "from": "meta",
+      "to": "tabs",
+      "role": "main"
+    },
+    {
+      "id": "tabs-editor",
+      "from": "tabs",
+      "to": "editor",
+      "role": "main"
+    },
+    {
+      "id": "editor-shown",
+      "from": "editor",
+      "to": "shown",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "prefs-defaults",
+      "from": "prefs",
+      "to": "defaults",
+      "label": "unreadable",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "opendb-dberr",
+      "from": "opendb",
+      "to": "dberr",
+      "label": "open or upgrade fails",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "tabs-pruned",
+      "from": "tabs",
+      "to": "pruned",
+      "label": "item gone",
+      "role": "branch"
+    },
+    {
+      "id": "tabs-recovery",
+      "from": "tabs",
+      "to": "recovery",
+      "label": "checkRecovery()",
+      "role": "async",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Implemented",
+      "items": [
+        "index.html applies theme, scale and panel widths before the first paint",
+        "Only item metadata loads at start; document bodies load per open tab",
+        "Editor, settings, palette and side panel are async chunks"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Storage problems",
+      "items": [
+        "If IndexedDB cannot open or migrate, StorageError.vue explains it, lists likely causes and offers Reload and Try again; nothing is deleted",
+        "Another tab upgrading the database, a blocked upgrade or newer data shows a banner (StorageNotice.vue) asking to reload; unsaved edits are journaled first"
+      ]
+    }
+  ]
+}

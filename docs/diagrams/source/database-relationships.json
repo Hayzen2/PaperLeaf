@@ -1,0 +1,347 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Paperleaf IndexedDB schema (Dexie v3, with a planned v4 store)",
+    "locale": "en",
+    "output": "docs/diagrams/database-relationships.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "views": [
+      {
+        "id": "tree",
+        "label": "Library tree",
+        "focus": ["items", "documents"],
+        "note": "items.parentId builds the tree; a document shares its item's id."
+      },
+      {
+        "id": "history",
+        "label": "Versions",
+        "focus": ["documents", "versions"],
+        "note": "Up to 50 snapshots per document, oldest pruned in the same transaction."
+      },
+      {
+        "id": "planned",
+        "label": "Planned v4",
+        "focus": ["attachments", "documents"],
+        "note": "Not in db.ts yet: images move out of document JSON into Blobs."
+      }
+    ]
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 72,
+    "gapY": 44
+  },
+  "entities": [
+    {
+      "id": "items",
+      "label": "items",
+      "sublabel": "library tree metadata",
+      "tag": "library",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "kind",
+          "type": "notebook | folder | note | page | chapter | section (v3: no book)"
+        },
+        {
+          "name": "parentId",
+          "type": "string | null (index) → parent items.id",
+          "key": "fk",
+          "references": "items.id"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "order",
+          "type": "number"
+        },
+        {
+          "name": "favorite",
+          "type": "boolean"
+        },
+        {
+          "name": "tags",
+          "type": "string[]"
+        },
+        {
+          "name": "createdAt",
+          "type": "number"
+        },
+        {
+          "name": "updatedAt",
+          "type": "number (index)"
+        },
+        {
+          "name": "lastOpenedAt",
+          "type": "number | null (index)"
+        },
+        {
+          "name": "trashedAt",
+          "type": "number | null (index)"
+        },
+        {
+          "name": "excerpt",
+          "type": "string?"
+        },
+        {
+          "name": "words",
+          "type": "number?"
+        },
+        {
+          "name": "sample",
+          "type": "boolean?"
+        },
+        {
+          "name": "structure",
+          "type": "collection | manuscript? (notebooks)"
+        },
+        {
+          "name": "manuscript",
+          "type": "{author, subtitle, cover, contents, pageNumbers}?"
+        },
+        {
+          "name": "writing",
+          "type": "typed | handwritten | mixed? (notes, chapters, notebook default)"
+        },
+        {
+          "name": "pageDefaults",
+          "type": "PageSettings? (notebook and document paper defaults)"
+        },
+        {
+          "name": "surface",
+          "type": "ink? (full handwritten pages)"
+        },
+        {
+          "name": "page",
+          "type": "PageSettings? (per-page overrides)"
+        }
+      ]
+    },
+    {
+      "id": "documents",
+      "label": "documents",
+      "sublabel": "one per document-kind item",
+      "tag": "content",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string = items.id",
+          "key": ["pk", "fk"],
+          "references": "items.id"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "content",
+          "type": "Tiptap JSON (ink packed in inkBlock attrs)"
+        },
+        {
+          "name": "updatedAt",
+          "type": "number (index)"
+        },
+        {
+          "name": "page",
+          "type": "PageSettings? (size, template, margins)"
+        }
+      ]
+    },
+    {
+      "id": "versions",
+      "label": "versions",
+      "sublabel": "snapshots, max 50 per document",
+      "tag": "content",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "number (++ auto-increment)",
+          "key": "pk"
+        },
+        {
+          "name": "documentId",
+          "type": "string (index)",
+          "key": "fk",
+          "references": "documents.id"
+        },
+        {
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "name": "content",
+          "type": "Tiptap JSON"
+        },
+        {
+          "name": "createdAt",
+          "type": "number (index)"
+        },
+        {
+          "name": "reason",
+          "type": "autosave | manual | restore | conversion"
+        },
+        {
+          "name": "words",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "id": "attachments",
+      "label": "attachments (planned v3)",
+      "sublabel": "not in db.ts yet",
+      "tag": "content",
+      "row": 2,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string",
+          "key": "pk"
+        },
+        {
+          "name": "documentId",
+          "type": "string (index)",
+          "key": "fk",
+          "references": "documents.id"
+        },
+        {
+          "name": "sha256",
+          "type": "string (index)"
+        },
+        {
+          "name": "mime",
+          "type": "string"
+        },
+        {
+          "name": "bytes",
+          "type": "number"
+        },
+        {
+          "name": "data",
+          "type": "Blob"
+        },
+        {
+          "name": "createdAt",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "label": "models",
+      "sublabel": "installed model metadata only",
+      "tag": "recognition",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string (catalog id)",
+          "key": "pk"
+        },
+        {
+          "name": "version",
+          "type": "string"
+        },
+        {
+          "name": "sha256",
+          "type": "string"
+        },
+        {
+          "name": "bytes",
+          "type": "number"
+        },
+        {
+          "name": "installedAt",
+          "type": "number"
+        },
+        {
+          "name": "simulated",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "documents_items",
+      "from": "documents",
+      "to": "items",
+      "label": "shares id",
+      "fromCardinality": "one",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "versions_documents",
+      "from": "versions",
+      "to": "documents",
+      "label": "snapshots of",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "attachments_documents",
+      "from": "attachments",
+      "to": "documents",
+      "label": "planned: owned by",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Keys and integrity",
+      "items": [
+        "items.parentId points at another items row (null = library root). Notebooks, folders, notes and chapters nest through it; the app checks allowed parent kinds. A manuscript is a notebook with structure = manuscript.",
+        "IndexedDB enforces only primary keys and unique indexes; parentId and documentId are plain indexed fields.",
+        "libraryRepository writes items and documents in one rw transaction; deleteItemsForever removes items, documents and versions together."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Planned v3, not implemented",
+      "items": [
+        "attachments: move embedded image data URLs out of document JSON into Blobs; sha256 is indexed so cleanup can find unreferenced bytes.",
+        "Multi-entry *tags index on items instead of separate tags tables.",
+        "Model binaries go to Cache API or OPFS keyed by sha256, never into IndexedDB rows."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Kept outside IndexedDB",
+      "items": [
+        "localStorage: settings (incl. custom dictionary), layout, open tabs, active model id, recovery journal.",
+        "Typed pagination is computed at render time and never stored. Version 3 converted every legacy book row to a manuscript notebook in place."
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Migration, trash and cleanup",
+      "items": [
+        "Schema versions are append-only: v1 (documents) to v2 added items, versions, models and moved existing documents to root notes in the upgrade callback.",
+        "Trash sets trashedAt; descendants are hidden with their parent. Restore clears it and falls back to the root if the parent is gone.",
+        "Delete forever and Empty Trash remove the item subtree, its documents and versions in one transaction. Removing a model deletes its record (and, once built, its cached files).",
+        "QuotaExceededError keeps the edit pending, journals it to localStorage and shows \"Browser storage is full\"."
+      ]
+    }
+  ]
+}

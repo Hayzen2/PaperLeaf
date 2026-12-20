@@ -11,3 +11,8 @@ test-results/
 .DS_Store
 Thumbs.db
 *.log
+
+# Archify diagram build evidence (local only)
+.archify/
+# Archify delivery receipts hold local absolute paths
+docs/diagrams/*.delivery.json

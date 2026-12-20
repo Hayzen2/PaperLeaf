@@ -1,53 +1,248 @@
 # Architecture
 
-Local-first modular Vue/Vite application. The starter uses a single persisted note
-to prove editor and repository integration; notebook/book management, rich page
-layout, pen drawing, recognition, search, export and version history are future features.
+Paperleaf is a local-first Vue 3 + Vite single-page application. Everything,
+documents, ink, spelling and recognition included, runs in the user's browser. A static
+host only serves the built app and its dictionary files. There is no backend,
+account, cloud AI, LLM or database server.
 
-```mermaid
-flowchart TD
-    UI[Vue and Pinia] --> E[Tiptap document editor]
-    UI --> I[Future ink canvas]
-    E --> R[Document repository]
-    R --> D[(Dexie IndexedDB)]
-    I --> W[Future recognition worker]
-    W --> E
-    M[Future optional model manager] --> W
-```
+Each diagram below separates what is **built** from what is **planned**. Planned
+parts carry a "planned" label, a dashed connector and the warm-beige
+"Planned, not built" colour. The interactive `.html` viewers add explanations
+and notes on each node; the `.svg` files are static exports in the
+Aubergine & Rosewood palette. Sources and regeneration steps are in
+[docs/diagrams](diagrams/README.md).
 
-## Modules
+## System
 
-- `src/app` — shell and bootstrapping.
-- `src/features/documents` — document data, repository and Pinia store.
-- `src/features/editor` — Tiptap, lazy editor extensions, syntax highlighting.
-- `src/features/ink` — stroke contracts; implement canvas, pressure, undo and
-  binary stroke serialization here.
-- `src/features/recognition` — English recognition adapter and candidate model catalog.
-- `src/features/writing` — planned dictionary autocomplete and corrections.
-- `src/features/export` — planned Markdown, PDF and EPUB conversion.
-- `src/workers` — planned worker protocols and implementations.
-- `src/storage` — Dexie schema, migrations and repositories.
-- `tests/unit` and `tests/e2e` — scoped verification.
+![System architecture](diagrams/system-architecture.svg)
 
-## Architecture constraints
+[Interactive view](diagrams/system-architecture.html)
+
+| Layer        | Built                                                                                                                       | Planned                                                 |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Presentation | Vue workspace, library, editor, code blocks, ink, Smart Pen panel, settings, model manager                                  | None                                                    |
+| Application  | Pinia stores (documents, library, workspace, settings, ink, models), writing assistance, recognition service, export/backup | None                                                    |
+| Processing   | Spelling worker (nspell), recognition worker (line preprocessing, labelled preview)                                         | Model inference, search-index and export workers        |
+| Persistence  | IndexedDB via Dexie (schema v3), localStorage for preferences and the recovery journal                                      | Model file cache (Cache API or OPFS), attachments store |
+| Offline      | Workbox precache of the app shell and fonts (production builds)                                                             | Update prompt; offline dictionary                       |
+
+## Components and threads
+
+![Component architecture](diagrams/component-architecture.svg)
+
+[Interactive view](diagrams/component-architecture.html)
+
+- The library is one `LibraryItem` tree (`src/features/library`). Notes,
+  notebooks, folders, chapters, sections and pages are item kinds linked by
+  `parentId`. There is no separate book entity: a manuscript is a notebook
+  with `structure: 'manuscript'`.
+- One text editor (`DocumentEditor.vue`) and one drawing engine
+  (`InkSurface.vue`) serve standalone notes, notebooks and manuscripts alike.
+  Handwritten notes and chapters open in the page stack
+  (`src/features/notebooks/InkPageStack.vue`), which reuses `InkSurface`.
+- Export and backup live in one service (`src/features/export/exportService.ts`)
+  and run on the main thread, yielding between documents.
+- Search is an in-memory filter over item title, tags and excerpt. There is no
+  full-text index yet.
+- Only spelling (`src/workers/spell.worker.ts`) and recognition
+  (`src/workers/recognition.worker.ts`) run in Web Workers, and both start on
+  first use.
+
+## Data model
+
+![Library entity hierarchy](diagrams/entity-hierarchy.svg)
+
+[Interactive view](diagrams/entity-hierarchy.html)
+
+| Entity   | Is                                                   | Holds                                        |
+| -------- | ---------------------------------------------------- | -------------------------------------------- |
+| Note     | A document: typed, handwritten, mixed                | Its own text, plus handwritten pages         |
+| Notebook | A collection, loose or a manuscript                  | Notes, chapters, pages and folders, in order |
+| Folder   | A container with no writing                          | Folders, notes, pages and chapters           |
+| Chapter  | A document inside a notebook                         | Its text, sections and pages                 |
+| Page     | A document; `surface: 'ink'` = full handwritten page | Text or one ink node                         |
+
+- **Writing mode belongs to the document.** `writing` on a note or chapter
+  (`typed`, `handwritten` or `mixed`) decides whether it opens in the text
+  editor or the page stack. On a notebook it is only the default for new
+  documents. The container never decides which tools appear.
+- **Notebook templates.** Standard, Handwritten, Manuscript and Mixed only set
+  a notebook's `structure`, default `writing`, `pageDefaults` and (for
+  manuscripts) `manuscript` options: author, subtitle, cover, contents and
+  page numbers. Notebook settings change them later
+  (`src/features/notebooks/CreateDialog.vue`).
+
+![IndexedDB schema](diagrams/database-relationships.svg)
+
+[Interactive view](diagrams/database-relationships.html)
+
+The database is `paperleaf`, defined in `src/storage/db.ts`.
+
+| Store       | Key           | Indexes                                              | Holds                                        |
+| ----------- | ------------- | ---------------------------------------------------- | -------------------------------------------- |
+| `items`     | `id`          | `parentId, kind, updatedAt, lastOpenedAt, trashedAt` | Library tree metadata, tags, excerpt, words  |
+| `documents` | `id` (= item) | `updatedAt`                                          | Tiptap JSON, page setup; ink packed in nodes |
+| `versions`  | `++id`        | `documentId, createdAt`                              | Snapshots, max 50 per document               |
+| `models`    | `id`          | None                                                 | Installed-model metadata only                |
+
+- **Relationships.** IndexedDB does not enforce foreign keys. `parentId` and
+  `documentId` are plain indexed fields, and the repositories keep them
+  consistent: items and their documents are written in one `rw` transaction,
+  and deleting forever removes the subtree's items, documents and versions
+  together.
+- **Migrations.** Schema versions are append-only. Version 2 added `items`,
+  `versions` and `models`, and its upgrade callback turned each existing
+  document into a root-level note so no text was lost. Version 3 unified
+  books and notebooks (Flow J below): every `book` item becomes a notebook
+  with `structure: 'manuscript'` and its `bookMode` as the default `writing`
+  mode, keeping its id, children, order, timestamps, tags, favourite, Trash
+  state and paper; chapters of handwritten books become handwritten
+  chapters. Stores and indexes are unchanged and only changed rows are
+  written. The upgrade runs in Dexie's version-change transaction, so a
+  failure rolls it back and leaves version 2 to retry. The same pure,
+  idempotent function (`src/features/library/migrate.ts`) upgrades older
+  backups when they are restored. Never edit a released `db.version(n)`.
+- **Trash.** Moving an item to Trash sets `trashedAt`, and its descendants are
+  hidden with it. Restoring falls back to the library root when the parent is
+  gone. Empty Trash deletes permanently.
+- **Content format.** Rich text is stored as Tiptap/ProseMirror JSON. Ink
+  strokes are packed `[x, y, pressure, dt]` number arrays inside `inkBlock`
+  node attributes, so undo/redo covers ink. Images are downscaled data URLs
+  inside the document.
+- **Notebook paper.** Each `inkBlock` has a `paper` attribute (template,
+  spacing, thickness, colour, opacity, margin rule). New areas start ruled;
+  areas saved without the attribute stay blank. Guidelines are an SVG pattern
+  layer under the ink canvases (`InkPaperLayer.vue`, geometry in
+  `src/features/paper/guidelines.ts`), so erasing never touches them and
+  strokes never redraw them. Page templates are CSS backgrounds; stored
+  `lined` and `cornell` values read as `ruled`, leaving content unchanged.
+  PDF and EPUB export draw ink as SVG, with guidelines optional.
+- **Handwritten pages.** A handwritten page is a `page` item with
+  `surface: 'ink'`, the child of a note or chapter (or loose in a notebook).
+  Its strokes live in the page document as a single `inkBlock` node, so
+  autosave, versions, backup, recovery and export treat it like any document.
+  Adding one to a typed note or chapter makes it mixed.
+- **Page settings inheritance.** Paper resolves from the app defaults, then
+  the notebook's `pageDefaults`, then the note's or chapter's `pageDefaults`,
+  then the page's own `page` overrides (`resolvePageSettings` in
+  `src/features/notebooks/notebooks.ts`). Each level can be reset so it
+  inherits again. Settings sit on library items rather than in documents, so
+  every page size is known before any page loads. A new page copies the
+  overrides of the page it follows.
+- **Page stack.** A handwritten note or chapter, or a single handwritten
+  page, opens in `InkPageStack.vue`. Page positions come from settings alone
+  (`layoutPages`). Canvases mount only for pages within one screen of the
+  viewport, records load within two screens and are released beyond five
+  (never while a save is pending), and only the active page allocates a live
+  canvas. Canvas backing stores are capped at 8 million pixels.
+- **Undo and redo.** Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z go through the editor
+  history. When focus is on a canvas or the page instead of the text, the
+  workspace forwards them to the active editor. Handwritten pages have no
+  editor; their view keeps a bounded per-view history (`inkHistory.ts`) that
+  the workspace reaches through the editor bridge.
+- **Export.** Any note, chapter, folder or whole notebook exports from its
+  library menu, several selected items export together from the library
+  browser, and Settings › Data offers the open document, its chapter and
+  its notebook. `src/features/export/print.ts` prints typed documents with
+  the typed page setup and each handwritten page edge to edge on its own
+  paper size through named CSS pages. A whole manuscript adds a cover,
+  contents page and page numbers (PDF) or a cover and contents in the
+  reading order (EPUB). Markdown cannot hold handwriting, so pages and areas
+  become SVG images in a `.zip` beside the `.md` file and the success message
+  says so; guidelines are optional in every format.
+- **Pagination.** Typed page boundaries are calculated at render time and
+  never stored. Handwritten pages are explicit `page` items.
+- **Tabs and versions.** A tab whose database another tab upgrades or
+  deletes shows a banner asking it to reload, after journaling unsaved
+  edits for recovery (`StorageNotice.vue`). A blocked upgrade asks the user
+  to close other tabs, and a database written by a newer build is opened
+  with a notice. Library items are normalized on every load, so a legacy
+  `book` written by an older tab after the upgrade still becomes a
+  manuscript. If IndexedDB cannot open at all, `StorageError.vue` explains
+  why and offers Reload and Try again; nothing is deleted.
+- **Version history.** Versions are kept per document, and handwritten
+  pages are documents. For a note or chapter with handwritten pages the
+  History panel offers the document and each page ("Versions of"), starting
+  with the page in view; page versions show stroke counts. Restoring a page
+  updates the open page stack and drops its stale undo steps.
+- **Multi-select.** In the library browser, checkboxes, Ctrl or Cmd+click
+  and Shift+click select items in the open folder. The selection toolbar
+  exports them together (one PDF, EPUB or Markdown file, each item once
+  even when one is inside another) or moves them to Trash with one undo.
+- **Quota.** A `QuotaExceededError` keeps the edit pending, journals it to
+  localStorage and shows "Browser storage is full". Settings › Storage shows
+  usage and can request persistent storage.
+- **Planned schema v4** (not implemented):
+  - An `attachments` store holding image Blobs, indexed by `documentId` and
+    `sha256`.
+  - A multi-entry `*tags` index on `items`.
+  - Model binaries in the Cache API or OPFS keyed by hash, with only metadata
+    kept in `models`.
+
+## Flows
+
+| Flow                             | Diagram                                                                                                            | Status                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| A. Application initialization    | [SVG](diagrams/application-initialization-flow.svg) · [interactive](diagrams/application-initialization-flow.html) | Built, including the storage error screen                            |
+| B. Document editing and autosave | [SVG](diagrams/document-editing-flow.svg) · [interactive](diagrams/document-editing-flow.html)                     | Built                                                                |
+| C. Handwriting                   | [SVG](diagrams/handwriting-flow.svg) · [interactive](diagrams/handwriting-flow.html)                               | Built; binary stroke encoding planned                                |
+| D. Smart Pen recognition         | [SVG](diagrams/smart-pen-recognition-flow.svg) · [interactive](diagrams/smart-pen-recognition-flow.html)           | Native and labelled preview built; model inference planned           |
+| E. Model download and activation | [SVG](diagrams/model-management-flow.svg) · [interactive](diagrams/model-management-flow.html)                     | Checks and states built; downloads refused until a model is approved |
+| F. Writing assistance            | [SVG](diagrams/writing-assistance-flow.svg) · [interactive](diagrams/writing-assistance-flow.html)                 | Built                                                                |
+| G. Import, export and backup     | [SVG](diagrams/import-export-flow.svg) · [interactive](diagrams/import-export-flow.html)                           | Built on the main thread; worker offload planned                     |
+| H. Offline operation             | [SVG](diagrams/offline-operation-flow.svg) · [interactive](diagrams/offline-operation-flow.html)                   | Built for the app shell; dictionary not precached                    |
+| I. Creating notes and notebooks  | [SVG](diagrams/creation-flow.svg) · [interactive](diagrams/creation-flow.html)                                     | Built                                                                |
+| J. Book and notebook migration   | [SVG](diagrams/database-migration-flow.svg) · [interactive](diagrams/database-migration-flow.html)                 | Built (schema v3)                                                    |
+
+## Performance and memory
+
+![Performance and memory](diagrams/performance-memory-architecture.svg)
+
+[Interactive view](diagrams/performance-memory-architecture.html)
+
+- **Lazy loading.** The entry chunk holds only the shell; the last measured
+  build was 179.55 KB gzip. The editor, settings, command palette, side panel,
+  export service, sample library, code-highlighting languages and optional
+  fonts load on demand.
+- **Memory.** Only documents in open tabs are held in memory: at most 6 live
+  editors (KeepAlive) and 12 tabs. Autosave writes only the document that
+  changed, and opening a document never writes it.
+- **Recognition.** The recognition worker is terminated 60 s after its last
+  request and before switching engines, so at most one engine (and, later,
+  one model session) is resident.
+- **Handwritten pages.** Only pages near the viewport hold canvases and
+  decoded strokes; see Page stack above.
+- **Planned.**
+  - Virtualizing typed chapters in very long manuscripts.
+  - Binary stroke encoding.
+  - Model loading from the local file cache.
+
+## Constraints
 
 - Native OS handwriting input is a compatibility path, not a universal browser
-  stroke-recognition API. For bundled OCR models, render completed words/lines
-  from vector ink to an image and run the selected model in a worker.
-- Native input, CRNN Lite, BiLSTM INT8/FP32, TrOCR Small/Base are the candidate
-  English choices. Only explicitly requested models should be downloaded.
-  Require an approved license, source, version, hash, and browser benchmark first.
-  Research-only weights cannot be used for commercial distribution.
-- Only one model session active at a time. Cancel stale recognition, dispose
-  workers when idle, avoid loading model/dictionary assets at startup.
-- Implement page/chapter virtualization and incremental persistence before
-  large books. Current starter serializes whole note snapshots only; not the
-  production document format or performance architecture.
-- Persist documents locally; provide file backups and request persistent storage
-  with appropriate user messaging before relying on it long-term. Browser
-  clearing/eviction and multiple tabs require future handling.
-- Use native spellcheck for a lightweight initial implementation. Browser
-  settings may affect availability/privacy. Add a local dictionary mode for
-  guaranteed application-controlled offline checking; no network-based correction.
-- No LLM, remote AI, accounts or mandatory server.
-- See the two agent files for the mandatory 2-worker and targeted E2E policy.
+  API. Bundled OCR models must rasterise completed lines from vector ink and
+  run in the recognition worker.
+- A model download stays disabled until it has an approved licence, source,
+  version, SHA-256 and a browser benchmark. Research-only weights must not be
+  distributed commercially. Models are never precached.
+- Never transmit document contents, pen strokes or images. Spelling uses a
+  local SCOWL-derived dictionary served from the app's own origin.
+- Playwright runs with at most 2 workers and only the relevant specs; see
+  `AGENTS.md`.
+
+## Known gaps
+
+- **Offline spelling.** Dictionary files are excluded from the precache, so
+  spelling may be unavailable offline (Flows F and H).
+- **App updates.** There is no update prompt. A new service worker waits
+  until every Paperleaf tab is closed.
+- **Editing in two tabs.** Two Paperleaf tabs editing the same document at
+  once can overwrite each other's saves (last save wins). Schema upgrades
+  are coordinated (see Tabs and versions), but ordinary edits are not.
+- **Bulk actions.** Multi-select covers export and Trash. Moving, tagging
+  or favouriting several items at once is not built, and the library tree
+  selects one item at a time.
+- **Older builds.** An older Paperleaf (Dexie 4) still opens a newer
+  database. It cannot show manuscript options or handwritten chapters
+  correctly, and anything it writes in the old format is upgraded the next
+  time this build loads the library.

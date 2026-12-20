@@ -1,0 +1,224 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow I: creating notes and notebooks",
+    "locale": "en",
+    "output": "docs/diagrams/creation-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person or browser"
+        },
+        "frontend": {
+          "label": "UI step (main thread)"
+        },
+        "backend": {
+          "label": "Application logic (main thread)"
+        },
+        "database": {
+          "label": "Local storage"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "user",
+      "label": "Writer"
+    },
+    {
+      "id": "ui",
+      "label": "Menus and dialog"
+    },
+    {
+      "id": "actions",
+      "label": "Library actions"
+    },
+    {
+      "id": "store",
+      "label": "Library store / IndexedDB"
+    },
+    {
+      "id": "view",
+      "label": "Workspace"
+    }
+  ],
+  "mainPath": ["start", "menu", "dialog", "create", "rows", "firstpage", "open", "write"],
+  "nodes": [
+    {
+      "id": "start",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Press a + button",
+      "sublabel": "sidebar, tab bar, library",
+      "explanation": "Every + opens the same Create menu. The command palette offers New note…, New notebook…, New manuscript… and an instant New handwritten note."
+    },
+    {
+      "id": "menu",
+      "lane": "ui",
+      "col": 1,
+      "type": "frontend",
+      "label": "Create menu",
+      "sublabel": "Note, Notebook, Folder + context",
+      "explanation": "CreateMenuContent.vue. Top-level kinds first, then what fits inside the open document: chapters, sections, typed or handwritten pages."
+    },
+    {
+      "id": "dialog",
+      "lane": "ui",
+      "col": 2,
+      "type": "frontend",
+      "label": "New Note dialog",
+      "sublabel": "typed, handwritten or mixed",
+      "explanation": "CreateDialog.vue. Handwritten and mixed choices also set paper (ruled by default, size, orientation, spacing, margins), stored as the note's pageDefaults."
+    },
+    {
+      "id": "create",
+      "lane": "actions",
+      "col": 3,
+      "type": "backend",
+      "label": "createAndOpen",
+      "sublabel": "nearest valid parent, writing mode",
+      "explanation": "useLibraryActions.ts. Picks the nearest parent that may hold the kind; a note or chapter takes the chosen writing mode, else its notebook's default."
+    },
+    {
+      "id": "rows",
+      "lane": "store",
+      "col": 4,
+      "type": "database",
+      "label": "Item + document rows",
+      "sublabel": "one transaction"
+    },
+    {
+      "id": "firstpage",
+      "lane": "actions",
+      "col": 4,
+      "type": "backend",
+      "label": "First handwritten page",
+      "sublabel": "only for handwritten documents",
+      "explanation": "A handwritten note or chapter starts with one ink page. New pages copy the overrides of the page they follow."
+    },
+    {
+      "id": "open",
+      "lane": "view",
+      "col": 5,
+      "type": "frontend",
+      "label": "Open tab",
+      "sublabel": "text editor or page stack",
+      "explanation": "The document's own writing mode picks the view: handwritten notes and chapters open as a virtualized page stack, everything else in the text editor."
+    },
+    {
+      "id": "write",
+      "lane": "user",
+      "col": 5,
+      "type": "external",
+      "label": "Start writing"
+    },
+    {
+      "id": "nbdialog",
+      "lane": "actions",
+      "col": 2,
+      "type": "backend",
+      "label": "Apply notebook template",
+      "sublabel": "standard, handwritten, manuscript, mixed",
+      "explanation": "The New Notebook dialog collects a template. Templates only set starting values: structure (collection or manuscript), default writing mode, paper and manuscript options. All stay editable in Notebook settings."
+    },
+    {
+      "id": "nbrow",
+      "lane": "store",
+      "col": 2,
+      "type": "database",
+      "label": "Notebook row",
+      "sublabel": "structure, writing, pageDefaults"
+    }
+  ],
+  "edges": [
+    {
+      "id": "start-menu",
+      "from": "start",
+      "to": "menu",
+      "role": "main"
+    },
+    {
+      "id": "menu-dialog",
+      "from": "menu",
+      "to": "dialog",
+      "label": "Note",
+      "role": "main"
+    },
+    {
+      "id": "dialog-create",
+      "from": "dialog",
+      "to": "create",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "create-rows",
+      "from": "create",
+      "to": "rows",
+      "role": "main"
+    },
+    {
+      "id": "rows-firstpage",
+      "from": "rows",
+      "to": "firstpage",
+      "role": "main"
+    },
+    {
+      "id": "firstpage-open",
+      "from": "firstpage",
+      "to": "open",
+      "role": "main"
+    },
+    {
+      "id": "open-write",
+      "from": "open",
+      "to": "write",
+      "role": "main"
+    },
+    {
+      "id": "menu-nbdialog",
+      "from": "menu",
+      "to": "nbdialog",
+      "label": "Notebook (dialog)",
+      "role": "branch"
+    },
+    {
+      "id": "nbdialog-nbrow",
+      "from": "nbdialog",
+      "to": "nbrow",
+      "role": "branch"
+    },
+    {
+      "id": "nbrow-rows",
+      "from": "nbrow",
+      "to": "rows",
+      "label": "then Chapter 1 or a first note",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Implemented",
+      "items": [
+        "Note, Notebook and Folder are the only top-level choices; there is no Book entity",
+        "Full-page handwriting works for standalone notes as well as notes and chapters in notebooks",
+        "Folders, chapters, sections and pages are created straight from the menu without a dialog",
+        "Ctrl+Alt+N and the palette create typed or handwritten notes instantly, skipping the dialog"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Edited later",
+      "items": [
+        "Notebook settings change template, chapter writing mode, paper and manuscript options",
+        "Page settings edit one page, the note or chapter, or the whole notebook, each resettable"
+      ]
+    }
+  ]
+}

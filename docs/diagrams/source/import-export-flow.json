@@ -1,0 +1,241 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow G: import, export and backup",
+    "locale": "en",
+    "output": "docs/diagrams/import-export-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person or browser"
+        },
+        "frontend": {
+          "label": "UI step (main thread)"
+        },
+        "backend": {
+          "label": "Application logic (main thread)"
+        },
+        "messagebus": {
+          "label": "Web Worker or async step"
+        },
+        "database": {
+          "label": "Local storage"
+        },
+        "security": {
+          "label": "Failure or guard"
+        },
+        "cloud": {
+          "label": "Planned, not built"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "user",
+      "label": "User"
+    },
+    {
+      "id": "svc",
+      "label": "Export service (main thread)"
+    },
+    {
+      "id": "idb",
+      "label": "IndexedDB"
+    },
+    {
+      "id": "out",
+      "label": "Browser output"
+    },
+    {
+      "id": "fail",
+      "label": "Failure",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": ["pick", "collect", "read", "convert", "progress", "output", "done"],
+  "nodes": [
+    {
+      "id": "pick",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Choose format or file",
+      "sublabel": "MD, EPUB, PDF, backup"
+    },
+    {
+      "id": "collect",
+      "lane": "svc",
+      "col": 1,
+      "type": "backend",
+      "label": "Collect or validate",
+      "sublabel": "item subtree, backup format"
+    },
+    {
+      "id": "read",
+      "lane": "idb",
+      "col": 1,
+      "type": "database",
+      "label": "Read items + documents",
+      "sublabel": "batches of 20"
+    },
+    {
+      "id": "convert",
+      "lane": "svc",
+      "col": 2,
+      "type": "backend",
+      "label": "Convert",
+      "sublabel": "MD (+SVG zip), EPUB, print HTML"
+    },
+    {
+      "id": "progress",
+      "lane": "svc",
+      "col": 3,
+      "type": "backend",
+      "label": "Report progress",
+      "sublabel": "determinate; yields to UI"
+    },
+    {
+      "id": "output",
+      "lane": "out",
+      "col": 4,
+      "type": "external",
+      "label": "Download or print",
+      "sublabel": "Blob download; Save as PDF"
+    },
+    {
+      "id": "done",
+      "lane": "user",
+      "col": 5,
+      "type": "external",
+      "label": "File on device"
+    },
+    {
+      "id": "write",
+      "lane": "idb",
+      "col": 0,
+      "type": "database",
+      "label": "Import or restore",
+      "sublabel": "one rw transaction"
+    },
+    {
+      "id": "worker",
+      "lane": "svc",
+      "col": 4,
+      "type": "cloud",
+      "label": "Conversion worker",
+      "sublabel": "for large notebooks",
+      "tag": "planned"
+    },
+    {
+      "id": "invalid",
+      "lane": "fail",
+      "col": 2,
+      "type": "security",
+      "label": "Not a valid file",
+      "sublabel": "error toast, nothing written"
+    },
+    {
+      "id": "abort",
+      "lane": "fail",
+      "col": 0,
+      "type": "security",
+      "label": "Cancelled or failed",
+      "sublabel": "transaction rolls back"
+    }
+  ],
+  "edges": [
+    {
+      "id": "pick-collect",
+      "from": "pick",
+      "to": "collect",
+      "role": "main"
+    },
+    {
+      "id": "collect-read",
+      "from": "collect",
+      "to": "read",
+      "role": "main"
+    },
+    {
+      "id": "read-convert",
+      "from": "read",
+      "to": "convert",
+      "role": "main"
+    },
+    {
+      "id": "convert-progress",
+      "from": "convert",
+      "to": "progress",
+      "role": "main"
+    },
+    {
+      "id": "progress-output",
+      "from": "progress",
+      "to": "output",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "output-done",
+      "from": "output",
+      "to": "done",
+      "role": "main"
+    },
+    {
+      "id": "collect-invalid",
+      "from": "collect",
+      "to": "invalid",
+      "label": "bad format",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "write-abort",
+      "from": "write",
+      "to": "abort",
+      "label": "cancel, error",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "convert-worker",
+      "from": "convert",
+      "to": "worker",
+      "label": "planned offload",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "collect-write",
+      "from": "collect",
+      "to": "write",
+      "label": "import, restore",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Implemented",
+      "items": [
+        "Markdown and EPUB 3 are generated locally; PDF uses the browser print dialog with the page size and margins",
+        "Scope: one note, a chapter, a folder or a whole notebook; manuscripts add a cover, contents and PDF page numbers",
+        "Markdown cannot hold handwriting: pages and areas become SVG images in a .zip, and the toast says so",
+        "Backup is one JSON file of items, documents and versions; restore merges or replaces and upgrades legacy book items",
+        "Import accepts Markdown, text and HTML files as new notes"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Planned",
+      "items": [
+        "Conversion in a worker for very large notebooks",
+        "Images and attachments in backups once attachments move out of document JSON"
+      ]
+    }
+  ]
+}

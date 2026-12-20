@@ -1,0 +1,335 @@
+# Paperleaf: Feature Implementation Backlog
+
+**Development approach:** vertical-slice feature implementation.
+
+Each feature is delivered end to end in one piece of work: pure logic, the
+Pinia store or repository, any IndexedDB schema change, and the existing Vue
+interface, verified together. Do not split a feature into separate "logic"
+and "interface" phases.
+
+Paperleaf is local-first. There is no backend, account, cloud AI, LLM, Rust
+or database server. Heavy processing (spelling, recognition, future search
+and export work) runs in Web Workers and loads on demand. Document contents,
+pen strokes and images never leave the device.
+
+This document has two parts:
+
+- **Completed features** (C001 to C011): built and verified. Their former
+  backlog IDs are kept for traceability.
+- **Feature backlog** (F001 to F016): unfinished features, numbered in
+  dependency-aware implementation order. Dependencies or performance
+  findings may justify moving a feature earlier.
+
+No deadlines or time estimates are included.
+
+## Status rules
+
+- `[x]` means the feature is built **and** its behaviour is covered by the
+  automated checks recorded in [verification.md](verification.md).
+- `[ ]` means planned, partly built, or built but not yet verified. The
+  scope lines say which parts are built and which are planned. A partly
+  built feature stays unchecked until all of its scope is done.
+- Simulated pointer events do not prove stylus, Wacom or touch hardware
+  compatibility. A feature that depends on real hardware stays unchecked
+  until it has been tried on a supported device.
+
+## Completed features
+
+How these work is described in [architecture.md](architecture.md); their
+test coverage is in [verification.md](verification.md).
+
+- [x] **C001: App shell and local storage** (formerly F001)
+  - Workspace shell: Vue 3, Vite, strict TypeScript, Pinia, Tailwind and
+    shadcn-vue; tabs, panels and layout persisted and restored before first
+    paint.
+  - Local database: Dexie/IndexedDB with append-only, transactional schema
+    migrations (v1 to v3), quota handling and a localStorage recovery
+    journal.
+  - Storage safety: a storage error screen when IndexedDB cannot open, and
+    a reload banner when another tab upgrades, blocks or deletes the
+    database.
+
+- [x] **C002: Library tree and management** (formerly F002)
+  - One `LibraryItem` tree for notes, notebooks, folders, chapters,
+    sections and pages, with containment rules.
+  - Rename, duplicate, move, drag and drop (tree), tags, favourites,
+    recent, Trash and restore.
+  - List and grid browser, context menus, breadcrumbs, empty states and
+    labelled first-run sample content.
+
+- [x] **C003: Unified notebooks and manuscripts** (formerly F003)
+  - New Note dialog (typed, handwritten, mixed) and New Notebook templates
+    (Standard, Handwritten, Manuscript, Mixed), editable later in Notebook
+    settings.
+  - Manuscripts: ordered chapters, contents panel, combined word count,
+    cover, contents and page numbers in export.
+  - Migration: books become manuscript notebooks (schema v3), older backups
+    upgrade on restore, and legacy items are normalized on every load.
+
+- [x] **C004: Rich text editor** (formerly F005)
+  - Tiptap editor: fonts, sizes, colours, headings, alignment, lists,
+    checklists, tables, images, links, quotes, find and replace, word
+    counts, zoom.
+
+- [x] **C005: Paper and page setup** (formerly F006)
+  - Paper sizes, orientation, margins, colours and templates (blank, ruled,
+    narrow, wide, dotted, grid; no Cornell).
+  - Inheritance from app to notebook to note or chapter to page, with a
+    reset at each level.
+
+- [x] **C006: Code blocks** (formerly F007)
+  - Lazily loaded highlight.js languages, line numbers, copy, Tab
+    indentation, wrap and collapse; spelling off in code.
+
+- [x] **C007: Autosave, version history and recovery** (formerly F008)
+  - Debounced autosave with status, unsaved-edit journal and recovery
+    banner.
+  - Versions per document (at most 50), including each handwritten page,
+    with restore.
+
+- [x] **C008: Handwritten page stacks** (formerly F012)
+  - Full-page handwriting for notes and chapters, standalone or in a
+    notebook; add, duplicate, reorder and delete pages.
+  - Virtualization: canvases only near the viewport, capped backing stores,
+    bounded per-view undo and redo.
+
+- [x] **C009: Spelling and completion** (formerly F017)
+  - Local Hunspell dictionary (SCOWL) in a Web Worker: underlines,
+    suggestions, completion, optional autocorrect, custom dictionary.
+
+- [x] **C010: Export** (formerly F019)
+  - Scopes: note, chapter, folder, whole notebook or manuscript, the open
+    document, and a selection of library items.
+  - Formats: PDF (browser print), EPUB and Markdown (handwriting as SVG
+    images in a .zip), with format limitations stated to the user.
+
+- [x] **C011: Backup, restore and import** (formerly F020)
+  - JSON backup and restore (merge or replace), with older backups
+    upgraded on restore.
+  - Markdown, text and HTML import.
+
+## Feature backlog
+
+Each top-level checkbox is one specification. The nested lines are its
+scope, not separate specifications. "Depends on" lists features that must
+be finished first; completed features (C-numbers) are already in place.
+
+### Data integrity and library
+
+- [ ] **F001: Multi-tab Editing** (formerly F024)
+  - Built: coordination of schema upgrades between tabs (C001).
+  - Planned: prevent two tabs from overwriting each other's saves to the
+    same document.
+  - Depends on: none. Comes first because F009 and F010 rewrite stored
+    documents and need safe writes across tabs.
+
+- [ ] **F002: Library Bulk Actions** (formerly F004)
+  - Built: multi-select in the library browser (checkboxes, Ctrl or
+    Cmd+click, Shift+click), export of the selection, Trash with one undo.
+  - Planned: move, tag and favourite several items at once.
+  - Planned: multi-select in the library tree.
+  - Depends on: none.
+
+### Handwriting and recognition
+
+- [ ] **F003: Ink Input and Hardware Verification** (formerly F011)
+  - Built: pen, pencil, highlighter, eraser, lasso, shapes, pressure,
+    stylus-only mode, pan and zoom, dockable toolbar, notebook paper layer.
+  - Pending: verification on real stylus, Wacom and touch hardware.
+  - Depends on: none.
+
+- [ ] **F004: Model Management and Integrity** (formerly F015)
+  - Built: model catalog with size, reported CER, compatibility, licence
+    and state; downloads refused until a model is approved.
+  - Planned: model binaries in the Cache API or OPFS keyed by SHA-256, with
+    only metadata in the `models` store.
+  - Depends on: none.
+
+- [ ] **F005: On-device Recognition Engine** (formerly F016)
+  - Planned: recognition adapter and worker inference that rasterizes
+    completed lines from vector ink.
+  - Blocked until the adapter, licensing, performance budget and model
+    integrity controls are ready. Never distribute research-only weights.
+  - Depends on: F004.
+
+- [ ] **F006: Smart Pen** (formerly F014)
+  - Built: native OS handwriting input path and a clearly labelled preview
+    mode.
+  - Planned: conversion through an approved on-device model (F005).
+  - Depends on: F005; real-device checks from F003.
+
+### Offline
+
+- [ ] **F007: Offline Dictionary** (formerly F018)
+  - Planned: precache the dictionary files so spelling works offline.
+  - Depends on: none.
+
+- [ ] **F008: Offline and PWA** (formerly F023)
+  - Built: Workbox precache of the app shell and fonts.
+  - Planned: update prompt when a new version is waiting.
+  - Depends on: F007 (the dictionary joins the precache). Model files from
+    F004 must stay out of the precache.
+
+### Storage format
+
+- [ ] **F009: Binary Stroke Encoding** (formerly F013)
+  - Planned: compact binary encoding for strokes instead of number arrays,
+    with a migration that keeps existing strokes.
+  - Depends on: F001.
+
+- [ ] **F010: Attachments Store** (formerly F022)
+  - Planned: `attachments` store for image Blobs indexed by `documentId`
+    and `sha256`, replacing data URLs inside documents, with a migration
+    (schema v4).
+  - Depends on: F001.
+
+### Search and background work
+
+- [ ] **F011: Full-text Search** (formerly F009)
+  - Built: in-memory filter over title, tags (`#tag`) and excerpt.
+  - Planned: full-text index built in a Web Worker.
+  - Planned: multi-entry `*tags` index on `items`, shipped in schema v4
+    with F010 or in a later version.
+  - Depends on: F010 (schema version order).
+
+- [ ] **F012: Export and Search Workers** (formerly F021)
+  - Planned: move export and indexing work off the main thread.
+  - Depends on: F010 (export reads image Blobs) and F011 (the indexing
+    work to move).
+
+### Performance and quality
+
+- [ ] **F013: Long Manuscript Performance** (formerly F010)
+  - Planned: virtualize typed chapters in very long manuscripts.
+  - Planned: memory measurements with large manuscripts.
+  - Depends on: none.
+
+- [ ] **F014: Settings and Workspace Preferences** (formerly F025)
+  - Built: appearance, editor defaults, autosave and version intervals,
+    keyboard shortcut reference, storage usage, persistent storage request.
+  - Pending: dedicated automated tests for each settings section.
+  - Depends on: none.
+
+- [ ] **F015: Accessibility and Responsive Layouts** (formerly F026)
+  - Built: keyboard access, labelled controls, light and dark appearance,
+    layouts from 320 px to 1920 px (responsive specs pass).
+  - Pending: screen-reader walkthroughs beyond role and name assertions.
+  - Depends on: none. Repeat the walkthroughs for interface added by F002
+    and F006.
+
+- [ ] **F016: Performance Budgets** (formerly F027)
+  - Planned: measure against the targets in
+    [requirements.md](requirements.md) (initial compressed transfer under
+    800 KB, startup, typing latency, memory).
+  - Planned: fail the build when a budget is exceeded.
+  - Depends on: F012 and F013, so budgets reflect the finished main-thread
+    and memory work.
+
+**Total: 16 backlog features; 11 completed features.**
+
+Schema changes (F009, F010, F011) must ship with a versioned, transactional,
+idempotent migration and a matching backup upgrade. Storage errors, privacy
+and resource limits are handled with each feature, not deferred to a later
+hardening pass.
+
+## Feature implementation workflow
+
+```mermaid
+flowchart TD
+    A["Feature specification"] --> B{"Changes stored data?"}
+    B -->|"Yes"| C["Dexie schema version and migration"]
+    B -->|"No"| D["Pure logic module"]
+    C --> D
+    D --> E{"Heavy processing?"}
+    E -->|"Yes"| F["Web Worker, loaded on demand"]
+    E -->|"No"| G["Pinia store or repository"]
+    F --> G
+    G --> H["Connect the existing interface"]
+    H --> I["Unit tests (Vitest)"]
+    I --> J["Relevant Playwright specs, 2 workers"]
+    J --> K["Docs and diagrams updated"]
+    K --> L["Feature complete"]
+```
+
+## Specification structure
+
+Use one directory per backlog feature. Completed features are documented in
+[architecture.md](architecture.md) and need no new specification.
+
+```text
+specs/
+├── 001-multi-tab-editing/
+│   ├── spec.md
+│   ├── design.md
+│   └── tasks.md
+├── 002-library-bulk-actions/
+├── 003-ink-input-and-hardware-verification/
+├── 004-model-management-and-integrity/
+├── 005-on-device-recognition-engine/
+├── 006-smart-pen/
+├── ...
+└── 016-performance-budgets/
+```
+
+Each feature specification should define:
+
+- Feature overview and scope.
+- User stories.
+- Functional and non-functional requirements (memory, startup, latency).
+- Dependencies and module boundaries.
+- IndexedDB schema and migration changes, if any.
+- Existing interface integration points.
+- Edge cases, storage failures and recovery behaviour.
+- Testable acceptance criteria.
+- Out-of-scope functionality.
+
+### Example: F001, Multi-tab Editing
+
+Example tasks for `specs/001-multi-tab-editing/tasks.md`:
+
+- [ ] Decide the coordination mechanism (Web Locks or BroadcastChannel)
+      and its fallback for browsers without it.
+- [ ] Define what a tab does when another tab saves the open document.
+- [ ] Implement the coordination module as pure, unit-tested logic.
+- [ ] Connect it to the document store's save queue.
+- [ ] Show a clear notice when another tab changed the open document.
+- [ ] Keep unsaved edits in the recovery journal on every conflict.
+- [ ] Handle storage errors and a tab closing mid-save.
+- [ ] Write unit tests for the coordination logic.
+- [ ] Write a Playwright test with two pages in one browser context.
+- [ ] Update architecture docs, the Known gaps list and affected diagrams.
+
+## Shared definition of done
+
+Apply these checks to every feature, not only at release:
+
+- [ ] The feature works end to end in the existing interface; unsupported
+      parts are clearly labelled.
+- [ ] User data is preserved: schema changes have a tested migration and
+      backups from earlier versions still restore.
+- [ ] Storage errors are handled and unsaved edits are never silently lost.
+- [ ] Nothing is sent to external services; no new mandatory server,
+      account or cloud dependency.
+- [ ] Licences, model file hashes and compatibility are verified before any
+      download is offered.
+- [ ] Light and dark appearance, the Aubergine & Rosewood styling,
+      responsive layouts, keyboard access and accessible labels are kept.
+- [ ] No unexpected layout shifts, flicker or expensive re-renders; optional
+      features load on demand.
+- [ ] ESLint, Prettier, strict TypeScript and Vitest pass, and the build
+      succeeds.
+- [ ] Only the relevant Playwright specs run, with at most 2 workers. The
+      full suite runs only when explicitly requested.
+- [ ] README, architecture, requirements, verification and the Archify
+      diagrams are updated when affected, separating built from planned.
+
+Stylus, Wacom and touch compatibility must be checked on real devices where
+available. Offline relaunch requires a cached application shell.
+
+**Out of scope:** accounts, cloud sync and storage, cloud AI or LLM
+features, real-time collaboration, a server database and Rust. Recognition
+engines stay out until the adapter, licensing, performance budget and model
+integrity controls are ready.
+
+Starter implementations are not automatically complete. A feature is
+checked only after its actual behaviour has been verified.

@@ -1,0 +1,147 @@
+/* Code blocks: light and dark syntax themes tuned to Aubergine & Rosewood. */
+.code-block {
+  --code-bg: #f7f1f3;
+  --code-fg: #352c33;
+  --code-gutter: #8f7d88;
+  --code-head: #efe5ea;
+  --tok-keyword: #78405c;
+  --tok-string: #3d6b4c;
+  --tok-number: #9a4f2a;
+  --tok-comment: #7d6c76;
+  --tok-title: #4b55a0;
+  --tok-attr: #8a5a12;
+  --tok-type: #2f6d7a;
+  --tok-meta: #96525a;
+  margin: 0.9em 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+.dark .code-block {
+  --code-bg: #1c191c;
+  --code-fg: #e9e0e4;
+  --code-gutter: #85767f;
+  --code-head: #262226;
+  --tok-keyword: #d79bba;
+  --tok-string: #a3cfa9;
+  --tok-number: #ebae86;
+  --tok-comment: #9c8e96;
+  --tok-title: #a9b2ef;
+  --tok-attr: #e6c07f;
+  --tok-type: #8fd0db;
+  --tok-meta: #df9b96;
+}
+.code-block-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 2rem;
+  padding: 0 0.25rem 0 0.5rem;
+  background: var(--code-head);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.75rem;
+  user-select: none;
+}
+.code-block-body {
+  display: flex;
+  position: relative;
+}
+.code-block[data-collapsed='true'] .code-block-body {
+  max-height: 8.6em;
+  overflow: hidden;
+}
+.code-gutter {
+  flex: none;
+  padding: 0.75em 0.6em 0.75em 0.75em;
+  text-align: right;
+  color: var(--code-gutter);
+  font: 0.84rem/1.6 var(--font-mono);
+  user-select: none;
+  border-right: 1px solid var(--border);
+  min-width: 2.75em;
+}
+.code-block pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75em 1em;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  font: 0.84rem/1.6 var(--font-mono);
+  /* Show code exactly as typed: no ligatures turning === or <= into glyphs. */
+  font-variant-ligatures: none;
+  font-feature-settings:
+    'calt' 0,
+    'liga' 0;
+  tab-size: 2;
+  background: transparent;
+  color: inherit;
+}
+.code-block pre code {
+  /* !important: Tiptap's NodeViewContent sets an inline white-space. */
+  font: inherit;
+  white-space: pre !important;
+  display: block;
+}
+.code-block[data-wrap='true'] pre code {
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-section,
+.hljs-link {
+  color: var(--tok-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-template-tag {
+  color: var(--tok-string);
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet {
+  color: var(--tok-number);
+}
+.hljs-comment,
+.hljs-quote,
+.hljs-deletion {
+  color: var(--tok-comment);
+  font-style: italic;
+}
+.hljs-title,
+.hljs-title.function_,
+.hljs-name {
+  color: var(--tok-title);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-property {
+  color: var(--tok-attr);
+}
+.hljs-type,
+.hljs-built_in,
+.hljs-title.class_,
+.hljs-params {
+  color: var(--tok-type);
+}
+.hljs-meta,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: var(--tok-meta);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 600;
+}

@@ -1,0 +1,306 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow E: model download and activation",
+    "locale": "en",
+    "output": "docs/diagrams/model-management-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person or browser"
+        },
+        "frontend": {
+          "label": "UI step (main thread)"
+        },
+        "backend": {
+          "label": "Application logic (main thread)"
+        },
+        "messagebus": {
+          "label": "Web Worker or async step"
+        },
+        "database": {
+          "label": "Local storage"
+        },
+        "security": {
+          "label": "Failure or guard"
+        },
+        "cloud": {
+          "label": "Planned, not built"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "user",
+      "label": "User"
+    },
+    {
+      "id": "mgr",
+      "label": "Model manager"
+    },
+    {
+      "id": "host",
+      "label": "Static host"
+    },
+    {
+      "id": "local",
+      "label": "Local storage"
+    },
+    {
+      "id": "worker",
+      "label": "Recognition worker"
+    },
+    {
+      "id": "fail",
+      "label": "Refusal and failure",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": [
+    "pick",
+    "compat",
+    "licence",
+    "quota",
+    "download",
+    "verify",
+    "store",
+    "activate",
+    "load"
+  ],
+  "nodes": [
+    {
+      "id": "pick",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Choose a model",
+      "sublabel": "explicit action only"
+    },
+    {
+      "id": "compat",
+      "lane": "mgr",
+      "col": 1,
+      "type": "backend",
+      "label": "Check compatibility",
+      "sublabel": "WASM, workers, memory"
+    },
+    {
+      "id": "licence",
+      "lane": "mgr",
+      "col": 2,
+      "type": "backend",
+      "label": "Check licence + hash",
+      "sublabel": "isInstallable()"
+    },
+    {
+      "id": "quota",
+      "lane": "mgr",
+      "col": 3,
+      "type": "cloud",
+      "label": "Check free storage",
+      "sublabel": "storage estimate",
+      "tag": "planned"
+    },
+    {
+      "id": "download",
+      "lane": "host",
+      "col": 3,
+      "type": "cloud",
+      "label": "Download files",
+      "sublabel": "real progress, cancellable",
+      "tag": "planned"
+    },
+    {
+      "id": "verify",
+      "lane": "mgr",
+      "col": 4,
+      "type": "cloud",
+      "label": "Verify SHA-256",
+      "sublabel": "before anything is kept",
+      "tag": "planned"
+    },
+    {
+      "id": "store",
+      "lane": "local",
+      "col": 4,
+      "type": "database",
+      "label": "Save record (+ files)",
+      "sublabel": "models table; files planned",
+      "tag": "files planned"
+    },
+    {
+      "id": "activate",
+      "lane": "mgr",
+      "col": 5,
+      "type": "backend",
+      "label": "Activate model",
+      "sublabel": "release previous engine"
+    },
+    {
+      "id": "load",
+      "lane": "worker",
+      "col": 5,
+      "type": "cloud",
+      "label": "Load model session",
+      "sublabel": "one session at a time",
+      "tag": "planned"
+    },
+    {
+      "id": "unsupported",
+      "lane": "fail",
+      "col": 1,
+      "type": "security",
+      "label": "Not supported",
+      "sublabel": "state: unavailable"
+    },
+    {
+      "id": "restricted",
+      "lane": "fail",
+      "col": 2,
+      "type": "security",
+      "label": "Licence restricted",
+      "sublabel": "all candidates today"
+    },
+    {
+      "id": "nospace",
+      "lane": "fail",
+      "col": 3,
+      "type": "security",
+      "label": "Not enough storage",
+      "sublabel": "nothing downloaded"
+    },
+    {
+      "id": "failed",
+      "lane": "fail",
+      "col": 4,
+      "type": "security",
+      "label": "Cancel, fail, bad hash",
+      "sublabel": "discard partial files"
+    },
+    {
+      "id": "remove",
+      "lane": "fail",
+      "col": 5,
+      "type": "security",
+      "label": "Remove model",
+      "sublabel": "deactivate, delete record"
+    }
+  ],
+  "edges": [
+    {
+      "id": "pick-compat",
+      "from": "pick",
+      "to": "compat",
+      "role": "main"
+    },
+    {
+      "id": "compat-licence",
+      "from": "compat",
+      "to": "licence",
+      "role": "main"
+    },
+    {
+      "id": "licence-quota",
+      "from": "licence",
+      "to": "quota",
+      "label": "approved",
+      "role": "main"
+    },
+    {
+      "id": "quota-download",
+      "from": "quota",
+      "to": "download",
+      "role": "main"
+    },
+    {
+      "id": "download-verify",
+      "from": "download",
+      "to": "verify",
+      "role": "main"
+    },
+    {
+      "id": "verify-store",
+      "from": "verify",
+      "to": "store",
+      "label": "hash matches",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "store-activate",
+      "from": "store",
+      "to": "activate",
+      "role": "main"
+    },
+    {
+      "id": "activate-load",
+      "from": "activate",
+      "to": "load",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "compat-unsupported",
+      "from": "compat",
+      "to": "unsupported",
+      "label": "fails",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "licence-restricted",
+      "from": "licence",
+      "to": "restricted",
+      "label": "not approved",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "quota-nospace",
+      "from": "quota",
+      "to": "nospace",
+      "label": "too little",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "verify-failed",
+      "from": "verify",
+      "to": "failed",
+      "label": "mismatch",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "activate-remove",
+      "from": "activate",
+      "to": "remove",
+      "label": "user removes",
+      "role": "branch"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Implemented",
+      "items": [
+        "Catalog with size, CER and licence status for Native, CRNN Lite INT8, BiLSTM INT8/FP32, TrOCR Small/Base INT8",
+        "Compatibility and licence checks, state chips, activate/deactivate/remove",
+        "Activation releases the previous engine first; an idle engine is released after 60 s",
+        "Opt-in simulation mode walks the states without transferring files and is labelled Simulated"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Not built",
+      "items": [
+        "No candidate is approved, so every real download is refused",
+        "Fetch, quota check, SHA-256 verification, file cache and ONNX session loading"
+      ]
+    }
+  ]
+}

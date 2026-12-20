@@ -1,0 +1,221 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow H: offline operation",
+    "locale": "en",
+    "output": "docs/diagrams/offline-operation-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person"
+        },
+        "frontend": {
+          "label": "App step (main thread)"
+        },
+        "security": {
+          "label": "Service Worker"
+        },
+        "database": {
+          "label": "On-device storage"
+        },
+        "cloud": {
+          "label": "Network step or planned item"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "user",
+      "label": "Writer"
+    },
+    {
+      "id": "sw",
+      "label": "Service Worker"
+    },
+    {
+      "id": "app",
+      "label": "App (main thread)"
+    },
+    {
+      "id": "local",
+      "label": "On-device storage"
+    },
+    {
+      "id": "net",
+      "label": "Network (optional)",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": ["open", "match", "boot", "idb", "doc", "edit", "save"],
+  "nodes": [
+    {
+      "id": "open",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Open Paperleaf",
+      "sublabel": "installed PWA or tab"
+    },
+    {
+      "id": "match",
+      "lane": "sw",
+      "col": 1,
+      "type": "security",
+      "label": "Serve precached shell",
+      "sublabel": "JS, CSS, HTML, fonts, icons"
+    },
+    {
+      "id": "boot",
+      "lane": "app",
+      "col": 2,
+      "type": "frontend",
+      "label": "Boot from cache",
+      "sublabel": "Flow A"
+    },
+    {
+      "id": "idb",
+      "lane": "local",
+      "col": 3,
+      "type": "database",
+      "label": "Open IndexedDB",
+      "sublabel": "documents stay on device"
+    },
+    {
+      "id": "doc",
+      "lane": "local",
+      "col": 4,
+      "type": "database",
+      "label": "Read document",
+      "sublabel": "per open tab"
+    },
+    {
+      "id": "edit",
+      "lane": "app",
+      "col": 4,
+      "type": "frontend",
+      "label": "Edit, draw, export",
+      "sublabel": "no network needed"
+    },
+    {
+      "id": "save",
+      "lane": "local",
+      "col": 5,
+      "type": "database",
+      "label": "Save locally",
+      "sublabel": "Flow B"
+    },
+    {
+      "id": "dict",
+      "lane": "net",
+      "col": 3,
+      "type": "cloud",
+      "label": "Dictionary fetch",
+      "sublabel": "not precached"
+    },
+    {
+      "id": "models",
+      "lane": "local",
+      "col": 2,
+      "type": "cloud",
+      "label": "Cached model files",
+      "sublabel": "planned: Cache API or OPFS",
+      "tag": "planned"
+    },
+    {
+      "id": "update",
+      "lane": "net",
+      "col": 1,
+      "type": "cloud",
+      "label": "New app version",
+      "sublabel": "new SW waits; no prompt UI yet"
+    }
+  ],
+  "edges": [
+    {
+      "id": "open-match",
+      "from": "open",
+      "to": "match",
+      "role": "main"
+    },
+    {
+      "id": "match-boot",
+      "from": "match",
+      "to": "boot",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "boot-idb",
+      "from": "boot",
+      "to": "idb",
+      "role": "main"
+    },
+    {
+      "id": "idb-doc",
+      "from": "idb",
+      "to": "doc",
+      "role": "main"
+    },
+    {
+      "id": "doc-edit",
+      "from": "doc",
+      "to": "edit",
+      "role": "main"
+    },
+    {
+      "id": "edit-save",
+      "from": "edit",
+      "to": "save",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "match-update",
+      "from": "match",
+      "to": "update",
+      "label": "when online",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "boot-models",
+      "from": "boot",
+      "to": "models",
+      "label": "planned",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "idb-dict",
+      "from": "idb",
+      "to": "dict",
+      "label": "first spelling use",
+      "role": "branch",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Works offline",
+      "items": [
+        "Production builds precache the app shell and fonts with Workbox",
+        "Library, editor, ink, versions, backup and export work without a network",
+        "There is no cloud sync; data stays in this browser profile"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Offline gaps",
+      "items": [
+        "Dictionary files are excluded from the precache, so spelling may be unavailable offline",
+        "No update prompt yet: a new version activates after all tabs close",
+        "Downloaded models would be served from the local file cache once built"
+      ]
+    }
+  ]
+}

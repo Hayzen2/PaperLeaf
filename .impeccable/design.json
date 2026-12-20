@@ -1,0 +1,832 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T00:00:00Z",
+  "title": "Design System: Paperleaf",
+  "extensions": {
+    "colorMeta": {
+      "desk": {
+        "role": "neutral",
+        "displayName": "Desk",
+        "canonical": "#f6f1ef",
+        "purpose": "App background and chrome bands around the sheet.",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#fffdf8",
+        "purpose": "The sheet, popovers, dialogs, toolbar, right panel, fields, active tab.",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#352c33",
+        "purpose": "Primary text.",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#6e5f68",
+        "purpose": "Secondary text, inactive tabs, status bar, placeholders.",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "aubergine": {
+        "role": "primary",
+        "displayName": "Aubergine",
+        "canonical": "#78405c",
+        "purpose": "Caret, selection, focus, primary action, active tab rule, drop caret, pressed state.",
+        "tonalRamp": [
+          "#2a1520",
+          "#43243a",
+          "#5d3149",
+          "#78405c",
+          "#965a78",
+          "#b57f99",
+          "#d6b3c4",
+          "#f2e6ec"
+        ]
+      },
+      "rosewood": {
+        "role": "secondary",
+        "displayName": "Rosewood",
+        "canonical": "#b76e72",
+        "purpose": "Marks: favourites, ink, misspelling underline, margin line, blockquote, unsaved dot.",
+        "tonalRamp": [
+          "#2e1618",
+          "#4e2a2e",
+          "#72393f",
+          "#96525a",
+          "#b76e72",
+          "#cc9497",
+          "#e3bfc0",
+          "#f6e9e9"
+        ]
+      },
+      "rosewood-strong": {
+        "role": "secondary",
+        "displayName": "Rosewood Strong",
+        "canonical": "#96525a",
+        "purpose": "Rosewood when it must carry text contrast.",
+        "tonalRamp": [
+          "#2e1618",
+          "#4e2a2e",
+          "#72393f",
+          "#96525a",
+          "#b76e72",
+          "#cc9497",
+          "#e3bfc0",
+          "#f6e9e9"
+        ]
+      },
+      "spine": {
+        "role": "neutral",
+        "displayName": "Spine",
+        "canonical": "#ece2e5",
+        "purpose": "Library sidebar and settings navigation rail.",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "spine-muted": {
+        "role": "neutral",
+        "displayName": "Spine Muted",
+        "canonical": "#65555e",
+        "purpose": "Secondary text and group headings on the spine.",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "#f0e5ea",
+        "purpose": "Hover fill; inline code and table header background.",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "selected": {
+        "role": "neutral",
+        "displayName": "Selected",
+        "canonical": "#e6d4df",
+        "purpose": "Persistent current/pressed fill.",
+        "tonalRamp": [
+          "#2a1520",
+          "#43243a",
+          "#5d3149",
+          "#78405c",
+          "#965a78",
+          "#b57f99",
+          "#d6b3c4",
+          "#f2e6ec"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#ded2d8",
+        "purpose": "Structural 1px borders.",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Border Strong",
+        "canonical": "#a8939f",
+        "purpose": "Quiet button outline, floating toolbars, table cells, kbd.",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "input-edge": {
+        "role": "neutral",
+        "displayName": "Input Edge",
+        "canonical": "#c9b8c1",
+        "purpose": "Field borders.",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "scrollbar": {
+        "role": "neutral",
+        "displayName": "Scrollbar",
+        "canonical": "#cdbdc5",
+        "purpose": "Thin scrollbar thumb.",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "destructive": {
+        "role": "status",
+        "displayName": "Destructive",
+        "canonical": "#a3372f",
+        "purpose": "Errors and destructive actions.",
+        "tonalRamp": [
+          "#2c0f0c",
+          "#521b16",
+          "#7a2822",
+          "#a3372f",
+          "#c4584f",
+          "#d9867f",
+          "#ebb8b3",
+          "#f8e6e4"
+        ]
+      },
+      "success": {
+        "role": "status",
+        "displayName": "Success",
+        "canonical": "#3d6b4c",
+        "purpose": "Success states in chips and status.",
+        "tonalRamp": [
+          "#122017",
+          "#1f3828",
+          "#2e5139",
+          "#3d6b4c",
+          "#5a8a69",
+          "#80ab8d",
+          "#b3d1bb",
+          "#e5f0e8"
+        ]
+      },
+      "warning": {
+        "role": "status",
+        "displayName": "Warning",
+        "canonical": "#8a5a12",
+        "purpose": "Warnings; find-match fill at 26%.",
+        "tonalRamp": [
+          "#261905",
+          "#432c09",
+          "#674410",
+          "#8a5a12",
+          "#ad7a2c",
+          "#c99f5e",
+          "#e2c99c",
+          "#f6ecdb"
+        ]
+      },
+      "desk-dark": {
+        "role": "neutral",
+        "displayName": "Desk (dark)",
+        "canonical": "#211e21",
+        "purpose": "Dark-theme value of Desk (.dark class).",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "paper-dark": {
+        "role": "neutral",
+        "displayName": "Paper (dark)",
+        "canonical": "#2b272b",
+        "purpose": "Dark-theme value of Paper (.dark class).",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark)",
+        "canonical": "#eee5e8",
+        "purpose": "Dark-theme value of Ink (.dark class).",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "muted-ink-dark": {
+        "role": "neutral",
+        "displayName": "Muted Ink (dark)",
+        "canonical": "#bdb0b8",
+        "purpose": "Dark-theme value of Muted Ink (.dark class).",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "aubergine-dark": {
+        "role": "primary",
+        "displayName": "Aubergine (dark)",
+        "canonical": "#c58aa6",
+        "purpose": "Dark-theme value of Aubergine (.dark class).",
+        "tonalRamp": [
+          "#2a1520",
+          "#43243a",
+          "#5d3149",
+          "#78405c",
+          "#965a78",
+          "#b57f99",
+          "#d6b3c4",
+          "#f2e6ec"
+        ]
+      },
+      "rosewood-dark": {
+        "role": "secondary",
+        "displayName": "Rosewood (dark)",
+        "canonical": "#df9b96",
+        "purpose": "Dark-theme value of Rosewood (.dark class).",
+        "tonalRamp": [
+          "#2e1618",
+          "#4e2a2e",
+          "#72393f",
+          "#96525a",
+          "#b76e72",
+          "#cc9497",
+          "#e3bfc0",
+          "#f6e9e9"
+        ]
+      },
+      "spine-dark": {
+        "role": "neutral",
+        "displayName": "Spine (dark)",
+        "canonical": "#332a30",
+        "purpose": "Dark-theme value of Spine (.dark class).",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "mist-dark": {
+        "role": "neutral",
+        "displayName": "Mist (dark)",
+        "canonical": "#3c3239",
+        "purpose": "Dark-theme value of Mist (.dark class).",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "selected-dark": {
+        "role": "neutral",
+        "displayName": "Selected (dark)",
+        "canonical": "#493343",
+        "purpose": "Dark-theme value of Selected (.dark class).",
+        "tonalRamp": [
+          "#2a1520",
+          "#43243a",
+          "#5d3149",
+          "#78405c",
+          "#965a78",
+          "#b57f99",
+          "#d6b3c4",
+          "#f2e6ec"
+        ]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark)",
+        "canonical": "#483d45",
+        "purpose": "Dark-theme value of Hairline (.dark class).",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "border-strong-dark": {
+        "role": "neutral",
+        "displayName": "Border Strong (dark)",
+        "canonical": "#76666f",
+        "purpose": "Dark-theme value of Border Strong (.dark class).",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "input-edge-dark": {
+        "role": "neutral",
+        "displayName": "Input Edge (dark)",
+        "canonical": "#6a5a64",
+        "purpose": "Dark-theme value of Input Edge (.dark class).",
+        "tonalRamp": [
+          "#211e21",
+          "#352c33",
+          "#4f434b",
+          "#6e5f68",
+          "#a8939f",
+          "#ded2d8",
+          "#ece2e5",
+          "#f6f1ef"
+        ]
+      },
+      "destructive-dark": {
+        "role": "status",
+        "displayName": "Destructive (dark)",
+        "canonical": "#ee8f84",
+        "purpose": "Dark-theme value of Destructive (.dark class).",
+        "tonalRamp": [
+          "#2c0f0c",
+          "#521b16",
+          "#7a2822",
+          "#a3372f",
+          "#c4584f",
+          "#d9867f",
+          "#ebb8b3",
+          "#f8e6e4"
+        ]
+      },
+      "success-dark": {
+        "role": "status",
+        "displayName": "Success (dark)",
+        "canonical": "#93c7a2",
+        "purpose": "Dark-theme value of Success (.dark class).",
+        "tonalRamp": [
+          "#122017",
+          "#1f3828",
+          "#2e5139",
+          "#3d6b4c",
+          "#5a8a69",
+          "#80ab8d",
+          "#b3d1bb",
+          "#e5f0e8"
+        ]
+      },
+      "warning-dark": {
+        "role": "status",
+        "displayName": "Warning (dark)",
+        "canonical": "#e2b56c",
+        "purpose": "Dark-theme value of Warning (.dark class).",
+        "tonalRamp": [
+          "#261905",
+          "#432c09",
+          "#674410",
+          "#8a5a12",
+          "#ad7a2c",
+          "#c99f5e",
+          "#e2c99c",
+          "#f6ecdb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "doc-title": {
+        "displayName": "Doc Title",
+        "purpose": "Document title field on the sheet; 1.9 x --doc-size."
+      },
+      "page-heading": {
+        "displayName": "Page Heading",
+        "purpose": "h1 on the page (h2 1.4em, h3 1.18em, h4 1em italic)."
+      },
+      "page-body": {
+        "displayName": "Page Body",
+        "purpose": "The writing; user-adjustable via --doc-size and --doc-lh."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Header wordmark; the only serif in the chrome."
+      },
+      "ui-body": {
+        "displayName": "UI Body",
+        "purpose": "Default chrome text with tabular numerals."
+      },
+      "ui-control": {
+        "displayName": "UI Control",
+        "purpose": "Tabs, tree rows, buttons, fields, menus."
+      },
+      "ui-small": {
+        "displayName": "UI Small",
+        "purpose": "Breadcrumbs, mode switch, hints, property lists."
+      },
+      "ui-label": {
+        "displayName": "UI Label",
+        "purpose": "Status bar, chips, tag pills; uppercase only for sidebar group headings."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code blocks and gutter; ligatures disabled."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-md",
+        "value": "0 6px 16px -8px rgb(53 44 51 / 0.22), 0 1px 2px rgb(53 44 51 / 0.06)",
+        "purpose": "Menus, popovers, selects (Tailwind shadow-md, @theme in main.css)."
+      },
+      {
+        "name": "shadow-lg",
+        "value": "0 12px 32px -14px rgb(53 44 51 / 0.32), 0 2px 4px rgb(53 44 51 / 0.06)",
+        "purpose": "Dialogs and sheets (Tailwind shadow-lg)."
+      },
+      {
+        "name": "sheet-contact",
+        "value": "0 1px 2px rgb(53 44 51 / 0.05)",
+        "purpose": "Paper sheet in light mode only; none in dark and zen."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "The single easing curve for all transitions."
+      },
+      {
+        "name": "dur-fast",
+        "value": "120ms",
+        "purpose": "Hover and colour changes, resize-handle reveal."
+      },
+      {
+        "name": "dur",
+        "value": "160ms",
+        "purpose": "Tab enter/move, chevron rotation, find bar entrance."
+      },
+      {
+        "name": "dur-slow",
+        "value": "200ms",
+        "purpose": "Conversion tint fades."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "1ms durations under prefers-reduced-motion or html[data-motion=reduce]",
+        "purpose": "Motion is collapsed, never just slowed."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "380px"
+      },
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "settings-stack",
+        "value": "720px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "dock",
+        "value": "1024px"
+      }
+    ],
+    "layout": {
+      "header-h": "2.75rem",
+      "tabs-h": "2.25rem",
+      "toolbar-h": "2.5rem",
+      "status-h": "1.625rem",
+      "library-w": "16.5rem (208-440px)",
+      "outline-w": "17.5rem (220-420px)",
+      "sheet": "794px x 1123px min, 72px margins"
+    },
+    "syntax": {
+      "light": {
+        "keyword": "#78405c",
+        "string": "#3d6b4c",
+        "number": "#9a4f2a",
+        "comment": "#7d6c76",
+        "title": "#4b55a0",
+        "attr": "#8a5a12",
+        "type": "#2f6d7a",
+        "meta": "#96525a",
+        "bg": "#f7f1f3",
+        "head": "#efe5ea",
+        "gutter": "#8f7d88"
+      },
+      "dark": {
+        "keyword": "#d79bba",
+        "string": "#a3cfa9",
+        "number": "#ebae86",
+        "comment": "#9c8e96",
+        "title": "#a9b2ef",
+        "attr": "#e6c07f",
+        "type": "#8fd0db",
+        "meta": "#df9b96",
+        "bg": "#1c191c",
+        "head": "#262226",
+        "gutter": "#85767f"
+      }
+    },
+    "conventions": [
+      "Tailwind v4 utilities are layered; scoped component CSS that sets display beats them, so responsive hiding on such elements needs the important modifier (max-md:hidden!).",
+      "Teleported dialog and sheet content is styled in an unscoped <style> block (SettingsDialog .settings-dialog, WorkspaceShell .mobile-panel).",
+      "Only overlays get shadows, via --shadow-md / --shadow-lg.",
+      "Active document tab = 2px aubergine top rule; drop position = separate 2px insertion caret.",
+      "Code blocks disable ligatures."
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one aubergine action in a context: Save, Create, Recognize.",
+      "html": "<button class=\"ds-btn-primary\">Save tags</button>",
+      "css": ":host{--primary:#78405c;--primary-foreground:#fffdf8;--paper:#fffdf8;--background:#f6f1ef;--foreground:#352c33;--muted-foreground:#6e5f68;--rosewood:#b76e72;--hover:#f0e5ea;--selected:#e6d4df;--border:#ded2d8;--border-strong:#a8939f;--input:#c9b8c1;--ring:#78405c;--warning:#8a5a12;--success:#3d6b4c;--radius:0.375rem;--ease-out:cubic-bezier(0.22,1,0.36,1);--dur-fast:120ms;--font-ui:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--font-page:\"Literata Variable\",Georgia,serif;--font-mono:ui-monospace,\"Cascadia Code\",Menlo,Consolas,monospace;font-family:var(--font-ui);color:var(--foreground)}.ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;height:2rem;padding:0 .75rem;border:0;border-radius:var(--radius);background:var(--primary);color:var(--primary-foreground);font:500 .8125rem var(--font-ui);white-space:nowrap;cursor:pointer;transition:background-color var(--dur-fast) var(--ease-out)}.ds-btn-primary:hover{background:color-mix(in srgb,var(--primary) 88%,black)}.ds-btn-primary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-btn-primary:active{background:color-mix(in srgb,var(--primary) 80%,black)}.ds-btn-primary:disabled{opacity:.5;cursor:not-allowed}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Every secondary action: outlined, transparent, Mist on hover.",
+      "html": "<button class=\"ds-btn-quiet\">Cancel</button>",
+      "css": ":host{--primary:#78405c;--primary-foreground:#fffdf8;--paper:#fffdf8;--background:#f6f1ef;--foreground:#352c33;--muted-foreground:#6e5f68;--rosewood:#b76e72;--hover:#f0e5ea;--selected:#e6d4df;--border:#ded2d8;--border-strong:#a8939f;--input:#c9b8c1;--ring:#78405c;--warning:#8a5a12;--success:#3d6b4c;--radius:0.375rem;--ease-out:cubic-bezier(0.22,1,0.36,1);--dur-fast:120ms;--font-ui:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--font-page:\"Literata Variable\",Georgia,serif;--font-mono:ui-monospace,\"Cascadia Code\",Menlo,Consolas,monospace;font-family:var(--font-ui);color:var(--foreground)}.ds-btn-quiet{display:inline-flex;align-items:center;justify-content:center;gap:.375rem;height:2rem;padding:0 .75rem;border:1px solid var(--border-strong);border-radius:var(--radius);background:transparent;color:var(--foreground);font:500 .8125rem var(--font-ui);cursor:pointer;transition:background-color var(--dur-fast) var(--ease-out)}.ds-btn-quiet:hover{background:var(--hover)}.ds-btn-quiet:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-btn-quiet:active{background:var(--selected)}.ds-btn-quiet:disabled{opacity:.5}"
+    },
+    {
+      "name": "Tool Button",
+      "kind": "button",
+      "refersTo": "tool-button",
+      "description": "32px toolbar icon button with aria-pressed; pressed = Selected fill, aubergine icon.",
+      "html": "<div class=\"ds-toolbar\"><button class=\"ds-tool\" aria-label=\"Bold\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8\"/></svg></button><button class=\"ds-tool\" aria-label=\"Italic\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M19 4h-9M14 20H5M15 4 9 20\"/></svg></button></div>",
+      "css": ":host{--primary:#78405c;--primary-foreground:#fffdf8;--paper:#fffdf8;--background:#f6f1ef;--foreground:#352c33;--muted-foreground:#6e5f68;--rosewood:#b76e72;--hover:#f0e5ea;--selected:#e6d4df;--border:#ded2d8;--border-strong:#a8939f;--input:#c9b8c1;--ring:#78405c;--warning:#8a5a12;--success:#3d6b4c;--radius:0.375rem;--ease-out:cubic-bezier(0.22,1,0.36,1);--dur-fast:120ms;--font-ui:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--font-page:\"Literata Variable\",Georgia,serif;--font-mono:ui-monospace,\"Cascadia Code\",Menlo,Consolas,monospace;font-family:var(--font-ui);color:var(--foreground)}.ds-toolbar{display:flex;gap:1px;align-items:center;height:2.5rem;padding:0 .5rem;background:var(--paper);border-bottom:1px solid var(--border)}.ds-tool{display:inline-flex;align-items:center;justify-content:center;min-width:2rem;height:2rem;padding:0 .375rem;border:0;border-radius:calc(var(--radius) - 1px);background:transparent;color:var(--foreground);cursor:pointer;transition:background-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}.ds-tool:hover{background:var(--hover)}.ds-tool[aria-pressed=\"true\"]{background:var(--selected);color:var(--primary)}.ds-tool:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-tool:active{background:var(--selected)}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Text input on Paper with an Input Edge border; focus swaps the border for a 2px ring.",
+      "html": "<input class=\"ds-field\" placeholder=\"Search or #tag\" aria-label=\"Search\">",
+      "css": ":host{--primary:#78405c;--primary-foreground:#fffdf8;--paper:#fffdf8;--background:#f6f1ef;--foreground:#352c33;--muted-foreground:#6e5f68;--rosewood:#b76e72;--hover:#f0e5ea;--selected:#e6d4df;--border:#ded2d8;--border-strong:#a8939f;--input:#c9b8c1;--ring:#78405c;--warning:#8a5a12;--success:#3d6b4c;--radius:0.375rem;--ease-out:cubic-bezier(0.22,1,0.36,1);--dur-fast:120ms;--font-ui:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--font-page:\"Literata Variable\",Georgia,serif;--font-mono:ui-monospace,\"Cascadia Code\",Menlo,Consolas,monospace;font-family:var(--font-ui);color:var(--foreground)}.ds-field{display:block;width:16rem;height:2rem;padding:0 .6rem;border:1px solid var(--input);border-radius:var(--radius);background:var(--paper);color:var(--foreground);font:.8125rem var(--font-ui);caret-color:var(--primary);transition:border-color var(--dur-fast) var(--ease-out)}.ds-field::placeholder{color:var(--muted-foreground)}.ds-field:hover{border-color:var(--border-strong)}.ds-field:focus-visible{outline:2px solid var(--ring);outline-offset:-1px;border-color:transparent}"
+    },
+    {
+      "name": "Document Tabs",
+      "kind": "nav",
+      "refersTo": "document-tab-active",
+      "description": "Folder tabs on the desk; active tab is Paper with a 2px aubergine top rule; drop position is a separate 2px insertion caret.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><div class=\"ds-tab\" role=\"tab\" aria-selected=\"true\" tabindex=\"0\"><span class=\"ds-tab-title\">Chapter One: Low Tide</span><button class=\"ds-tab-close\" aria-label=\"Close tab\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18M6 6l12 12\"/></svg></button></div><div class=\"ds-tab\" role=\"tab\" aria-selected=\"false\" data-over tabindex=\"-1\"><span class=\"ds-tab-dot\"></span><span class=\"ds-tab-title\">Course notes</span></div></div>",
+      "css": ":host{--primary:#78405c;--primary-foreground:#fffdf8;--paper:#fffdf8;--background:#f6f1ef;--foreground:#352c33;--muted-foreground:#6e5f68;--rosewood:#b76e72;--hover:#f0e5ea;--selected:#e6d4df;--border:#ded2d8;--border-strong:#a8939f;--input:#c9b8c1;--ring:#78405c;--warning:#8a5a12;--success:#3d6b4c;--radius:0.375rem;--ease-out:cubic-bezier(0.22,1,0.36,1);--dur-fast:120ms;--font-ui:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--font-page:\"Literata Variable\",Georgia,serif;--font-mono:ui-monospace,\"Cascadia Code\",Menlo,Consolas,monospace;font-family:var(--font-ui);color:var(--foreground)}.ds-tabs{display:flex;align-items:stretch;height:2.25rem;padding-left:.25rem;background:var(--background);border-bottom:1px solid var(--border)}.ds-tab{position:relative;display:flex;align-items:center;gap:.4rem;min-width:7rem;max-width:14rem;padding:0 .25rem 0 .625rem;margin-top:4px;border:1px solid transparent;border-bottom:0;border-radius:var(--radius) var(--radius) 0 0;font-size:.8125rem;color:var(--muted-foreground);transition:background-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}.ds-tab:hover{background:var(--hover);color:var(--foreground)}.ds-tab[aria-selected=\"true\"]{background:var(--paper);color:var(--foreground);border-color:var(--border);margin-bottom:-1px;z-index:1}.ds-tab[aria-selected=\"true\"]::before{content:\"\";position:absolute;inset:-1px -1px auto -1px;height:2px;background:var(--primary);border-radius:var(--radius) var(--radius) 0 0}.ds-tab[data-over]::after{content:\"\";position:absolute;top:4px;bottom:4px;left:-2px;width:2px;background:var(--primary)}.ds-tab:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}.ds-tab-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-tab-dot{width:6px;height:6px;border-radius:999px;background:var(--rosewood)}.ds-tab-close{display:inline-flex;align-items:center;justify-content:center;width:1.375rem;height:1.375rem;border:0;border-radius:3px;background:transparent;color:var(--muted-foreground);cursor:pointer}.ds-tab-close:hover{background:var(--hover);color:var(--foreground)}.ds-tab-close:active{background:var(--selected)}"
+    },
+    {
+      "name": "Mode Switch",
+      "kind": "chip",
+      "refersTo": "mode-switch-on",
+      "description": "Segmented radio on a Paper track; checked option fills Selected with aubergine text.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\" aria-label=\"Input mode\"><button role=\"radio\" aria-checked=\"true\">Write</button><button role=\"radio\" aria-checked=\"false\">Handwriting</button></div>",
+      "css": ":host{--primary:#78405c;--primary-foreground:#fffdf8;--paper:#fffdf8;--background:#f6f1ef;--foreground:#352c33;--muted-foreground:#6e5f68;--rosewood:#b76e72;--hover:#f0e5ea;--selected:#e6d4df;--border:#ded2d8;--border-strong:#a8939f;--input:#c9b8c1;--ring:#78405c;--warning:#8a5a12;--success:#3d6b4c;--radius:0.375rem;--ease-out:cubic-bezier(0.22,1,0.36,1);--dur-fast:120ms;--font-ui:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--font-page:\"Literata Variable\",Georgia,serif;--font-mono:ui-monospace,\"Cascadia Code\",Menlo,Consolas,monospace;font-family:var(--font-ui);color:var(--foreground)}.ds-seg{display:inline-flex;padding:2px;border:1px solid var(--border);border-radius:var(--radius);background:var(--paper)}.ds-seg button{height:1.625rem;padding:0 .55rem;border:0;border-radius:calc(var(--radius) - 2px);background:transparent;font:500 .75rem var(--font-ui);color:var(--muted-foreground);cursor:pointer;transition:background-color var(--dur-fast) var(--ease-out),color var(--dur-fast) var(--ease-out)}.ds-seg button:hover{color:var(--foreground)}.ds-seg button[aria-checked=\"true\"]{background:var(--selected);color:var(--primary)}.ds-seg button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.ds-seg button:active{background:var(--hover)}"
+    },
+    {
+      "name": "Library Tree Row",
+      "kind": "nav",
+      "refersTo": "tree-row-active",
+      "description": "30px rows on the spine; active = Selected; favourites carry a rosewood star; drop before/after is a 2px aubergine line.",
+      "html": "<div class=\"ds-spine\"><div class=\"ds-row\" data-active tabindex=\"0\"><span class=\"ds-row-title\">Chapter One: Low Tide</span><svg viewBox=\"0 0 24 24\" width=\"13\" height=\"13\" fill=\"#b76e72\" stroke=\"#b76e72\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z\"/></svg></div><div class=\"ds-row\" data-drop=\"after\" tabindex=\"-1\"><span class=\"ds-row-title\">Chapter Two: The Missing Winter</span></div><div class=\"ds-row\" tabindex=\"-1\"><span class=\"ds-row-title\">Journal</span></div></div>",
+      "css": ":host{--primary:#78405c;--primary-foreground:#fffdf8;--paper:#fffdf8;--background:#f6f1ef;--foreground:#352c33;--muted-foreground:#6e5f68;--rosewood:#b76e72;--hover:#f0e5ea;--selected:#e6d4df;--border:#ded2d8;--border-strong:#a8939f;--input:#c9b8c1;--ring:#78405c;--warning:#8a5a12;--success:#3d6b4c;--radius:0.375rem;--ease-out:cubic-bezier(0.22,1,0.36,1);--dur-fast:120ms;--font-ui:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--font-page:\"Literata Variable\",Georgia,serif;--font-mono:ui-monospace,\"Cascadia Code\",Menlo,Consolas,monospace;font-family:var(--font-ui);color:var(--foreground)}.ds-spine{width:16.5rem;padding:.375rem;background:#ece2e5}.ds-row{position:relative;display:flex;align-items:center;gap:.25rem;height:30px;padding:0 .5rem;border-radius:calc(var(--radius) - 1px);font-size:.8125rem;color:var(--foreground);cursor:default;transition:background-color var(--dur-fast) var(--ease-out)}.ds-row:hover{background:color-mix(in srgb,#e6d4df 55%,transparent)}.ds-row[data-active]{background:var(--selected);font-weight:500}.ds-row:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}.ds-row:active{background:var(--selected)}.ds-row[data-drop=\"after\"]::after{content:\"\";position:absolute;left:1.5rem;right:.25rem;bottom:-1px;height:2px;background:var(--primary);border-radius:2px}.ds-row-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    },
+    {
+      "name": "State Chip",
+      "kind": "chip",
+      "refersTo": "state-chip",
+      "description": "Outlined status chip, tone carried by text colour and always a word.",
+      "html": "<span class=\"ds-chip\" data-tone=\"success\">Active</span> <span class=\"ds-chip\" data-tone=\"warning\">License review</span> <span class=\"ds-chip\" data-tone=\"muted\">Not installed</span>",
+      "css": ":host{--primary:#78405c;--primary-foreground:#fffdf8;--paper:#fffdf8;--background:#f6f1ef;--foreground:#352c33;--muted-foreground:#6e5f68;--rosewood:#b76e72;--hover:#f0e5ea;--selected:#e6d4df;--border:#ded2d8;--border-strong:#a8939f;--input:#c9b8c1;--ring:#78405c;--warning:#8a5a12;--success:#3d6b4c;--radius:0.375rem;--ease-out:cubic-bezier(0.22,1,0.36,1);--dur-fast:120ms;--font-ui:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--font-page:\"Literata Variable\",Georgia,serif;--font-mono:ui-monospace,\"Cascadia Code\",Menlo,Consolas,monospace;font-family:var(--font-ui);color:var(--foreground)}.ds-chip{display:inline-flex;align-items:center;gap:.25rem;height:1.25rem;padding:0 .4rem;border:1px solid currentColor;border-radius:3px;font:500 .6875rem var(--font-ui)}.ds-chip[data-tone=\"success\"]{color:var(--success)}.ds-chip[data-tone=\"warning\"]{color:var(--warning)}.ds-chip[data-tone=\"muted\"]{color:var(--muted-foreground)}"
+    },
+    {
+      "name": "Paper Sheet",
+      "kind": "card",
+      "refersTo": "paper-sheet",
+      "description": "The signature surface: Literata on Paper over the Desk, hairline edge, 2px corners, wavy rosewood misspelling and find marks that never change box size.",
+      "html": "<div class=\"ds-desk\"><article class=\"ds-sheet\"><h1 class=\"ds-title\">Chapter One: Low Tide</h1><p>The archive opened at six, when the tide was furthest out. <span class=\"ds-miss\">Ilse</span> kept the ledgers on the lowest shelf, and the <mark class=\"ds-find\">catalogue</mark> was there.</p></article></div>",
+      "css": ":host{--primary:#78405c;--primary-foreground:#fffdf8;--paper:#fffdf8;--background:#f6f1ef;--foreground:#352c33;--muted-foreground:#6e5f68;--rosewood:#b76e72;--hover:#f0e5ea;--selected:#e6d4df;--border:#ded2d8;--border-strong:#a8939f;--input:#c9b8c1;--ring:#78405c;--warning:#8a5a12;--success:#3d6b4c;--radius:0.375rem;--ease-out:cubic-bezier(0.22,1,0.36,1);--dur-fast:120ms;--font-ui:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--font-page:\"Literata Variable\",Georgia,serif;--font-mono:ui-monospace,\"Cascadia Code\",Menlo,Consolas,monospace;font-family:var(--font-ui);color:var(--foreground)}.ds-desk{padding:1.5rem;background:var(--background)}.ds-sheet{max-width:34rem;margin:0 auto;padding:2.5rem;background:var(--paper);color:var(--foreground);border:1px solid var(--border);border-radius:2px;box-shadow:0 1px 2px rgb(53 44 51 / .05);font:17px/1.7 var(--font-page);caret-color:var(--primary)}.ds-title{margin:0 0 .6em;font:600 calc(17px * 1.9)/1.2 var(--font-page);letter-spacing:-.012em}.ds-sheet p{margin:0}.ds-miss{text-decoration:underline wavy var(--rosewood);text-decoration-thickness:1px;text-underline-offset:.2em;text-decoration-skip-ink:none}.ds-find{background:color-mix(in srgb,var(--warning) 26%,transparent);color:inherit;border-radius:2px}"
+    },
+    {
+      "name": "Code Block",
+      "kind": "custom",
+      "refersTo": "code",
+      "description": "Hairline-bordered code block with header, gutter and ligatures disabled.",
+      "html": "<div class=\"ds-code\"><div class=\"ds-code-head\">typescript</div><div class=\"ds-code-body\"><div class=\"ds-gutter\">1<br>2</div><pre><code><span class=\"k\">if</span> (a === b &amp;&amp; c &lt;= <span class=\"n\">2</span>) {\n  save(<span class=\"s\">'local'</span>)\n}</code></pre></div></div>",
+      "css": ":host{--primary:#78405c;--primary-foreground:#fffdf8;--paper:#fffdf8;--background:#f6f1ef;--foreground:#352c33;--muted-foreground:#6e5f68;--rosewood:#b76e72;--hover:#f0e5ea;--selected:#e6d4df;--border:#ded2d8;--border-strong:#a8939f;--input:#c9b8c1;--ring:#78405c;--warning:#8a5a12;--success:#3d6b4c;--radius:0.375rem;--ease-out:cubic-bezier(0.22,1,0.36,1);--dur-fast:120ms;--font-ui:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;--font-page:\"Literata Variable\",Georgia,serif;--font-mono:ui-monospace,\"Cascadia Code\",Menlo,Consolas,monospace;font-family:var(--font-ui);color:var(--foreground)}.ds-code{border:1px solid var(--border);border-radius:var(--radius);background:#f7f1f3;color:#352c33;overflow:hidden}.ds-code-head{display:flex;align-items:center;height:2rem;padding:0 .5rem;background:#efe5ea;border-bottom:1px solid var(--border);font-size:.75rem}.ds-code-body{display:flex}.ds-gutter{padding:.75em .6em .75em .75em;text-align:right;color:#8f7d88;font:.84rem/1.6 var(--font-mono);border-right:1px solid var(--border);min-width:2.75em}.ds-code pre{flex:1;margin:0;padding:.75em 1em;overflow-x:auto;font:.84rem/1.6 var(--font-mono);font-variant-ligatures:none;font-feature-settings:\"calt\" 0,\"liga\" 0;white-space:pre}.ds-code code{font:inherit}.ds-code .k{color:#78405c}.ds-code .s{color:#3d6b4c}.ds-code .n{color:#9a4f2a}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Bound Manuscript on the Writing Desk",
+    "overview": "Paperleaf is a manuscript laid on a warm greige desk. The sheet of paper is the brightest, largest object in the room; the library sidebar is a mauve-grey cloth spine to its left; header, tabs, toolbar and status bar are thin bands of desk colour separated by hairlines. Every tool folds into those quiet margins so the page can own the room, and nothing moves under the writer's cursor.\n\nColour is spent sparingly and with meaning. Aubergine marks where the writer is acting: the caret, the selection, the primary action, the active tab rule, the pressed tool. Rosewood marks what the writer has marked: favourites, ink, the misspelling underline, the margin line on lined paper, the blockquote rule. Everything else is ink on paper or desk. The system rejects the category default of a card dashboard with a purple-tinted SaaS sidebar: there are no floating cards on the desk, no gradients, no glow, and no shadows except on things that genuinely float.\n\nTypography splits along the same line as the room. Literata (a book serif with a metric-matched Georgia fallback) is reserved for the page and the wordmark; chrome is set in the system sans at 11 to 14px with tabular numerals, so counts and sizes never jitter.",
+    "keyCharacteristics": [
+      "Paper on desk: the sheet (#fffdf8) sits on the desk (#f6f1ef) with a 1px hairline edge and 2px corners.",
+      "Two accents with fixed jobs: aubergine for action and position, rosewood for marks.",
+      "1px borders and 3 to 6px radii everywhere; square-ish, never pillowy.",
+      "Literata on the page, system sans in the chrome, tabular numerals in counts.",
+      "Overlays are the only raised surfaces.",
+      "Fixed chrome heights (44 / 36 / 40 / 26px) so the layout never shifts."
+    ],
+    "rules": [
+      {
+        "name": "The Two Accents Rule",
+        "body": "Aubergine means \"you are acting here\"; rosewood means \"this was marked\". If an element is neither an action/position nor a mark, it is ink, muted ink or a neutral surface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic Token Rule",
+        "body": "Component CSS reads only the custom properties (`var(--primary)`, `var(--hover)`, `var(--selected)`); light and dark are swapped in one place. Tints are made with `color-mix(in srgb, <token> N%, transparent)`, never new hex.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif Belongs to the Page Rule",
+        "body": "Literata appears on the sheet, in the settings type preview and in the wordmark. No chrome control, label or button is set in the serif.",
+        "section": "typography"
+      },
+      {
+        "name": "The Code As Typed Rule",
+        "body": "Code blocks disable ligatures (`font-variant-ligatures: none; font-feature-settings: 'calt' 0, 'liga' 0`), so `===` and `<=` render exactly as typed.",
+        "section": "typography"
+      },
+      {
+        "name": "The Fixed Bands Rule",
+        "body": "Header, tabs, toolbar and status bar have fixed heights from tokens; content never pushes them, and decorations (misspelling, find marks, conversions) never change box size.",
+        "section": "layout"
+      },
+      {
+        "name": "The Only Overlays Float Rule",
+        "body": "If it does not sit over other content, it has no shadow. Tabs, panels, rows, cards, chips and the sidebar are flat; separation comes from a 1px hairline or a tonal step. Overlay shadows are soft, negatively spread and aubergine-tinted, never glowing or hard-offset.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** spend aubergine (#78405c / #c58aa6) only on caret, selection, focus, primary action, active tab rule, drop caret and pressed/current state.",
+      "**Do** spend rosewood (#b76e72 / #df9b96) only on marks: favourites, ink, misspelling underline, margin lines, blockquotes, highlights, unsaved dots.",
+      "**Do** mark the active tab with a 2px aubergine top rule and show drop position as a separate 2px insertion caret.",
+      "**Do** use `var(--shadow-md)` for menus and popovers and `var(--shadow-lg)` for dialogs and sheets; keep every non-floating surface flat with 1px hairlines.",
+      "**Do** disable ligatures in code (`'calt' 0, 'liga' 0`).",
+      "**Do** add the important modifier to Tailwind responsive-hiding utilities on elements whose scoped CSS sets `display` (for example `max-md:hidden!`), because Tailwind v4 utilities are layered and lose to unlayered scoped component CSS.",
+      "**Do** put styles for teleported dialog and sheet content (for example `.settings-dialog`, `.mobile-panel`) in an unscoped `<style>` block with a comment saying why; scoped styles do not reach content teleported to `<body>`.",
+      "**Do** keep chrome heights on their tokens (44 / 36 / 40 / 26px) and grow touch targets to 40 to 44px under `(pointer: coarse)`.",
+      "**Do** keep transitions to colour, opacity and transform on `--ease-out` at 120 / 160 / 200ms, and honour both `prefers-reduced-motion` and `data-motion='reduce'`."
+    ],
+    "donts": [
+      "**Don't** put a shadow on tabs, panels, rows, chips, the sidebar or any in-flow card; the paper sheet's 1px light-mode contact edge is the only in-flow shadow.",
+      "**Don't** use hard offset, coloured or glowing shadows, gradients, or backdrop blur.",
+      "**Don't** set chrome in Literata, or the page in the system sans.",
+      "**Don't** round a rectangular surface beyond 8px; paper objects stay at 1 to 2px, and full circles are only for dots, swatches, switches, radios, slider thumbs and progress tracks.",
+      "**Don't** let decorations (spelling, find, conversion tints) change box size or layout.",
+      "**Don't** convey state by colour alone: chips, dots and status always pair with a word, icon or label.",
+      "**Don't** use the uppercase tracked label anywhere but sidebar group headings; it is not a kicker above titles.",
+      "**Don't** introduce raw hex in components; tint with `color-mix` from the semantic tokens."
+    ]
+  }
+}

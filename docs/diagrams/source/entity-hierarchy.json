@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "Library entity hierarchy",
+    "subtitle": "Illustrative library. Every item is one LibraryItem row; links show containment (items.parentId). A manuscript is a notebook preset, and handwriting is a property of each note, chapter or page.",
+    "locale": "en",
+    "output": "docs/diagrams/entity-hierarchy.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "layout": { "direction": "right", "gapX": 40, "gapY": 28, "nodeMaxW": 240 },
+  "nodes": [
+    { "id": "library", "label": "Library", "sublabel": "root: notebooks, folders, notes" },
+    { "id": "quick", "label": "Quick Thoughts", "parent": "library", "sublabel": "note · typed" },
+    {
+      "id": "university",
+      "label": "University",
+      "parent": "library",
+      "sublabel": "notebook · structure: collection"
+    },
+    {
+      "id": "ds",
+      "label": "Data Structures",
+      "parent": "university",
+      "sublabel": "note · writing: typed"
+    },
+    {
+      "id": "exercises",
+      "label": "Exercises",
+      "parent": "university",
+      "sublabel": "note · writing: handwritten"
+    },
+    {
+      "id": "ex_p1",
+      "label": "Page 1",
+      "parent": "exercises",
+      "sublabel": "page · surface: ink, own paper override"
+    },
+    { "id": "ex_p2", "label": "Page 2", "parent": "exercises", "sublabel": "page · surface: ink" },
+    {
+      "id": "revision",
+      "label": "Revision",
+      "parent": "university",
+      "sublabel": "folder · no content"
+    },
+    {
+      "id": "algorithms",
+      "label": "Algorithms",
+      "parent": "revision",
+      "sublabel": "note · writing: mixed"
+    },
+    {
+      "id": "alg_p1",
+      "label": "Worked example",
+      "parent": "algorithms",
+      "sublabel": "page · surface: ink"
+    },
+    {
+      "id": "novel",
+      "label": "My Novel",
+      "parent": "library",
+      "sublabel": "notebook · structure: manuscript",
+      "emphasis": true
+    },
+    { "id": "ch1", "label": "Chapter 1", "parent": "novel", "sublabel": "chapter · typed" },
+    { "id": "ch1_s", "label": "Scene break", "parent": "ch1", "sublabel": "section · typed" },
+    {
+      "id": "ch2",
+      "label": "Chapter 2",
+      "parent": "novel",
+      "sublabel": "chapter · writing: handwritten"
+    },
+    { "id": "ch2_p1", "label": "Page 1", "parent": "ch2", "sublabel": "page · surface: ink" },
+    { "id": "ch3", "label": "Chapter 3", "parent": "novel", "sublabel": "chapter · writing: mixed" }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Containment rules (tree.ts)",
+      "items": [
+        "Library root: notebook, folder, note",
+        "Notebook: chapter, note, page, folder (loose or manuscript alike)",
+        "Folder: folder, note, page, chapter",
+        "Note: page. Chapter: section, page. Section and page: none"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "What decides the editor",
+      "items": [
+        "A note or chapter with writing = handwritten opens as a page stack",
+        "A page with surface = ink opens on its own, or in its parent's stack",
+        "Everything else opens in the text editor; the container never decides"
+      ]
+    }
+  ]
+}

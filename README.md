@@ -1,4 +1,4 @@
-# Paperleaf — local-first writing notebook starter
+# Paperleaf: local-first writing notebook starter
 
 A lightweight foundation for a browser-based notebook and book editor. The name
 is a placeholder and can be changed.
@@ -19,19 +19,66 @@ database server, backend, API key, account, or LLM is required.
 
 ## Included
 
-- Vue 3, TypeScript, Vite, Pinia and Tailwind CSS.
-- Starter Tiptap editor with basic formatting and syntax-highlighted code blocks.
-- A single starter note with local IndexedDB persistence via Dexie.
-- Native browser spellcheck, subject to browser settings.
-- Production PWA manifest and offline shell caching; model files are excluded from precache.
-- English recognition interfaces and candidate catalog (no models bundled).
-- ESLint, Prettier, strict typing, EditorConfig, Husky and lint-staged.
-- Unit tests, targeted Playwright setup and routine quality-check workflow.
-- Matching AGENTS.md and CLAUDE.md instructions.
+- Workspace shell: compact header, collapsible and resizable library sidebar,
+  document tabs, contextual toolbars, outline/properties/pages/history panel,
+  status bar, command palette (Ctrl/⌘+K), distraction-free and full-screen
+  modes. Panel sizes and open tabs persist and are restored before first paint.
+- Library of three entities: notes (one document: typed, handwritten or
+  mixed), notebooks (collections of notes, chapters, pages and folders) and
+  folders. A manuscript is a notebook preset, not a separate kind of item.
+  Recent, favourites, tags (`#tag` search), trash and restore, list/grid views,
+  drag-and-drop, context menus, move, duplicate and rename. First-run sample
+  content is synthetic and tagged `sample`.
+- Editor (Tiptap): fonts, sizes, colours, headings, alignment, indentation, line
+  spacing, lists, checklists, tables, images, links, quotes, find and replace,
+  word counts, zoom, paper sizes (A3 to Legal, custom), orientation, margins, paper
+  colours and blank, ruled, narrow-ruled, wide-ruled, dotted and grid templates. Page breaks are
+  approximate until export.
+- Code blocks with lazily loaded highlight.js languages, line numbers, copy,
+  Tab indentation, wrap and collapse; spelling is always off in code.
+- Handwriting: pen, pencil, highlighter, eraser, lasso, shapes, pressure,
+  stylus-only mode, pan/zoom and a dockable toolbar. Each handwriting area sits
+  on notebook paper (ruled by default; blank, narrow, wide, dotted or grid) with
+  adjustable spacing, thickness, colour, opacity and an optional margin line.
+  Guidelines are a separate layer that erasing never touches. Ctrl+Z and
+  Ctrl+Y undo and redo strokes and paper changes. Smart Pen converts
+  handwriting only through an available on-device engine; it never invents text.
+- Full-page handwriting anywhere: a handwritten note (standalone or in a
+  notebook) or chapter is a stack of notebook-paper pages you can write on
+  with a stylus or mouse. Paper (every template, size, orientation, margins,
+  line spacing) inherits app → notebook → note or chapter → page, and each
+  level can be overridden or reset. Pages can be added, duplicated,
+  reordered and deleted. Only pages near the viewport hold a canvas.
+- New Note dialog: typed, handwritten or mixed. New Notebook dialog:
+  Standard, Handwritten, Manuscript or Mixed templates, which only set
+  starting options and stay editable in Notebook settings. Manuscripts keep
+  ordered chapters (typed, handwritten or mixed), a contents panel with a
+  combined word count, and export with a cover, contents and PDF page
+  numbers.
+- Libraries and backups from before books and notebooks were unified open
+  intact: each book becomes a manuscript notebook (database schema v3).
+- Recognition model manager: lists candidate models with size, reported CER,
+  compatibility, licence and state. **Nothing is installable** until a model has
+  an approved licence, source and SHA-256. An opt-in, clearly labelled interface
+  preview mode simulates states without transferring files.
+- Writing assistance without any language model: local Hunspell dictionary
+  (SCOWL, MIT/BSD) in a Web Worker, spelling underlines and suggestions,
+  completion, optional autocorrect, custom dictionary.
+- Data: autosave with status, version history, unsaved-edit recovery, JSON
+  backup and restore, Markdown/text/HTML import, Markdown, EPUB and print-to-PDF
+  export of any note, chapter, folder, whole notebook or several items selected
+  together in the library, all with determinate
+  progress where measurable. PDF and EPUB draw handwriting as vector strokes,
+  with or without the paper guidelines; Markdown exports it as SVG images in
+  a .zip and says so. Handwritten pages have their own version history.
+- Storage safety: a clear screen when browser storage cannot open, and a
+  reload prompt when another tab upgrades the library.
+- Light, dark and system themes ("Aubergine & Rosewood"), responsive from 320px,
+  reduced-motion support and WCAG 2.2 AA targets.
 
-This is a base, not the full application. Notebooks, books, page virtualization,
-drawing tools, OCR downloads/inference, custom writing suggestions, search and
-file export are not implemented yet. See [architecture](docs/architecture.md) and [product requirements](docs/requirements.md).
+Not yet implemented: a real recognition engine or model weights, true
+pagination, drawing handwriting into exports, multi-tab conflict handling and
+sync. See [architecture](docs/architecture.md) and [product requirements](docs/requirements.md).
 
 ## Commands
 
@@ -47,6 +94,7 @@ file export are not implemented yet. See [architecture](docs/architecture.md) an
 | `npm run test:e2e:install`                                              | Install Chromium for Playwright                |
 | `npm run test:e2e -- tests/e2e/note-editor.spec.ts`                     | Relevant editor E2E tests (max 2 workers)      |
 | `npm run test:e2e -- tests/e2e/note-editor.spec.ts --grep "typed note"` | One relevant E2E test                          |
+| `npm run test:e2e -- tests/e2e/visual.spec.ts --update-snapshots`       | Refresh visual baselines (still max 2 workers) |
 | `npm run test:e2e:all`                                                  | Explicitly authorized full suite only          |
 
 **Playwright never runs in the pre-commit hook or normal check script.**
@@ -64,7 +112,9 @@ requirements around integrity and offline caching.
 
 ## Data
 
-The demo stores one rich-text note in browser IndexedDB. Clearing site data
-deletes it. Treat it as starter data, not your only copy of important content.
+Documents, the library tree, versions and settings live only in this browser's
+IndexedDB and localStorage. Clearing site data, private windows or eviction can
+delete them, and other browsers cannot see them. Use **Settings → Storage and
+backup** to download a backup, restore one, and request persistent storage.
 
 The production build includes a service worker. Test offline behavior with the production preview over localhost or HTTPS; never expect a development server to provide offline caching.
