@@ -1,0 +1,237 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Document save states (planned, not built: F001)",
+    "locale": "en",
+    "output": "docs/diagrams/document-save-states.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "mainPath": ["loading", "clean", "dirty", "writing"],
+  "states": [
+    {
+      "id": "loading",
+      "type": "start",
+      "label": "Loading",
+      "sublabel": "record read",
+      "step": "01"
+    },
+    {
+      "id": "clean",
+      "type": "success",
+      "label": "Clean",
+      "sublabel": "status: Saved",
+      "step": "02",
+      "explanation": "No unsaved edits. The base revision equals what this tab last wrote or adopted."
+    },
+    {
+      "id": "dirty",
+      "type": "active",
+      "label": "Dirty",
+      "sublabel": "status: Saving",
+      "step": "03"
+    },
+    {
+      "id": "writing",
+      "type": "decision",
+      "label": "Writing",
+      "sublabel": "guarded write",
+      "step": "04",
+      "explanation": "One readwrite transaction: read the stored token, compare with the base, write a new revision or refuse."
+    },
+    {
+      "id": "refreshing",
+      "type": "active",
+      "label": "Refreshing",
+      "sublabel": "newer revision loaded",
+      "explanation": "Another tab saved and this tab has no unsaved edits: the record is reloaded in place and undo history is reset."
+    },
+    {
+      "id": "conflict",
+      "type": "waiting",
+      "label": "Conflict",
+      "sublabel": "journaled",
+      "tag": "user decides",
+      "explanation": "Edits stay pending and journaled. The notice offers Use the other version or Keep my version."
+    },
+    {
+      "id": "resolving",
+      "type": "active",
+      "label": "Resolving",
+      "sublabel": "loser to history"
+    },
+    {
+      "id": "deleted",
+      "type": "failure",
+      "label": "Deleted elsewhere",
+      "sublabel": "record missing"
+    },
+    {
+      "id": "closed",
+      "type": "neutral",
+      "label": "Closed",
+      "sublabel": "note or discard",
+      "tag": "terminal"
+    },
+    {
+      "id": "deferred",
+      "type": "waiting",
+      "label": "Deferred",
+      "sublabel": "busy",
+      "tag": "IME, pen, lasso",
+      "explanation": "Another tab saved, deleted or trashed the document, or replaced the library, while the writer is composing, drawing or moving a lasso selection. The view is not closed or rebuilt; the change is applied when the interaction ends. Smart Pen results never defer; they are validated on Convert instead."
+    }
+  ],
+  "transitions": [
+    {
+      "id": "t-load",
+      "from": "loading",
+      "to": "clean",
+      "label": "loaded"
+    },
+    {
+      "id": "t-edit",
+      "from": "clean",
+      "to": "dirty",
+      "label": "edit"
+    },
+    {
+      "id": "t-flush",
+      "from": "dirty",
+      "to": "writing",
+      "label": "flush"
+    },
+    {
+      "id": "t-commit",
+      "from": "writing",
+      "to": "clean",
+      "label": "committed"
+    },
+    {
+      "id": "t-newer",
+      "from": "writing",
+      "to": "dirty",
+      "label": "newer edits"
+    },
+    {
+      "id": "t-seen",
+      "from": "clean",
+      "to": "refreshing",
+      "label": "other tab saved",
+      "variant": "dashed"
+    },
+    {
+      "id": "t-reloaded",
+      "from": "refreshing",
+      "to": "clean",
+      "label": "reloaded"
+    },
+    {
+      "id": "t-mismatch",
+      "from": "writing",
+      "to": "conflict",
+      "label": "base differs",
+      "variant": "security"
+    },
+    {
+      "id": "t-dirtyseen",
+      "from": "dirty",
+      "to": "conflict",
+      "label": "other tab saved",
+      "variant": "security"
+    },
+    {
+      "id": "t-choose",
+      "from": "conflict",
+      "to": "resolving",
+      "label": "choose"
+    },
+    {
+      "id": "t-resolved",
+      "from": "resolving",
+      "to": "clean",
+      "label": "resolved",
+      "variant": "emphasis"
+    },
+    {
+      "id": "t-again",
+      "from": "resolving",
+      "to": "conflict",
+      "label": "refused"
+    },
+    {
+      "id": "t-missing",
+      "from": "writing",
+      "to": "deleted",
+      "label": "missing",
+      "variant": "security"
+    },
+    {
+      "id": "t-close",
+      "from": "deleted",
+      "to": "closed",
+      "label": "new note / discard"
+    },
+    {
+      "id": "t-busy",
+      "from": "clean",
+      "to": "deferred",
+      "label": "saved while busy",
+      "variant": "dashed"
+    },
+    {
+      "id": "t-idle",
+      "from": "deferred",
+      "to": "refreshing",
+      "label": "no edit"
+    },
+    {
+      "id": "t-edited",
+      "from": "deferred",
+      "to": "conflict",
+      "label": "edited",
+      "variant": "security"
+    },
+    {
+      "id": "t-meanwhile",
+      "from": "resolving",
+      "to": "dirty",
+      "label": "edited"
+    },
+    {
+      "id": "t-removed",
+      "from": "deferred",
+      "to": "deleted",
+      "label": "deleted, then ended"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Happy path",
+      "items": [
+        "Loading, Clean, Dirty, Writing and back to Clean, as autosave works today",
+        "Writing checks the generation and base revision in the same transaction"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Waiting",
+      "items": [
+        "Deferred never interrupts a stroke, lasso move or IME composition, and ends only on browser events",
+        "Conflict stops autosave for this document or page only; edits are journaled",
+        "Saves queued before an adoption are withdrawn, never written"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Not drawn: from any state",
+      "items": [
+        "Storage error (today): edits journaled, Retry in the status bar, back to Dirty",
+        "Reload needed (planned): library replaced or a newer build; edits journaled, writes stop",
+        "Deleted elsewhere offers Save as a new note or Discard"
+      ]
+    }
+  ]
+}

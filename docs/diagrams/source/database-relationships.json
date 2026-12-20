@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "erd",
   "meta": {
-    "title": "Paperleaf IndexedDB schema (Dexie v3, with a planned v4 store)",
+    "title": "Paperleaf IndexedDB schema (Dexie v3, with planned v4 and v5 changes)",
     "locale": "en",
     "output": "docs/diagrams/database-relationships.html",
     "quality_profile": "showcase",
@@ -21,10 +21,16 @@
         "note": "Up to 50 snapshots per document, oldest pruned in the same transaction."
       },
       {
-        "id": "planned",
-        "label": "Planned v4",
+        "id": "planned-v4",
+        "label": "Planned v4 (F001)",
+        "focus": ["meta", "operations", "documents"],
+        "note": "Not in db.ts yet: meta (generation), operations (completed recoveries) and revision fields on documents."
+      },
+      {
+        "id": "planned-v5",
+        "label": "Planned v5",
         "focus": ["attachments", "documents"],
-        "note": "Not in db.ts yet: images move out of document JSON into Blobs."
+        "note": "Not in db.ts yet: images move out of document JSON into Blobs (F010)."
       }
     ]
   },
@@ -124,6 +130,10 @@
         {
           "name": "page",
           "type": "PageSettings? (per-page overrides)"
+        },
+        {
+          "name": "importedFrom",
+          "type": "{id, fingerprint}? (planned F001: copy added by a backup merge)"
         }
       ]
     },
@@ -143,7 +153,7 @@
         },
         {
           "name": "title",
-          "type": "string"
+          "type": "string (copy of items.title)"
         },
         {
           "name": "content",
@@ -156,6 +166,10 @@
         {
           "name": "page",
           "type": "PageSettings? (size, template, margins)"
+        },
+        {
+          "name": "rev",
+          "type": "{n, token, at}? (planned F001; not indexed)"
         }
       ]
     },
@@ -192,7 +206,7 @@
         },
         {
           "name": "reason",
-          "type": "autosave | manual | restore | conversion"
+          "type": "autosave | manual | restore | conversion | conflict (planned)"
         },
         {
           "name": "words",
@@ -202,7 +216,7 @@
     },
     {
       "id": "attachments",
-      "label": "attachments (planned v3)",
+      "label": "attachments (planned v5)",
       "sublabel": "not in db.ts yet",
       "tag": "content",
       "row": 2,
@@ -275,6 +289,70 @@
           "type": "boolean"
         }
       ]
+    },
+    {
+      "id": "meta",
+      "label": "meta (planned v4)",
+      "sublabel": "not in db.ts yet (F001)",
+      "tag": "coordination",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "key",
+          "type": "'database'",
+          "key": "pk"
+        },
+        {
+          "name": "generation",
+          "type": "string (changes on replace restore)"
+        },
+        {
+          "name": "coordinationVersion",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "label": "operations (planned v4)",
+      "sublabel": "not in db.ts yet (F001)",
+      "tag": "coordination",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "string = snapshot id of one journal part",
+          "key": "pk"
+        },
+        {
+          "name": "part",
+          "type": "body | title"
+        },
+        {
+          "name": "kind",
+          "type": "recover | keep-mine | use-theirs | save-as-new"
+        },
+        {
+          "name": "documentId",
+          "type": "string → documents.id (plain field)",
+          "key": "fk",
+          "references": "documents.id"
+        },
+        {
+          "name": "by",
+          "type": "string (tab id; pruned only after it closes)"
+        },
+        {
+          "name": "outcome",
+          "type": "{rev?, newItemId?, title?}"
+        },
+        {
+          "name": "at",
+          "type": "number (display only)"
+        }
+      ]
     }
   ],
   "relationships": [
@@ -304,6 +382,16 @@
       "fromCardinality": "many",
       "fromOptional": true,
       "toCardinality": "one"
+    },
+    {
+      "id": "operations_documents",
+      "from": "operations",
+      "to": "documents",
+      "label": "planned: completed for",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": true
     }
   ],
   "cards": [
@@ -318,10 +406,13 @@
     },
     {
       "dot": "amber",
-      "title": "Planned v3, not implemented",
+      "title": "Planned, not implemented",
       "items": [
-        "attachments: move embedded image data URLs out of document JSON into Blobs; sha256 is indexed so cleanup can find unreferenced bytes.",
-        "Multi-entry *tags index on items instead of separate tags tables.",
+        "v4 (F001): meta store holding the database generation; every write checks it, and a replace restore changes it in the same transaction.",
+        "v4 (F001): operations store; a recovery or conflict resolution records the snapshot id of each completed journal part (body, title) in the same transaction as its effect, so a repeat after a crash writes nothing. Pruned only when unreferenced and its tab has closed.",
+        "v4 (F001): optional rev {n, token, at} on documents, not indexed; body saves compare it with the tab's base. Optional importedFrom on items marks merge copies.",
+        "v5 (F010): attachments move embedded image data URLs out of document JSON into Blobs; sha256 is indexed so cleanup can find unreferenced bytes.",
+        "v5 or later (F011): multi-entry *tags index on items.",
         "Model binaries go to Cache API or OPFS keyed by sha256, never into IndexedDB rows."
       ]
     },
@@ -329,7 +420,7 @@
       "dot": "emerald",
       "title": "Kept outside IndexedDB",
       "items": [
-        "localStorage: settings (incl. custom dictionary), layout, open tabs, active model id, recovery journal.",
+        "localStorage: settings (incl. custom dictionary), layout, open tabs, active model id, recovery journal (planned F001: one key per tab and document).",
         "Typed pagination is computed at render time and never stored. Version 3 converted every legacy book row to a manuscript notebook in place."
       ]
     },

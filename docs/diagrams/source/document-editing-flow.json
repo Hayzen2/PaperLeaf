@@ -51,6 +51,10 @@
       "label": "IndexedDB"
     },
     {
+      "id": "coord",
+      "label": "Tab coordination (planned)"
+    },
+    {
       "id": "fail",
       "label": "Failure and recovery",
       "variant": "exception"
@@ -130,7 +134,9 @@
       "col": 4,
       "type": "database",
       "label": "Write document",
-      "sublabel": "serial write queue"
+      "sublabel": "serial write queue",
+      "tag": "guarded check planned",
+      "explanation": "Today an unconditional put: the last tab to save wins. Planned (F001): one readwrite transaction checks the database generation and that the stored revision still matches this tab's base, then writes content and page (never the title) with a new revision; otherwise it writes nothing."
     },
     {
       "id": "saved",
@@ -170,6 +176,33 @@
       "type": "messagebus",
       "label": "Retry or recover",
       "sublabel": "Retry link; banner on relaunch"
+    },
+    {
+      "id": "refresh",
+      "lane": "coord",
+      "col": 1,
+      "type": "cloud",
+      "label": "Clean refresh",
+      "sublabel": "planned: not while busy",
+      "explanation": "Planned (F001): another tab saved and this tab has no unsaved edits and no interaction in progress (IME, pen stroke, Smart Pen). The existing editor or canvas is updated in place and undo history restarts."
+    },
+    {
+      "id": "notice",
+      "lane": "coord",
+      "col": 2,
+      "type": "cloud",
+      "label": "Conflict notice",
+      "sublabel": "planned: keep either version",
+      "explanation": "Planned (F001): Use the other version or Keep my version. Each is one transaction that re-checks the revision and writes the losing version to history."
+    },
+    {
+      "id": "conflict",
+      "lane": "coord",
+      "col": 3,
+      "type": "cloud",
+      "label": "Revision conflict",
+      "sublabel": "planned: nothing written, journaled",
+      "explanation": "Planned (F001): the stored revision differs from the base, the record was deleted, or the library was replaced. Nothing is written; the edit stays pending and journaled; autosave stops for this document only."
     }
   ],
   "edges": [
@@ -253,6 +286,38 @@
       "to": "retry",
       "label": "status: Error",
       "role": "branch"
+    },
+    {
+      "id": "put-conflict",
+      "from": "put",
+      "to": "conflict",
+      "label": "planned: base differs",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "conflict-notice",
+      "from": "conflict",
+      "to": "notice",
+      "label": "planned",
+      "role": "branch",
+      "variant": "dashed"
+    },
+    {
+      "id": "conflict-journal",
+      "from": "conflict",
+      "to": "journal",
+      "label": "keep pending",
+      "role": "error",
+      "variant": "dashed"
+    },
+    {
+      "id": "refresh-init",
+      "from": "refresh",
+      "to": "init",
+      "label": "planned: reload",
+      "role": "branch",
+      "variant": "dashed"
     }
   ],
   "cards": [
@@ -274,6 +339,16 @@
         "Unpushed editor changes keep the status at Saving, so a title save never reports Saved early",
         "pagehide, hidden tab and beforeunload also journal pending edits",
         "On relaunch, journal entries newer than IndexedDB offer Recover or Discard"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Planned, not built: multi-tab (F001)",
+      "items": [
+        "Saves check the database generation and the stored revision against this tab's base in one transaction",
+        "A refused save writes nothing; the edit stays pending and journaled",
+        "Body saves never write titles; the library item title is authoritative",
+        "See specs/001-multi-tab-editing and Flows K, L and M"
       ]
     }
   ]

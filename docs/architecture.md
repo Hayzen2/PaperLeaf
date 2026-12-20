@@ -172,7 +172,13 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
 - **Quota.** A `QuotaExceededError` keeps the edit pending, journals it to
   localStorage and shows "Browser storage is full". Settings › Storage shows
   usage and can request persistent storage.
-- **Planned schema v4** (not implemented):
+- **Planned schema v4** (F001, not implemented): a `meta` store holding a
+  database generation that changes when a backup replaces the library; an
+  `operations` store that records each completed recovery or conflict
+  resolution in the same transaction, so repeating it after a crash writes
+  nothing twice; and optional, unindexed revision fields on documents. See
+  [specs/001-multi-tab-editing](../specs/001-multi-tab-editing/design.md).
+- **Planned schema v5** (not implemented):
   - An `attachments` store holding image Blobs, indexed by `documentId` and
     `sha256`.
   - A multi-entry `*tags` index on `items`.
@@ -181,18 +187,21 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
 
 ## Flows
 
-| Flow                             | Diagram                                                                                                            | Status                                                               |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| A. Application initialization    | [SVG](diagrams/application-initialization-flow.svg) · [interactive](diagrams/application-initialization-flow.html) | Built, including the storage error screen                            |
-| B. Document editing and autosave | [SVG](diagrams/document-editing-flow.svg) · [interactive](diagrams/document-editing-flow.html)                     | Built                                                                |
-| C. Handwriting                   | [SVG](diagrams/handwriting-flow.svg) · [interactive](diagrams/handwriting-flow.html)                               | Built; binary stroke encoding planned                                |
-| D. Smart Pen recognition         | [SVG](diagrams/smart-pen-recognition-flow.svg) · [interactive](diagrams/smart-pen-recognition-flow.html)           | Native and labelled preview built; model inference planned           |
-| E. Model download and activation | [SVG](diagrams/model-management-flow.svg) · [interactive](diagrams/model-management-flow.html)                     | Checks and states built; downloads refused until a model is approved |
-| F. Writing assistance            | [SVG](diagrams/writing-assistance-flow.svg) · [interactive](diagrams/writing-assistance-flow.html)                 | Built                                                                |
-| G. Import, export and backup     | [SVG](diagrams/import-export-flow.svg) · [interactive](diagrams/import-export-flow.html)                           | Built on the main thread; worker offload planned                     |
-| H. Offline operation             | [SVG](diagrams/offline-operation-flow.svg) · [interactive](diagrams/offline-operation-flow.html)                   | Built for the app shell; dictionary not precached                    |
-| I. Creating notes and notebooks  | [SVG](diagrams/creation-flow.svg) · [interactive](diagrams/creation-flow.html)                                     | Built                                                                |
-| J. Book and notebook migration   | [SVG](diagrams/database-migration-flow.svg) · [interactive](diagrams/database-migration-flow.html)                 | Built (schema v3)                                                    |
+| Flow                             | Diagram                                                                                                                                                        | Status                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| A. Application initialization    | [SVG](diagrams/application-initialization-flow.svg) · [interactive](diagrams/application-initialization-flow.html)                                             | Built, including the storage error screen                              |
+| B. Document editing and autosave | [SVG](diagrams/document-editing-flow.svg) · [interactive](diagrams/document-editing-flow.html)                                                                 | Built                                                                  |
+| C. Handwriting                   | [SVG](diagrams/handwriting-flow.svg) · [interactive](diagrams/handwriting-flow.html)                                                                           | Built; binary stroke encoding planned                                  |
+| D. Smart Pen recognition         | [SVG](diagrams/smart-pen-recognition-flow.svg) · [interactive](diagrams/smart-pen-recognition-flow.html)                                                       | Native and labelled preview built; model inference planned             |
+| E. Model download and activation | [SVG](diagrams/model-management-flow.svg) · [interactive](diagrams/model-management-flow.html)                                                                 | Checks and states built; downloads refused until a model is approved   |
+| F. Writing assistance            | [SVG](diagrams/writing-assistance-flow.svg) · [interactive](diagrams/writing-assistance-flow.html)                                                             | Built                                                                  |
+| G. Import, export and backup     | [SVG](diagrams/import-export-flow.svg) · [interactive](diagrams/import-export-flow.html)                                                                       | Built on the main thread; worker offload and safe merge (F001) planned |
+| H. Offline operation             | [SVG](diagrams/offline-operation-flow.svg) · [interactive](diagrams/offline-operation-flow.html)                                                               | Built for the app shell; dictionary not precached                      |
+| I. Creating notes and notebooks  | [SVG](diagrams/creation-flow.svg) · [interactive](diagrams/creation-flow.html)                                                                                 | Built                                                                  |
+| J. Book and notebook migration   | [SVG](diagrams/database-migration-flow.svg) · [interactive](diagrams/database-migration-flow.html)                                                             | Built (schema v3)                                                      |
+| K. Multi-tab coordination        | [SVG](diagrams/multi-tab-coordination-flow.svg) · [interactive](diagrams/multi-tab-coordination-flow.html) · [save states](diagrams/document-save-states.html) | Planned (F001); not built                                              |
+| L. Recovery journal              | [SVG](diagrams/recovery-journal-flow.svg) · [interactive](diagrams/recovery-journal-flow.html)                                                                 | Planned (F001); today's journal is one shared key                      |
+| M. Schema v4 and library replace | [SVG](diagrams/database-generation-flow.svg) · [interactive](diagrams/database-generation-flow.html)                                                           | Planned (F001); not built                                              |
 
 ## Performance and memory
 
@@ -239,6 +248,12 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
 - **Editing in two tabs.** Two Paperleaf tabs editing the same document at
   once can overwrite each other's saves (last save wins). Schema upgrades
   are coordinated (see Tabs and versions), but ordinary edits are not.
+  Recovery compares timestamps and one shared journal key, so a new tab can
+  offer edits that another live tab is still saving, and titles typed just
+  before a crash are not journaled. Restoring a backup in replace mode does
+  not stop other tabs from saving into the restored library, and merge mode
+  silently replaces existing documents that have the same id. The planned fix (F001, Flows K, L and M) is specified in
+  [specs/001-multi-tab-editing](../specs/001-multi-tab-editing/spec.md).
 - **Bulk actions.** Multi-select covers export and Trash. Moving, tagging
   or favouriting several items at once is not built, and the library tree
   selects one item at a time.
