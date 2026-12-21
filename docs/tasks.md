@@ -133,8 +133,18 @@ be finished first; completed features (C-numbers) are already in place.
   - Built: multi-select in the library browser (checkboxes, Ctrl or
     Cmd+click, Shift+click), export of the selection, Trash with one undo.
   - Planned: move, tag and favourite several items at once.
-  - Planned: multi-select in the library tree.
-  - Depends on: none.
+  - Planned: multi-select in the library tree, sharing one selection with
+    the browser.
+  - Planned: every bulk change in one checked transaction that re-reads
+    stored items, so no stale value or cycle is written, and an Undo that
+    never overwrites later changes or creates a cycle. Schema v4 is kept.
+  - Depends on: none. The branch already contains F001, whose guarded
+    writes it reuses, so it can reach `main` only after F001 is approved.
+  - Specification (revision 2, proposed):
+    [spec](../specs/002-library-bulk-actions/spec.md),
+    [design](../specs/002-library-bulk-actions/design.md) and
+    [implementation plan](../specs/002-library-bulk-actions/implementation-plan.md).
+    Not implemented; branch `feat/002-library-bulk-actions`.
 
 ### Handwriting and recognition
 
@@ -269,6 +279,9 @@ specs/
 │   ├── design.md
 │   └── implementation-plan.md
 ├── 002-library-bulk-actions/
+│   ├── spec.md
+│   ├── design.md
+│   └── implementation-plan.md
 ├── 003-ink-input-and-hardware-verification/
 ├── 004-model-management-and-integrity/
 ├── 005-on-device-recognition-engine/

@@ -271,7 +271,18 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   See [the guarantees and limits](../specs/001-multi-tab-editing/spec.md#6-persistence-guarantees-and-limits).
 - **Bulk actions.** Multi-select covers export and Trash. Moving, tagging
   or favouriting several items at once is not built, and the library tree
-  selects one item at a time.
+  selects one item at a time. Bulk Trash writes one transaction per item,
+  and its Undo restores without checking for later changes. Moves are
+  validated only against the tab's in-memory tree, so two tabs could
+  together create a cycle, and tag edits write the whole tag list from the
+  dialog's snapshot. Sibling orders are computed from memory, and a local
+  write and a remote reload can update the in-memory library in either
+  order. The planned fix is
+  [F002](../specs/002-library-bulk-actions/spec.md) (proposed, not
+  implemented): one shared selection, checked transactions that re-read
+  stored items and their ancestors, conflict-safe Undo that also checks the
+  combined hierarchy, and one serialized library update path, with schema
+  v4 unchanged.
 - **Older builds.** An older Paperleaf (Dexie 4) still opens a newer
   database. It cannot show manuscript options or handwritten chapters
   correctly, and anything it writes in the old format is upgraded the next
