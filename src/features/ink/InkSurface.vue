@@ -63,6 +63,21 @@ const emit = defineEmits<{
   zoom: [next: number]
 }>()
 
+import { useDocumentStore } from '../documents/documentStore'
+import { useWorkspaceStore } from '../workspace/workspaceStore'
+const documents = useDocumentStore()
+const workspace = useWorkspaceStore()
+let drawingId: string | null = null
+function owner() {
+  return props.liveOnlyWhenActive ? props.surfaceId : workspace.activeId
+}
+function finishDrawing() {
+  if (drawingId) documents.interact(drawingId, false)
+  drawingId = null
+}
+function hidden() {
+  if (document.hidden && drawingId) onPointerUp()
+}
 const ink = useInkStore()
 const smart = useSmartPenStore()
 const settings = useSettingsStore()
@@ -238,6 +253,8 @@ function onPointerDown(event: PointerEvent) {
   if (event.button !== 0 && event.pointerType === 'mouse') return
   event.preventDefault()
   canvas.setPointerCapture(event.pointerId)
+  drawingId = owner()
+  if (drawingId) documents.interact(drawingId, true)
   ink.drawing = true
   if (smartTimer) clearTimeout(smartTimer)
   const point = toBlock(event)
@@ -343,8 +360,15 @@ function onPointerMove(event: PointerEvent) {
   scheduleLive()
 }
 
-function onPointerUp(event: PointerEvent) {
-  touches.delete(event.pointerId)
+function onPointerUp(event?: PointerEvent) {
+  try {
+    commitGesture(event)
+  } finally {
+    finishDrawing()
+  }
+}
+function commitGesture(event?: PointerEvent) {
+  if (event) touches.delete(event.pointerId)
   if (touches.size < 2) pinch = null
   if (panFrom) {
     panFrom = null
@@ -393,7 +417,7 @@ function onPointerUp(event: PointerEvent) {
   commitStrokes([...strokes.value, stroke], growFor(stroke))
   scheduleLive()
   if (ink.tool === 'smart') {
-    smart.add(props.surfaceId, stroke)
+    smart.add(props.surfaceId, stroke, owner())
     smartTimer = setTimeout(() => void smart.recognize(), settings.settings.smartPenPauseMs)
   }
 }
@@ -417,6 +441,7 @@ function cancelGesture() {
   shapeStart = null
   erased.clear()
   ink.drawing = false
+  finishDrawing()
   drawBase()
   scheduleLive()
 }
@@ -437,7 +462,8 @@ function deleteSelection() {
 function recognizeSelection() {
   const ids = new Set(selection.value)
   smart.reset()
-  for (const stroke of strokes.value) if (ids.has(stroke.id)) smart.add(props.surfaceId, stroke)
+  for (const stroke of strokes.value)
+    if (ids.has(stroke.id)) smart.add(props.surfaceId, stroke, owner())
   selection.value = []
   void smart.recognize()
 }
@@ -461,6 +487,7 @@ let resizeObserver: ResizeObserver | null = null
 let intersection: IntersectionObserver | null = null
 
 onMounted(() => {
+  document.addEventListener('visibilitychange', hidden)
   if (props.viewWidth === undefined) {
     resizeObserver = new ResizeObserver(([entry]) => {
       observedWidth.value = Math.round(entry!.contentRect.width)
@@ -481,6 +508,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', hidden)
+  finishDrawing()
   resizeObserver?.disconnect()
   intersection?.disconnect()
   window.removeEventListener('keydown', onKeydown)

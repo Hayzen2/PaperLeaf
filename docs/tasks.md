@@ -16,7 +16,7 @@ This document has two parts:
 
 - **Completed features** (C001 to C011): built and verified. Their former
   backlog IDs are kept for traceability.
-- **Feature backlog** (F001 to F016): unfinished features, numbered in
+- **Feature backlog** (F001 to F016): features tracked in
   dependency-aware implementation order. Dependencies or performance
   findings may justify moving a feature earlier.
 
@@ -116,21 +116,18 @@ be finished first; completed features (C-numbers) are already in place.
 
 ### Data integrity and library
 
-- [ ] **F001: Multi-tab Editing** (formerly F024)
-  - Built: coordination of schema upgrades between tabs (C001).
-  - Planned: prevent two tabs from overwriting each other's saves to the
-    same document, with conflict resolution, owner-aware and idempotent
-    recovery (including unsaved titles), collision-safe backup merging and
-    a database generation (schema v4: new `meta` and `operations` stores).
+- [x] **F001: Multi-tab Editing** (formerly F024)
+  - Schema v4 adds revision checks, conflict history, owner-aware journal
+    recovery for bodies and titles, collision-safe merge and generation checks.
+    See [verification](verification.md) for browser coverage and timing limits.
   - Depends on: none. Comes first because F009 and F010 rewrite stored
     documents and need safe writes across tabs.
-  - Specification (revision 3, not implemented):
+  - Specification (revision 3):
     [spec](../specs/001-multi-tab-editing/spec.md),
     [design](../specs/001-multi-tab-editing/design.md) and
     [implementation plan](../specs/001-multi-tab-editing/implementation-plan.md).
-    Work happens on branch `feat/001-multi-tab-editing` and merges to
-    `main` only when tasks T1 to T17 are done and every mandatory
-    acceptance criterion passes.
+    Verified on `feat/001-multi-tab-editing`. The save latency follow-up
+    is recorded under D13. Merge requires separate approval.
 
 - [ ] **F002: Library Bulk Actions** (formerly F004)
   - Built: multi-select in the library browser (checkboxes, Ctrl or
@@ -306,7 +303,7 @@ F001 is the first feature specified this way:
   acceptance criteria.
 - [design.md](../specs/001-multi-tab-editing/design.md): evaluation of Web
   Locks, BroadcastChannel and transactional revision checks in IndexedDB;
-  the chosen three-layer design and its planned diagrams.
+  the chosen three-layer design and its diagrams.
 - [implementation-plan.md](../specs/001-multi-tab-editing/implementation-plan.md):
   tasks T1 to T17, traceability to the requirements, and the two-page
   `tests/e2e/multi-tab.spec.ts` plan (at most 2 workers).

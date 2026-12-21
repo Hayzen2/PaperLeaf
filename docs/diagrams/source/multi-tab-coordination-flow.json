@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "sequence",
   "meta": {
-    "title": "Flow K (planned, not built): multi-tab coordination",
+    "title": "Flow K: multi-tab coordination",
     "locale": "en",
     "output": "docs/diagrams/multi-tab-coordination-flow.html",
     "quality_profile": "showcase",
@@ -35,7 +35,7 @@
       "type": "security",
       "label": "Web Locks",
       "sublabel": "tab liveness",
-      "explanation": "Each tab holds paperleaf.tab.<id> for its lifetime and paperleaf.doc.<doc>.<id> per open document. Locks are released automatically when a tab closes or crashes."
+      "explanation": "Each tab holds paperleaf.tab.<id> for its lifetime and paperleaf.open.<id>.<item> per workspace tab. Locks are released automatically when a tab closes or crashes."
     },
     {
       "id": "storeb",
@@ -293,11 +293,9 @@
     },
     {
       "dot": "amber",
-      "title": "Planned, not built",
+      "title": "Older builds",
       "items": [
-        "Specified in specs/001-multi-tab-editing (revision 3)",
-        "Today saves are unconditional: the last tab to save wins",
-        "Older Paperleaf builds cannot be stopped from writing; their writes are detected where possible"
+        "Writes from older builds can bypass coordination. A changed timestamp with a copied revision triggers a warning."
       ]
     }
   ]

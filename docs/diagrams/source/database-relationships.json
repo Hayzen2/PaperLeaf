@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "erd",
   "meta": {
-    "title": "Paperleaf IndexedDB schema (Dexie v3, with planned v4 and v5 changes)",
+    "title": "Paperleaf IndexedDB schema (Dexie v4 and planned v5 changes)",
     "locale": "en",
     "output": "docs/diagrams/database-relationships.html",
     "quality_profile": "showcase",
@@ -21,10 +21,10 @@
         "note": "Up to 50 snapshots per document, oldest pruned in the same transaction."
       },
       {
-        "id": "planned-v4",
-        "label": "Planned v4 (F001)",
+        "id": "coordination",
+        "label": "Coordination (v4)",
         "focus": ["meta", "operations", "documents"],
-        "note": "Not in db.ts yet: meta (generation), operations (completed recoveries) and revision fields on documents."
+        "note": "Generation checks, completed operations and document revisions."
       },
       {
         "id": "planned-v5",
@@ -133,7 +133,7 @@
         },
         {
           "name": "importedFrom",
-          "type": "{id, fingerprint}? (planned F001: copy added by a backup merge)"
+          "type": "{id, fingerprint}? (copy added by a backup merge)"
         }
       ]
     },
@@ -169,7 +169,7 @@
         },
         {
           "name": "rev",
-          "type": "{n, token, at}? (planned F001; not indexed)"
+          "type": "{n, token, at}? (not indexed)"
         }
       ]
     },
@@ -206,7 +206,7 @@
         },
         {
           "name": "reason",
-          "type": "autosave | manual | restore | conversion | conflict (planned)"
+          "type": "autosave | manual | restore | conversion | conflict"
         },
         {
           "name": "words",
@@ -292,8 +292,8 @@
     },
     {
       "id": "meta",
-      "label": "meta (planned v4)",
-      "sublabel": "not in db.ts yet (F001)",
+      "label": "meta",
+      "sublabel": "library generation",
       "tag": "coordination",
       "row": 1,
       "col": 2,
@@ -315,8 +315,8 @@
     },
     {
       "id": "operations",
-      "label": "operations (planned v4)",
-      "sublabel": "not in db.ts yet (F001)",
+      "label": "operations",
+      "sublabel": "recovery outcomes",
       "tag": "coordination",
       "row": 2,
       "col": 2,
@@ -387,7 +387,7 @@
       "id": "operations_documents",
       "from": "operations",
       "to": "documents",
-      "label": "planned: completed for",
+      "label": "completed for",
       "fromCardinality": "many",
       "fromOptional": true,
       "toCardinality": "one",
@@ -405,12 +405,18 @@
       ]
     },
     {
-      "dot": "amber",
-      "title": "Planned, not implemented",
+      "dot": "emerald",
+      "title": "Schema v4",
       "items": [
         "v4 (F001): meta store holding the database generation; every write checks it, and a replace restore changes it in the same transaction.",
         "v4 (F001): operations store; a recovery or conflict resolution records the snapshot id of each completed journal part (body, title) in the same transaction as its effect, so a repeat after a crash writes nothing. Pruned only when unreferenced and its tab has closed.",
-        "v4 (F001): optional rev {n, token, at} on documents, not indexed; body saves compare it with the tab's base. Optional importedFrom on items marks merge copies.",
+        "v4 (F001): optional rev {n, token, at} on documents, not indexed; body saves compare it with the tab's base. Optional importedFrom on items marks merge copies."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Planned, not implemented",
+      "items": [
         "v5 (F010): attachments move embedded image data URLs out of document JSON into Blobs; sha256 is indexed so cleanup can find unreferenced bytes.",
         "v5 or later (F011): multi-entry *tags index on items.",
         "Model binaries go to Cache API or OPFS keyed by sha256, never into IndexedDB rows."
@@ -420,7 +426,7 @@
       "dot": "emerald",
       "title": "Kept outside IndexedDB",
       "items": [
-        "localStorage: settings (incl. custom dictionary), layout, open tabs, active model id, recovery journal (planned F001: one key per tab and document).",
+        "localStorage: settings (incl. custom dictionary), layout, open tabs, active model id, recovery journal (one key per tab and document).",
         "Typed pagination is computed at render time and never stored. Version 3 converted every legacy book row to a manuscript notebook in place."
       ]
     },

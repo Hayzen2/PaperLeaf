@@ -10,6 +10,7 @@ import { ref } from 'vue'
  * - `newer-version`: the database was written by a newer Paperleaf than this
  *   tab. Dexie still opens it, but newer fields may be ignored.
  */
-export type StorageNotice = 'changed-elsewhere' | 'upgrade-blocked' | 'newer-version'
+export type StorageNotice =
+  'reload-needed' | 'older-build-write' | 'changed-elsewhere' | 'upgrade-blocked' | 'newer-version'
 
 export const storageNotice = ref<StorageNotice | null>(null)

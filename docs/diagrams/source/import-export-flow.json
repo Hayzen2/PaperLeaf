@@ -120,7 +120,7 @@
       "type": "database",
       "label": "Import or restore",
       "sublabel": "one rw transaction",
-      "explanation": "Today one readwrite transaction: replace clears items, documents and versions first; merge writes over existing rows with the same id. Planned (F001): both run as guarded transactions; replace also stores a new database generation, and merge follows the collision rules instead of overwriting."
+      "explanation": "Import and restore run as guarded transactions; replace also stores a new database generation, and merge follows the collision rules instead of overwriting."
     },
     {
       "id": "worker",
@@ -151,11 +151,10 @@
       "id": "merge",
       "lane": "idb",
       "col": 2,
-      "type": "cloud",
+      "type": "backend",
       "label": "Merge collisions",
       "sublabel": "keep both, or explicit replace",
-      "tag": "planned F001",
-      "explanation": "Planned: a backup document whose id exists with a different body is added as a copy titled (from backup) by default. Only an explicit Replace existing choice overwrites it, and the old body is kept in History. Equal bodies, repeated copies and duplicate versions are skipped. Other tabs are told which documents changed and revalidate them."
+      "explanation": "A backup document whose id exists with a different body is added as a copy titled (from backup) by default. Only an explicit Replace existing choice overwrites it, and the old body is kept in History. Equal bodies, repeated copies and duplicate versions are skipped. Other tabs are told which documents changed and revalidate them."
     }
   ],
   "edges": [
@@ -231,7 +230,7 @@
       "id": "write-merge",
       "from": "write",
       "to": "merge",
-      "label": "merge (planned)"
+      "label": "merge"
     }
   ],
   "cards": [
@@ -242,8 +241,9 @@
         "Markdown and EPUB 3 are generated locally; PDF uses the browser print dialog with the page size and margins",
         "Scope: one note, a chapter, a folder or a whole notebook; manuscripts add a cover, contents and PDF page numbers",
         "Markdown cannot hold handwriting: pages and areas become SVG images in a .zip, and the toast says so",
-        "Backup is one JSON file of items, documents and versions; restore merges or replaces and upgrades legacy book items. Today a merge overwrites existing documents with the same id",
-        "Import accepts Markdown, text and HTML files as new notes"
+        "Backup is one JSON file of items, documents and versions; restore merges or replaces and upgrades legacy book items. A merge keeps both bodies by default",
+        "Import accepts Markdown, text and HTML files as new notes",
+        "Merge never replaces existing documents silently; replace changes the database generation so other tabs stop writing"
       ]
     },
     {
@@ -251,8 +251,7 @@
       "title": "Planned",
       "items": [
         "Conversion in a worker for very large notebooks",
-        "Images and attachments in backups once attachments move out of document JSON",
-        "F001: merge never replaces existing documents silently; replace changes the database generation so other tabs stop writing"
+        "Images and attachments in backups once attachments move out of document JSON"
       ]
     }
   ]

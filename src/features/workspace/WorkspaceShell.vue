@@ -16,7 +16,7 @@ import { useDocumentStore } from '../documents/documentStore'
 import { useLibraryStore } from '../library/libraryStore'
 import { useLibraryActions } from '../library/useLibraryActions'
 import LibrarySidebar from '../library/LibrarySidebar.vue'
-import LibraryBrowser from '../library/LibraryBrowser.vue'
+const LibraryBrowser = defineAsyncComponent(() => import('../library/LibraryBrowser.vue'))
 import { useInkStore } from '../ink/inkStore'
 import type { InkTool } from '../ink/types'
 import { useOperationsStore } from '../export/operationsStore'
@@ -24,7 +24,8 @@ import type { ExportFormat } from '../export/useExport'
 import { useSettingsStore } from '../settings/settingsStore'
 import AppHeader from './AppHeader.vue'
 import DocumentTabs from './DocumentTabs.vue'
-import RecoveryBanner from './RecoveryBanner.vue'
+const ConflictNotice = defineAsyncComponent(() => import('./ConflictNotice.vue'))
+const RecoveryBanner = defineAsyncComponent(() => import('./RecoveryBanner.vue'))
 import StorageNotice from './StorageNotice.vue'
 import StorageError from './StorageError.vue'
 import StatusBar from './StatusBar.vue'
@@ -224,6 +225,7 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
   }
 }
 
+let disconnect: (() => void) | undefined
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('pagehide', onPageHide)
@@ -236,10 +238,11 @@ onMounted(async () => {
   workspace.pruneTabs()
   if (!workspace.activeId && workspace.tabs.length) workspace.activeId = workspace.tabs[0] ?? null
   if (workspace.activeId) void workspace.openDocument(workspace.activeId)
-  void documents.checkRecovery()
+  disconnect = (await import('../documents/coordination/coordinator')).coordinate()
 })
 
 onBeforeUnmount(() => {
+  disconnect?.()
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('pagehide', onPageHide)
   window.removeEventListener('beforeunload', onBeforeUnload)
@@ -280,7 +283,7 @@ watch(
 
       <main id="main-content" class="shell-main" tabindex="-1">
         <StorageNotice />
-        <RecoveryBanner />
+        <RecoveryBanner /><ConflictNotice />
         <DocumentTabs v-show="!workspace.zen && workspace.tabs.length" />
         <div class="shell-content">
           <KeepAlive v-if="library.status !== 'error'" :max="6">

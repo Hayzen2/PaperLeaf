@@ -2,7 +2,7 @@
   "schema_version": 2,
   "diagram_type": "workflow",
   "meta": {
-    "title": "Flow M (planned, not built): schema v4 and library replacement",
+    "title": "Flow M: schema v4 and library replacement",
     "locale": "en",
     "output": "docs/diagrams/database-generation-flow.html",
     "quality_profile": "showcase",

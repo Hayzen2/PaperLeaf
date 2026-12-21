@@ -1,7 +1,8 @@
 # F001: Multi-tab Editing and Conflict Resolution — Specification
 
-Status: **Proposed, not implemented (revision 3).** Nothing in this document is
-built yet unless a sentence says "today" or "already". Backlog entry:
+Status: **Verified on the feature branch (revision 3).** The baseline descriptions
+below refer to the preceding build. See [verification](../../docs/verification.md)
+for measured limits and the performance follow-up. Backlog entry:
 [docs/tasks.md](../../docs/tasks.md) (F001). Companion documents:
 [design.md](design.md) (how) and [implementation-plan.md](implementation-plan.md)
 (task order, tests, traceability).

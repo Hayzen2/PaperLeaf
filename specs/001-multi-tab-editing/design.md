@@ -1,8 +1,8 @@
 # F001: Multi-tab Editing and Conflict Resolution — Design
 
-Status: **Proposed, not implemented (revision 3).** Requirements: [spec.md](spec.md).
-Tasks and tests: [implementation-plan.md](implementation-plan.md). Everything
-described here is planned unless a sentence says "today".
+Status: **Verified on the feature branch (revision 3).** Requirements: [spec.md](spec.md).
+Tasks and tests: [implementation-plan.md](implementation-plan.md). Baseline descriptions refer to the preceding build.
+See [verification](../../docs/verification.md) for results and performance limits.
 
 ## 1. Summary
 
@@ -70,7 +70,7 @@ then no transport at all.
 
 ## 3. Architecture
 
-![Multi-tab coordination (planned)](../../docs/diagrams/multi-tab-coordination-flow.svg)
+![Multi-tab coordination](../../docs/diagrams/multi-tab-coordination-flow.svg)
 
 Diagrams (all planned parts are marked): [system architecture](../../docs/diagrams/system-architecture.html),
 [IndexedDB schema](../../docs/diagrams/database-relationships.html),
@@ -944,7 +944,7 @@ entry, the second finds the operation record and adopts the outcome.
 
 ## 12. Document save states
 
-![Document save states (planned)](../../docs/diagrams/document-save-states.svg)
+![Document save states](../../docs/diagrams/document-save-states.svg)
 
 The pure reducer in `sessionState.ts` drives the status and is unit tested.
 
@@ -1070,6 +1070,9 @@ is sent over the network; the feature works offline.
 
 ## 18. Documentation and diagrams
 
+The table records the original design stage. The linked sources and exports
+now reflect the implementation on the feature branch.
+
 | Diagram                                    | Status in this revision                                                                                                                                                |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `system-architecture`                      | Updated: planned tab coordination and the `meta` and `operations` stores.                                                                                              |
@@ -1082,6 +1085,4 @@ is sent over the network; the feature works offline.
 | `database-generation-flow` (Flow M)        | Updated: v4 adds `meta` and `operations`; replace clears operations.                                                                                                   |
 | `document-save-states`                     | Updated: deferred covers removals; Smart Pen no longer defers.                                                                                                         |
 
-When F001 is implemented, move these from planned to built and update
-`docs/architecture.md`, `docs/requirements.md`, `docs/verification.md` and
-`docs/tasks.md` (T17).
+See [architecture](../../docs/architecture.md) for the current diagram index.

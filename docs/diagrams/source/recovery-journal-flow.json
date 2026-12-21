@@ -2,7 +2,7 @@
   "schema_version": 2,
   "diagram_type": "workflow",
   "meta": {
-    "title": "Flow L (planned, not built): recovery journal classification",
+    "title": "Flow L: recovery journal classification",
     "locale": "en",
     "output": "docs/diagrams/recovery-journal-flow.html",
     "quality_profile": "showcase",
@@ -224,8 +224,7 @@
       "from": "base",
       "to": "conflict",
       "label": "no match or unknown",
-      "role": "error",
-      "variant": "security"
+      "role": "error"
     },
     {
       "id": "e10",
@@ -254,8 +253,7 @@
       "from": "save",
       "to": "conflict",
       "label": "refused",
-      "role": "error",
-      "variant": "security"
+      "role": "error"
     }
   ],
   "cards": [
@@ -284,14 +282,6 @@
         "Stored title equals the draft: already applied",
         "Stored title equals the expected title: clean, Recover title",
         "Anything else: title conflict, Keep mine or Use the other title"
-      ]
-    },
-    {
-      "dot": "amber",
-      "title": "Planned, not built",
-      "items": [
-        "Today one shared key holds the last five entries",
-        "Today recovery is offered when the entry is newer than IndexedDB"
       ]
     }
   ]

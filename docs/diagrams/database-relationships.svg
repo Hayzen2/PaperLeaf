@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 1766 994" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-erd-ui="cards" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" style="--flow-cycle: 4.727s; width: 1766px; height: 994px; min-width: 0px;" width="1766" height="994" xmlns="http://www.w3.org/2000/svg" data-theme="light"><style>
+<svg viewBox="0 0 1626 994" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-erd-ui="cards" data-reader-fit="intrinsic-height" data-reader-min-text="7.5" style="--flow-cycle: 4.614s; width: 1626px; height: 994px; min-width: 0px;" width="1626" height="994" xmlns="http://www.w3.org/2000/svg" data-theme="light"><style>
 /*
 JetBrains Mono variable WOFF2 subsets from Google Fonts service revision v24.
 These fixed bytes are shared by the viewer and its SVG/raster exports.
@@ -443,81 +443,81 @@ svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; -
 }
 @keyframes archify-relay-ripple { 
   0% { r: 2px; opacity: var(--flow-peak, 0.6); }
-  15.867%, 100% { r: 20px; opacity: 0; }
+  16.254%, 100% { r: 20px; opacity: 0; }
 }
 @keyframes archify-relay-comet-0 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  2.539% { opacity: var(--flow-peak, 0.9); }
-  23.232% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  26.617%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  2.601% { opacity: var(--flow-peak, 0.9); }
+  21.361% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  24.828%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-0 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  23.232% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  42.273%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  21.361% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  40.866%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-1 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  2.539% { opacity: var(--flow-peak, 0.9); }
-  25.992% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  29.377%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  2.601% { opacity: var(--flow-peak, 0.9); }
+  26.626% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  30.094%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-1 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  25.992% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  45.033%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  26.626% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  46.131%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-2 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  2.539% { opacity: var(--flow-peak, 0.9); }
-  31.735% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  35.12%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  2.601% { opacity: var(--flow-peak, 0.9); }
+  32.508% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  35.976%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-2 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  31.735% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  50.776%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  32.508% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  52.014%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-3 { 
   0% { stroke-dashoffset: calc(var(--flow-len, 0px) + var(--flow-shift, 0px)); opacity: 0; animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  2.539% { opacity: var(--flow-peak, 0.9); }
-  31.735% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
-  35.12%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
+  2.601% { opacity: var(--flow-peak, 0.9); }
+  32.508% { stroke-dashoffset: var(--flow-shift, 0px); opacity: var(--flow-peak, 0.9); }
+  35.976%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-3 { 
   0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
-  31.735% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
-  50.776%, 100% { stroke-dashoffset: 0px; opacity: 0; }
+  32.508% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
+  52.014%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-node-0 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
   0% { filter: var(--ambient-node-base-filter, none); }
-  2.539%, 8.886% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  25.388% { filter: var(--ambient-node-base-filter, none); }
+  2.601%, 9.102% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  26.007% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-1 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
   0% { filter: var(--ambient-node-base-filter, none); }
-  2.539%, 8.886% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  25.388% { filter: var(--ambient-node-base-filter, none); }
+  2.601%, 9.102% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  26.007% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-2 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
   0% { filter: var(--ambient-node-base-filter, none); }
-  2.539%, 8.886% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  25.388% { filter: var(--ambient-node-base-filter, none); }
+  2.601%, 9.102% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  26.007% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-3 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  25.992% { filter: var(--ambient-node-base-filter, none); }
-  28.531%, 34.878% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  51.38% { filter: var(--ambient-node-base-filter, none); }
+  26.626% { filter: var(--ambient-node-base-filter, none); }
+  29.227%, 35.728% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  52.633% { filter: var(--ambient-node-base-filter, none); }
 }
 @keyframes archify-relay-node-4 { 
   0%, 100% { filter: var(--ambient-node-base-filter, none); }
-  51.34% { filter: var(--ambient-node-base-filter, none); }
-  53.879%, 60.226% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
-  76.728% { filter: var(--ambient-node-base-filter, none); }
+  50.154% { filter: var(--ambient-node-base-filter, none); }
+  52.754%, 59.256% { filter: var(--ambient-node-base-filter,) drop-shadow(0 0 10px var(--arrow-emphasis)); }
+  76.16% { filter: var(--ambient-node-base-filter, none); }
 }
 svg[data-erd-ui="cards"] .er-hue-database { --er-hue: var(--database-stroke); --er-wash: var(--database-fill); }
 svg[data-erd-ui="cards"] .er-hue-frontend { --er-hue: var(--frontend-stroke); --er-wash: var(--frontend-fill); }
@@ -565,7 +565,7 @@ svg[data-erd-ui="cards"]:has([data-legend-semantic-kind="many"]:is(:hover, :focu
 svg[data-erd-ui="cards"]:has([data-legend-semantic-kind="optional"]:is(:hover, :focus-within)) [data-er-ends]:not([data-er-ends~="optional"]) { opacity: 0.12; }
 svg[data-erd-ui="cards"]:has([data-legend-semantic-kind="optional"]:is(:hover, :focus-within)) marker[id*="-optional"] { stroke: var(--database-stroke) !important; stroke-width: 2.25; }
 :root, svg { --bg: #f4f5f7; --grid: #e9edf2; --canvas-dot: #e2e7ec; --text: #111827; --text-muted: #5b6474; --text-dim: #9aa3b2; --text-faint: #6b7280; --panel: #ffffff; --panel-border: #e5e7eb; --lane-fill: rgba(248, 250, 252, 0.65); --lane-stroke: #cbd5e1; --arrow: #64748b; --arrow-emphasis: #059669; --arrow-security: #b43b57; --arrow-dashed: #6d4fc2; --edge-label: #5b6474; --mask: #ffffff; --frontend-fill: rgba(34, 211, 238, 0.15); --frontend-stroke: #0891b2; --backend-fill: rgba(52, 211, 153, 0.18); --backend-stroke: #059669; --database-fill: rgba(167, 139, 250, 0.2); --database-stroke: #7c3aed; --cloud-fill: rgba(251, 191, 36, 0.18); --cloud-stroke: #d97706; --security-fill: rgba(251, 113, 133, 0.15); --security-stroke: #e11d48; --messagebus-fill: rgba(251, 146, 60, 0.15); --messagebus-stroke: #ea580c; --external-fill: rgba(148, 163, 184, 0.18); --external-stroke: #64748b; --toolbar-bg: rgba(255, 255, 255, 0.92); --toolbar-border: #cbd5e1; --toolbar-text: #334155; --toolbar-hover: #ffffff; --toolbar-menu-bg: #ffffff; --reader-accent: #077f9c; --flow-cycle: ; --flow-halo-peak: ; --flow-glow-peak: ; --flow-tail-peak: ; --flow-head-peak: ; --flow-wake-peak: ; --flow-ripple-peak: ; --flow-peak: ; --er-hue: ; --er-wash: ; }
-</style><rect x="0" y="0" width="1766" height="994" fill="#F6F1EF"/><metadata id="archify-software-notices">NOTICE
+</style><rect x="0" y="0" width="1626" height="994" fill="#F6F1EF"/><metadata id="archify-software-notices">NOTICE
 Archify
 Copyright (c) 2026 tt-a1i (Archify)
 Copyright (c) 2025 Cocoon AI
@@ -931,7 +931,7 @@ The Atlas 3D view includes the unmodified minified build of
 License. It is embedded in the analysis page and runs only when Atlas 3D is
 opened. The complete license is preserved in
 `modules/code-analysis/overlay/vendor/THREE-LICENSE.txt` in the packaged Skill.</metadata>
-        <title id="archify-diagram-title">Paperleaf IndexedDB schema (Dexie v3, with planned v4 and v5 changes)</title>
+        <title id="archify-diagram-title">Paperleaf IndexedDB schema (Dexie v4 and planned v5 changes)</title>
         <desc id="archify-diagram-description">An entity-relationship diagram generated by Archify.</desc>
         <!-- Definitions -->
         <defs>
@@ -1026,28 +1026,28 @@ svg[data-theme][data-preset], svg[data-theme] { --bg: #F6F1EF !important; --grid
 
         <!-- Domain bands (behind the routes so a channel is never washed out) -->
         <g data-domain-band="library" class="er-hue-database">
-          <rect x="20" y="22" width="563" height="482" rx="12" class="c-lane er-band" stroke-width="1"/>
+          <rect x="20" y="22" width="536" height="482" rx="12" class="c-lane er-band" stroke-width="1"/>
           <rect x="28" y="15" width="58" height="15" rx="7.5" class="c-mask"/>
           <rect x="28" y="15" width="58" height="15" rx="7.5" class="er-band-pill"/>
           <text data-domain-label="" x="35" y="25.6" class="t-muted er-band-label" font-size="9" font-weight="700">library</text>
         </g>
         <g data-domain-band="content" class="er-hue-frontend">
-          <rect x="676" y="22" width="510" height="922" rx="12" class="c-lane er-band" stroke-width="1"/>
-          <rect x="684" y="15" width="58" height="15" rx="7.5" class="c-mask"/>
-          <rect x="684" y="15" width="58" height="15" rx="7.5" class="er-band-pill"/>
-          <text data-domain-label="" x="691" y="25.6" class="t-muted er-band-label" font-size="9" font-weight="700">content</text>
+          <rect x="649" y="22" width="447" height="922" rx="12" class="c-lane er-band" stroke-width="1"/>
+          <rect x="657" y="15" width="58" height="15" rx="7.5" class="c-mask"/>
+          <rect x="657" y="15" width="58" height="15" rx="7.5" class="er-band-pill"/>
+          <text data-domain-label="" x="664" y="25.6" class="t-muted er-band-label" font-size="9" font-weight="700">content</text>
         </g>
         <g data-domain-band="recognition" class="er-hue-backend">
-          <rect x="1420.5" y="22" width="264" height="182" rx="12" class="c-lane er-band" stroke-width="1"/>
-          <rect x="1428.5" y="15" width="83" height="15" rx="7.5" class="c-mask"/>
-          <rect x="1428.5" y="15" width="83" height="15" rx="7.5" class="er-band-pill"/>
-          <text data-domain-label="" x="1435.5" y="25.6" class="t-muted er-band-label" font-size="9" font-weight="700">recognition</text>
+          <rect x="1280.5" y="22" width="264" height="182" rx="12" class="c-lane er-band" stroke-width="1"/>
+          <rect x="1288.5" y="15" width="83" height="15" rx="7.5" class="c-mask"/>
+          <rect x="1288.5" y="15" width="83" height="15" rx="7.5" class="er-band-pill"/>
+          <text data-domain-label="" x="1295.5" y="25.6" class="t-muted er-band-label" font-size="9" font-weight="700">recognition</text>
         </g>
         <g data-domain-band="coordination" class="er-hue-cloud">
-          <rect x="1351" y="522" width="403" height="422" rx="12" class="c-lane er-band" stroke-width="1"/>
-          <rect x="1359" y="515" width="89" height="15" rx="7.5" class="c-mask"/>
-          <rect x="1359" y="515" width="89" height="15" rx="7.5" class="er-band-pill"/>
-          <text data-domain-label="" x="1366" y="525.6" class="t-muted er-band-label" font-size="9" font-weight="700">coordination</text>
+          <rect x="1211" y="522" width="403" height="422" rx="12" class="c-lane er-band" stroke-width="1"/>
+          <rect x="1219" y="515" width="89" height="15" rx="7.5" class="c-mask"/>
+          <rect x="1219" y="515" width="89" height="15" rx="7.5" class="er-band-pill"/>
+          <text data-domain-label="" x="1226" y="525.6" class="t-muted er-band-label" font-size="9" font-weight="700">coordination</text>
         </g>
 
         <!-- Bundled relationship trunks (under the branches: a bus runs close
@@ -1057,525 +1057,525 @@ svg[data-theme][data-preset], svg[data-theme] { --bg: #F6F1EF !important; --grid
 
 
         <!-- Relationship paths (before entities for correct z-order) -->
-        <path data-edge-from="documents" data-edge-to="items" data-edge-label="shares id" data-edge-key="0" data-edge-id="documents_items" data-er-ends="one optional" data-composition-points="734.5,118;652.75,118;652.75,268;571,268" d="M 734.5 118 L 660.75 118 Q 652.75 118 652.75 126 L 652.75 260 Q 652.75 268 644.75 268 L 571 268" class="a-default" data-animate="edge" style="--step: 0;" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-one-end)"/>
-        <path data-edge-from="versions" data-edge-to="documents" data-edge-label="snapshots of" data-edge-key="1" data-edge-id="versions_documents" data-er-ends="many one optional" data-composition-points="943,540;943,196" d="M 943 540 L 943 196" class="a-default" data-animate="edge" style="--step: 1;" stroke-width="1.5" marker-start="url(#er-many-optional-start)" marker-end="url(#er-one-end)"/>
-        <path data-edge-from="attachments" data-edge-to="documents" data-edge-label="planned: owned by" data-edge-key="2" data-edge-id="attachments_documents" data-er-ends="many one optional" data-composition-points="931,760;931,729;675,729;675,220;919,220;919,196" d="M 931 760 L 931 737 Q 931 729 923 729 L 683 729 Q 675 729 675 721 L 675 228 Q 675 220 683 220 L 911 220 Q 919 220 919 212 L 919 196" class="a-default" data-animate="edge" style="--step: 2;" stroke-width="1.5" marker-start="url(#er-many-optional-start)" marker-end="url(#er-one-end)"/>
-        <path data-edge-from="operations" data-edge-to="documents" data-edge-label="planned: completed for" data-edge-key="3" data-edge-id="operations_documents" data-er-ends="many one optional" data-composition-points="1363,848;1245.25,848;1245.25,118;1127.5,118" d="M 1363 848 L 1253.25 848 Q 1245.25 848 1245.25 840 L 1245.25 126 Q 1245.25 118 1237.25 118 L 1127.5 118" class="a-default" data-animate="edge" style="--step: 3;" stroke-width="1.5" marker-start="url(#er-many-optional-start)" marker-end="url(#er-one-optional-end)"/>
+        <path data-edge-from="documents" data-edge-to="items" data-edge-label="shares id" data-edge-key="0" data-edge-id="documents_items" data-er-ends="one optional" data-composition-points="676,118;610,118;610,268;544,268" d="M 676 118 L 618 118 Q 610 118 610 126 L 610 260 Q 610 268 602 268 L 544 268" class="a-default" data-animate="edge" style="--step: 0;" stroke-width="1.5" marker-start="url(#er-one-optional-start)" marker-end="url(#er-one-end)"/>
+        <path data-edge-from="versions" data-edge-to="documents" data-edge-label="snapshots of" data-edge-key="1" data-edge-id="versions_documents" data-er-ends="many one optional" data-composition-points="884.5,540;884.5,196" d="M 884.5 540 L 884.5 196" class="a-default" data-animate="edge" style="--step: 1;" stroke-width="1.5" marker-start="url(#er-many-optional-start)" marker-end="url(#er-one-end)"/>
+        <path data-edge-from="attachments" data-edge-to="documents" data-edge-label="planned: owned by" data-edge-key="2" data-edge-id="attachments_documents" data-er-ends="many one optional" data-composition-points="992.5,848;1093,848;1093,134;1069,134" d="M 992.5 848 L 1085 848 Q 1093 848 1093 840 L 1093 142 Q 1093 134 1085 134 L 1069 134" class="a-default" data-animate="edge" style="--step: 2;" stroke-width="1.5" marker-start="url(#er-many-optional-start)" marker-end="url(#er-one-end)"/>
+        <path data-edge-from="operations" data-edge-to="documents" data-edge-label="completed for" data-edge-key="3" data-edge-id="operations_documents" data-er-ends="many one optional" data-composition-points="1223,848;1146,848;1146,118;1069,118" d="M 1223 848 L 1154 848 Q 1146 848 1146 840 L 1146 126 Q 1146 118 1138 118 L 1069 118" class="a-default" data-animate="edge" style="--step: 3;" stroke-width="1.5" marker-start="url(#er-many-optional-start)" marker-end="url(#er-one-optional-end)"/>
 
         <!-- Entities -->
         <g id="node-items" data-node-id="items" data-node-label="items" tabindex="0" role="button" aria-label="Focus items, library tree metadata, Entity" aria-pressed="false" data-node-kind="database" data-node-sublabel="library tree metadata" data-node-tag="library" data-node-context="Entity" class="er-hue-database">
           <title>items · library tree metadata · Entity · library</title>
-          <rect x="32" y="40" width="539" height="456" rx="8" class="c-mask"/>
-          <rect x="32" y="40" width="539" height="456" rx="8" class="c-database er-table" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-4;" stroke-width="1.2"/>
-          <path class="er-table-header" d="M 40 40 H 563 A 8 8 0 0 1 571 48 V 70 H 32 V 48 A 8 8 0 0 1 40 40 Z"/>
-          <path class="er-table-cap" d="M 44 41.4 H 559" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <rect x="32" y="40" width="512" height="456" rx="8" class="c-mask"/>
+          <rect x="32" y="40" width="512" height="456" rx="8" class="c-database er-table" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-4;" stroke-width="1.2"/>
+          <path class="er-table-header" d="M 40 40 H 536 A 8 8 0 0 1 544 48 V 70 H 32 V 48 A 8 8 0 0 1 40 40 Z"/>
+          <path class="er-table-cap" d="M 44 41.4 H 532" stroke-width="2.6" stroke-linecap="round" fill="none"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(40 47) scale(0.875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="301.5" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">items</text>
-          <line x1="32" y1="70" x2="571" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
+          <text data-node-label="" x="288" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">items</text>
+          <line x1="32" y1="70" x2="544" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
           <g data-er-row="0">
-            <line x1="32" y1="70" x2="571" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="32" y1="70" x2="544" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
 
             <rect x="42" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="53" y="85" class="t-database" font-size="9" font-weight="600">PK</text>
             <text x="74" y="85" class="t-primary er-name-pk" font-size="11">id</text>
-            <text x="559" y="85" class="er-type" font-size="10.5" text-anchor="end">string</text>
+            <text x="532" y="85" class="er-type" font-size="10.5" text-anchor="end">string</text>
           </g>
           <g data-er-row="1">
-            <line x1="32" y1="90" x2="571" y2="90" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="36" y="91" width="531" height="18" rx="4" class="er-zebra"/>
+            <line x1="32" y1="90" x2="544" y2="90" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36" y="91" width="504" height="18" rx="4" class="er-zebra"/>
 
             <text x="74" y="105" class="t-primary" font-size="11">kind</text>
-            <text x="559" y="105" class="er-type" font-size="10.5" text-anchor="end">notebook | folder | note | page | chapter | section (v3: no book)</text>
+            <text x="532" y="105" class="er-type" font-size="10.5" text-anchor="end">notebook | folder | note | page | chapter | section (v3: no book)</text>
           </g>
           <g data-er-row="2">
-            <line x1="32" y1="110" x2="571" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="32" y1="110" x2="544" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
 
             <rect x="42" y="115" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="53" y="125" class="t-messagebus" font-size="9" font-weight="600">FK</text>
             <text x="74" y="125" class="t-primary" font-size="11">parentId</text>
-            <text x="559" y="125" class="er-type" font-size="10.5" text-anchor="end">string | null (index) → parent items.id</text>
+            <text x="532" y="125" class="er-type" font-size="10.5" text-anchor="end">string | null (index) → parent items.id</text>
           </g>
           <g data-er-row="3">
-            <line x1="32" y1="130" x2="571" y2="130" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="36" y="131" width="531" height="18" rx="4" class="er-zebra"/>
+            <line x1="32" y1="130" x2="544" y2="130" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36" y="131" width="504" height="18" rx="4" class="er-zebra"/>
 
             <text x="74" y="145" class="t-primary" font-size="11">title</text>
-            <text x="559" y="145" class="er-type" font-size="10.5" text-anchor="end">string</text>
+            <text x="532" y="145" class="er-type" font-size="10.5" text-anchor="end">string</text>
           </g>
           <g data-er-row="4">
-            <line x1="32" y1="150" x2="571" y2="150" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="32" y1="150" x2="544" y2="150" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
             <text x="74" y="165" class="t-primary" font-size="11">order</text>
-            <text x="559" y="165" class="er-type" font-size="10.5" text-anchor="end">number</text>
+            <text x="532" y="165" class="er-type" font-size="10.5" text-anchor="end">number</text>
           </g>
           <g data-er-row="5">
-            <line x1="32" y1="170" x2="571" y2="170" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="36" y="171" width="531" height="18" rx="4" class="er-zebra"/>
+            <line x1="32" y1="170" x2="544" y2="170" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36" y="171" width="504" height="18" rx="4" class="er-zebra"/>
 
             <text x="74" y="185" class="t-primary" font-size="11">favorite</text>
-            <text x="559" y="185" class="er-type" font-size="10.5" text-anchor="end">boolean</text>
+            <text x="532" y="185" class="er-type" font-size="10.5" text-anchor="end">boolean</text>
           </g>
           <g data-er-row="6">
-            <line x1="32" y1="190" x2="571" y2="190" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="32" y1="190" x2="544" y2="190" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
             <text x="74" y="205" class="t-primary" font-size="11">tags</text>
-            <text x="559" y="205" class="er-type" font-size="10.5" text-anchor="end">string[]</text>
+            <text x="532" y="205" class="er-type" font-size="10.5" text-anchor="end">string[]</text>
           </g>
           <g data-er-row="7">
-            <line x1="32" y1="210" x2="571" y2="210" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="36" y="211" width="531" height="18" rx="4" class="er-zebra"/>
+            <line x1="32" y1="210" x2="544" y2="210" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36" y="211" width="504" height="18" rx="4" class="er-zebra"/>
 
             <text x="74" y="225" class="t-primary" font-size="11">createdAt</text>
-            <text x="559" y="225" class="er-type" font-size="10.5" text-anchor="end">number</text>
+            <text x="532" y="225" class="er-type" font-size="10.5" text-anchor="end">number</text>
           </g>
           <g data-er-row="8">
-            <line x1="32" y1="230" x2="571" y2="230" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="32" y1="230" x2="544" y2="230" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
             <text x="74" y="245" class="t-primary" font-size="11">updatedAt</text>
-            <text x="559" y="245" class="er-type" font-size="10.5" text-anchor="end">number (index)</text>
+            <text x="532" y="245" class="er-type" font-size="10.5" text-anchor="end">number (index)</text>
           </g>
           <g data-er-row="9">
-            <line x1="32" y1="250" x2="571" y2="250" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="36" y="251" width="531" height="18" rx="4" class="er-zebra"/>
+            <line x1="32" y1="250" x2="544" y2="250" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36" y="251" width="504" height="18" rx="4" class="er-zebra"/>
 
             <text x="74" y="265" class="t-primary" font-size="11">lastOpenedAt</text>
-            <text x="559" y="265" class="er-type" font-size="10.5" text-anchor="end">number | null (index)</text>
+            <text x="532" y="265" class="er-type" font-size="10.5" text-anchor="end">number | null (index)</text>
           </g>
           <g data-er-row="10">
-            <line x1="32" y1="270" x2="571" y2="270" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="32" y1="270" x2="544" y2="270" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
             <text x="74" y="285" class="t-primary" font-size="11">trashedAt</text>
-            <text x="559" y="285" class="er-type" font-size="10.5" text-anchor="end">number | null (index)</text>
+            <text x="532" y="285" class="er-type" font-size="10.5" text-anchor="end">number | null (index)</text>
           </g>
           <g data-er-row="11">
-            <line x1="32" y1="290" x2="571" y2="290" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="36" y="291" width="531" height="18" rx="4" class="er-zebra"/>
+            <line x1="32" y1="290" x2="544" y2="290" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36" y="291" width="504" height="18" rx="4" class="er-zebra"/>
 
             <text x="74" y="305" class="t-primary" font-size="11">excerpt</text>
-            <text x="559" y="305" class="er-type" font-size="10.5" text-anchor="end">string?</text>
+            <text x="532" y="305" class="er-type" font-size="10.5" text-anchor="end">string?</text>
           </g>
           <g data-er-row="12">
-            <line x1="32" y1="310" x2="571" y2="310" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="32" y1="310" x2="544" y2="310" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
             <text x="74" y="325" class="t-primary" font-size="11">words</text>
-            <text x="559" y="325" class="er-type" font-size="10.5" text-anchor="end">number?</text>
+            <text x="532" y="325" class="er-type" font-size="10.5" text-anchor="end">number?</text>
           </g>
           <g data-er-row="13">
-            <line x1="32" y1="330" x2="571" y2="330" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="36" y="331" width="531" height="18" rx="4" class="er-zebra"/>
+            <line x1="32" y1="330" x2="544" y2="330" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36" y="331" width="504" height="18" rx="4" class="er-zebra"/>
 
             <text x="74" y="345" class="t-primary" font-size="11">sample</text>
-            <text x="559" y="345" class="er-type" font-size="10.5" text-anchor="end">boolean?</text>
+            <text x="532" y="345" class="er-type" font-size="10.5" text-anchor="end">boolean?</text>
           </g>
           <g data-er-row="14">
-            <line x1="32" y1="350" x2="571" y2="350" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="32" y1="350" x2="544" y2="350" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
             <text x="74" y="365" class="t-primary" font-size="11">structure</text>
-            <text x="559" y="365" class="er-type" font-size="10.5" text-anchor="end">collection | manuscript? (notebooks)</text>
+            <text x="532" y="365" class="er-type" font-size="10.5" text-anchor="end">collection | manuscript? (notebooks)</text>
           </g>
           <g data-er-row="15">
-            <line x1="32" y1="370" x2="571" y2="370" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="36" y="371" width="531" height="18" rx="4" class="er-zebra"/>
+            <line x1="32" y1="370" x2="544" y2="370" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36" y="371" width="504" height="18" rx="4" class="er-zebra"/>
 
             <text x="74" y="385" class="t-primary" font-size="11">manuscript</text>
-            <text x="559" y="385" class="er-type" font-size="10.5" text-anchor="end">{author, subtitle, cover, contents, pageNumbers}?</text>
+            <text x="532" y="385" class="er-type" font-size="10.5" text-anchor="end">{author, subtitle, cover, contents, pageNumbers}?</text>
           </g>
           <g data-er-row="16">
-            <line x1="32" y1="390" x2="571" y2="390" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="32" y1="390" x2="544" y2="390" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
             <text x="74" y="405" class="t-primary" font-size="11">writing</text>
-            <text x="559" y="405" class="er-type" font-size="10.5" text-anchor="end">typed | handwritten | mixed? (notes, chapters, notebook default)</text>
+            <text x="532" y="405" class="er-type" font-size="10.5" text-anchor="end">typed | handwritten | mixed? (notes, chapters, notebook default)</text>
           </g>
           <g data-er-row="17">
-            <line x1="32" y1="410" x2="571" y2="410" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="36" y="411" width="531" height="18" rx="4" class="er-zebra"/>
+            <line x1="32" y1="410" x2="544" y2="410" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36" y="411" width="504" height="18" rx="4" class="er-zebra"/>
 
             <text x="74" y="425" class="t-primary" font-size="11">pageDefaults</text>
-            <text x="559" y="425" class="er-type" font-size="10.5" text-anchor="end">PageSettings? (notebook and document paper defaults)</text>
+            <text x="532" y="425" class="er-type" font-size="10.5" text-anchor="end">PageSettings? (notebook and document paper defaults)</text>
           </g>
           <g data-er-row="18">
-            <line x1="32" y1="430" x2="571" y2="430" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="32" y1="430" x2="544" y2="430" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
             <text x="74" y="445" class="t-primary" font-size="11">surface</text>
-            <text x="559" y="445" class="er-type" font-size="10.5" text-anchor="end">ink? (full handwritten pages)</text>
+            <text x="532" y="445" class="er-type" font-size="10.5" text-anchor="end">ink? (full handwritten pages)</text>
           </g>
           <g data-er-row="19">
-            <line x1="32" y1="450" x2="571" y2="450" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="36" y="451" width="531" height="18" rx="4" class="er-zebra"/>
+            <line x1="32" y1="450" x2="544" y2="450" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="36" y="451" width="504" height="18" rx="4" class="er-zebra"/>
 
             <text x="74" y="465" class="t-primary" font-size="11">page</text>
-            <text x="559" y="465" class="er-type" font-size="10.5" text-anchor="end">PageSettings? (per-page overrides)</text>
+            <text x="532" y="465" class="er-type" font-size="10.5" text-anchor="end">PageSettings? (per-page overrides)</text>
           </g>
           <g data-er-row="20">
-            <line x1="32" y1="470" x2="571" y2="470" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="32" y1="470" x2="544" y2="470" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
             <text x="74" y="485" class="t-primary" font-size="11">importedFrom</text>
-            <text x="559" y="485" class="er-type" font-size="10.5" text-anchor="end">{id, fingerprint}? (planned F001: copy added by a backup merge)</text>
+            <text x="532" y="485" class="er-type" font-size="10.5" text-anchor="end">{id, fingerprint}? (copy added by a backup merge)</text>
           </g>
         </g>
 
         <g id="node-documents" data-node-id="documents" data-node-label="documents" tabindex="0" role="button" aria-label="Focus documents, one per document-kind item, Entity" aria-pressed="false" data-node-kind="database" data-node-sublabel="one per document-kind item" data-node-tag="content" data-node-context="Entity" class="er-hue-frontend">
           <title>documents · one per document-kind item · Entity · content</title>
-          <rect x="734.5" y="40" width="393" height="156" rx="8" class="c-mask"/>
-          <rect x="734.5" y="40" width="393" height="156" rx="8" class="c-database er-table" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-3;" stroke-width="1.2"/>
-          <path class="er-table-header" d="M 742.5 40 H 1119.5 A 8 8 0 0 1 1127.5 48 V 70 H 734.5 V 48 A 8 8 0 0 1 742.5 40 Z"/>
-          <path class="er-table-cap" d="M 746.5 41.4 H 1115.5" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(742.5 47) scale(0.875)">
+          <rect x="676" y="40" width="393" height="156" rx="8" class="c-mask"/>
+          <rect x="676" y="40" width="393" height="156" rx="8" class="c-database er-table" data-animate="node" style="--step: 0; --flow-node-name: archify-relay-node-3;" stroke-width="1.2"/>
+          <path class="er-table-header" d="M 684 40 H 1061 A 8 8 0 0 1 1069 48 V 70 H 676 V 48 A 8 8 0 0 1 684 40 Z"/>
+          <path class="er-table-cap" d="M 688 41.4 H 1057" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(684 47) scale(0.875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="931" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">documents</text>
-          <line x1="734.5" y1="70" x2="1127.5" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
+          <text data-node-label="" x="872.5" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">documents</text>
+          <line x1="676" y1="70" x2="1069" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
           <g data-er-row="0">
-            <line x1="734.5" y1="70" x2="1127.5" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="676" y1="70" x2="1069" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
 
-            <rect x="744.5" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="755.5" y="85" class="t-database" font-size="9" font-weight="600">PK</text><rect x="769.5" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="780.5" y="85" class="t-messagebus" font-size="9" font-weight="600">FK</text>
-            <text x="796.5" y="85" class="t-primary er-name-pk" font-size="11">id</text>
-            <text x="1115.5" y="85" class="er-type" font-size="10.5" text-anchor="end">string = items.id</text>
+            <rect x="686" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="697" y="85" class="t-database" font-size="9" font-weight="600">PK</text><rect x="711" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="722" y="85" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+            <text x="738" y="85" class="t-primary er-name-pk" font-size="11">id</text>
+            <text x="1057" y="85" class="er-type" font-size="10.5" text-anchor="end">string = items.id</text>
           </g>
           <g data-er-row="1">
-            <line x1="734.5" y1="90" x2="1127.5" y2="90" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="738.5" y="91" width="385" height="18" rx="4" class="er-zebra"/>
+            <line x1="676" y1="90" x2="1069" y2="90" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="680" y="91" width="385" height="18" rx="4" class="er-zebra"/>
 
-            <text x="796.5" y="105" class="t-primary" font-size="11">title</text>
-            <text x="1115.5" y="105" class="er-type" font-size="10.5" text-anchor="end">string (copy of items.title)</text>
+            <text x="738" y="105" class="t-primary" font-size="11">title</text>
+            <text x="1057" y="105" class="er-type" font-size="10.5" text-anchor="end">string (copy of items.title)</text>
           </g>
           <g data-er-row="2">
-            <line x1="734.5" y1="110" x2="1127.5" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="676" y1="110" x2="1069" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="796.5" y="125" class="t-primary" font-size="11">content</text>
-            <text x="1115.5" y="125" class="er-type" font-size="10.5" text-anchor="end">Tiptap JSON (ink packed in inkBlock attrs)</text>
+            <text x="738" y="125" class="t-primary" font-size="11">content</text>
+            <text x="1057" y="125" class="er-type" font-size="10.5" text-anchor="end">Tiptap JSON (ink packed in inkBlock attrs)</text>
           </g>
           <g data-er-row="3">
-            <line x1="734.5" y1="130" x2="1127.5" y2="130" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="738.5" y="131" width="385" height="18" rx="4" class="er-zebra"/>
+            <line x1="676" y1="130" x2="1069" y2="130" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="680" y="131" width="385" height="18" rx="4" class="er-zebra"/>
 
-            <text x="796.5" y="145" class="t-primary" font-size="11">updatedAt</text>
-            <text x="1115.5" y="145" class="er-type" font-size="10.5" text-anchor="end">number (index)</text>
+            <text x="738" y="145" class="t-primary" font-size="11">updatedAt</text>
+            <text x="1057" y="145" class="er-type" font-size="10.5" text-anchor="end">number (index)</text>
           </g>
           <g data-er-row="4">
-            <line x1="734.5" y1="150" x2="1127.5" y2="150" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="676" y1="150" x2="1069" y2="150" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="796.5" y="165" class="t-primary" font-size="11">page</text>
-            <text x="1115.5" y="165" class="er-type" font-size="10.5" text-anchor="end">PageSettings? (size, template, margins)</text>
+            <text x="738" y="165" class="t-primary" font-size="11">page</text>
+            <text x="1057" y="165" class="er-type" font-size="10.5" text-anchor="end">PageSettings? (size, template, margins)</text>
           </g>
           <g data-er-row="5">
-            <line x1="734.5" y1="170" x2="1127.5" y2="170" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="738.5" y="171" width="385" height="18" rx="4" class="er-zebra"/>
+            <line x1="676" y1="170" x2="1069" y2="170" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="680" y="171" width="385" height="18" rx="4" class="er-zebra"/>
 
-            <text x="796.5" y="185" class="t-primary" font-size="11">rev</text>
-            <text x="1115.5" y="185" class="er-type" font-size="10.5" text-anchor="end">{n, token, at}? (planned F001; not indexed)</text>
+            <text x="738" y="185" class="t-primary" font-size="11">rev</text>
+            <text x="1057" y="185" class="er-type" font-size="10.5" text-anchor="end">{n, token, at}? (not indexed)</text>
           </g>
         </g>
 
         <g id="node-versions" data-node-id="versions" data-node-label="versions" tabindex="0" role="button" aria-label="Focus versions, snapshots, max 50 per document, Entity" aria-pressed="false" data-node-kind="database" data-node-sublabel="snapshots, max 50 per document" data-node-tag="content" data-node-context="Entity" class="er-hue-frontend">
           <title>versions · snapshots, max 50 per document · Entity · content</title>
-          <rect x="688" y="540" width="486" height="176" rx="8" class="c-mask"/>
-          <rect x="688" y="540" width="486" height="176" rx="8" class="c-database er-table" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-0;" stroke-width="1.2"/>
-          <path class="er-table-header" d="M 696 540 H 1166 A 8 8 0 0 1 1174 548 V 570 H 688 V 548 A 8 8 0 0 1 696 540 Z"/>
-          <path class="er-table-cap" d="M 700 541.4 H 1162" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(696 547) scale(0.875)">
+          <rect x="661" y="540" width="423" height="176" rx="8" class="c-mask"/>
+          <rect x="661" y="540" width="423" height="176" rx="8" class="c-database er-table" data-animate="node" style="--step: 1; --flow-node-name: archify-relay-node-0;" stroke-width="1.2"/>
+          <path class="er-table-header" d="M 669 540 H 1076 A 8 8 0 0 1 1084 548 V 570 H 661 V 548 A 8 8 0 0 1 669 540 Z"/>
+          <path class="er-table-cap" d="M 673 541.4 H 1072" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(669 547) scale(0.875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="931" y="559" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">versions</text>
-          <line x1="688" y1="570" x2="1174" y2="570" class="c-grid er-header-rule" stroke-width="1"/>
+          <text data-node-label="" x="872.5" y="559" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">versions</text>
+          <line x1="661" y1="570" x2="1084" y2="570" class="c-grid er-header-rule" stroke-width="1"/>
           <g data-er-row="0">
-            <line x1="688" y1="570" x2="1174" y2="570" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="661" y1="570" x2="1084" y2="570" class="c-grid er-row-rule" stroke-width="0.5"/>
 
-            <rect x="698" y="575" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="709" y="585" class="t-database" font-size="9" font-weight="600">PK</text>
-            <text x="730" y="585" class="t-primary er-name-pk" font-size="11">id</text>
-            <text x="1162" y="585" class="er-type" font-size="10.5" text-anchor="end">number (++ auto-increment)</text>
+            <rect x="671" y="575" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="682" y="585" class="t-database" font-size="9" font-weight="600">PK</text>
+            <text x="703" y="585" class="t-primary er-name-pk" font-size="11">id</text>
+            <text x="1072" y="585" class="er-type" font-size="10.5" text-anchor="end">number (++ auto-increment)</text>
           </g>
           <g data-er-row="1">
-            <line x1="688" y1="590" x2="1174" y2="590" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="692" y="591" width="478" height="18" rx="4" class="er-zebra"/>
-            <rect x="698" y="595" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="709" y="605" class="t-messagebus" font-size="9" font-weight="600">FK</text>
-            <text x="730" y="605" class="t-primary" font-size="11">documentId</text>
-            <text x="1162" y="605" class="er-type" font-size="10.5" text-anchor="end">string (index)</text>
+            <line x1="661" y1="590" x2="1084" y2="590" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="665" y="591" width="415" height="18" rx="4" class="er-zebra"/>
+            <rect x="671" y="595" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="682" y="605" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+            <text x="703" y="605" class="t-primary" font-size="11">documentId</text>
+            <text x="1072" y="605" class="er-type" font-size="10.5" text-anchor="end">string (index)</text>
           </g>
           <g data-er-row="2">
-            <line x1="688" y1="610" x2="1174" y2="610" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="661" y1="610" x2="1084" y2="610" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="730" y="625" class="t-primary" font-size="11">title</text>
-            <text x="1162" y="625" class="er-type" font-size="10.5" text-anchor="end">string</text>
+            <text x="703" y="625" class="t-primary" font-size="11">title</text>
+            <text x="1072" y="625" class="er-type" font-size="10.5" text-anchor="end">string</text>
           </g>
           <g data-er-row="3">
-            <line x1="688" y1="630" x2="1174" y2="630" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="692" y="631" width="478" height="18" rx="4" class="er-zebra"/>
+            <line x1="661" y1="630" x2="1084" y2="630" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="665" y="631" width="415" height="18" rx="4" class="er-zebra"/>
 
-            <text x="730" y="645" class="t-primary" font-size="11">content</text>
-            <text x="1162" y="645" class="er-type" font-size="10.5" text-anchor="end">Tiptap JSON</text>
+            <text x="703" y="645" class="t-primary" font-size="11">content</text>
+            <text x="1072" y="645" class="er-type" font-size="10.5" text-anchor="end">Tiptap JSON</text>
           </g>
           <g data-er-row="4">
-            <line x1="688" y1="650" x2="1174" y2="650" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="661" y1="650" x2="1084" y2="650" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="730" y="665" class="t-primary" font-size="11">createdAt</text>
-            <text x="1162" y="665" class="er-type" font-size="10.5" text-anchor="end">number (index)</text>
+            <text x="703" y="665" class="t-primary" font-size="11">createdAt</text>
+            <text x="1072" y="665" class="er-type" font-size="10.5" text-anchor="end">number (index)</text>
           </g>
           <g data-er-row="5">
-            <line x1="688" y1="670" x2="1174" y2="670" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="692" y="671" width="478" height="18" rx="4" class="er-zebra"/>
+            <line x1="661" y1="670" x2="1084" y2="670" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="665" y="671" width="415" height="18" rx="4" class="er-zebra"/>
 
-            <text x="730" y="685" class="t-primary" font-size="11">reason</text>
-            <text x="1162" y="685" class="er-type" font-size="10.5" text-anchor="end">autosave | manual | restore | conversion | conflict (planned)</text>
+            <text x="703" y="685" class="t-primary" font-size="11">reason</text>
+            <text x="1072" y="685" class="er-type" font-size="10.5" text-anchor="end">autosave | manual | restore | conversion | conflict</text>
           </g>
           <g data-er-row="6">
-            <line x1="688" y1="690" x2="1174" y2="690" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="661" y1="690" x2="1084" y2="690" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="730" y="705" class="t-primary" font-size="11">words</text>
-            <text x="1162" y="705" class="er-type" font-size="10.5" text-anchor="end">number</text>
+            <text x="703" y="705" class="t-primary" font-size="11">words</text>
+            <text x="1072" y="705" class="er-type" font-size="10.5" text-anchor="end">number</text>
           </g>
         </g>
 
         <g id="node-attachments" data-node-id="attachments" data-node-label="attachments (planned v5)" tabindex="0" role="button" aria-label="Focus attachments (planned v5), not in db.ts yet, Entity" aria-pressed="false" data-node-kind="database" data-node-sublabel="not in db.ts yet" data-node-tag="content" data-node-context="Entity" class="er-hue-frontend">
           <title>attachments (planned v5) · not in db.ts yet · Entity · content</title>
-          <rect x="811" y="760" width="240" height="176" rx="8" class="c-mask"/>
-          <rect x="811" y="760" width="240" height="176" rx="8" class="c-database er-table" data-animate="node" style="--step: 2; --flow-node-name: archify-relay-node-1;" stroke-width="1.2"/>
-          <path class="er-table-header" d="M 819 760 H 1043 A 8 8 0 0 1 1051 768 V 790 H 811 V 768 A 8 8 0 0 1 819 760 Z"/>
-          <path class="er-table-cap" d="M 823 761.4 H 1039" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(819 767) scale(0.875)">
+          <rect x="752.5" y="760" width="240" height="176" rx="8" class="c-mask"/>
+          <rect x="752.5" y="760" width="240" height="176" rx="8" class="c-database er-table" data-animate="node" style="--step: 2; --flow-node-name: archify-relay-node-1;" stroke-width="1.2"/>
+          <path class="er-table-header" d="M 760.5 760 H 984.5 A 8 8 0 0 1 992.5 768 V 790 H 752.5 V 768 A 8 8 0 0 1 760.5 760 Z"/>
+          <path class="er-table-cap" d="M 764.5 761.4 H 980.5" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(760.5 767) scale(0.875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="934.6" y="779" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">attachments (planned v5)</text>
-          <line x1="811" y1="790" x2="1051" y2="790" class="c-grid er-header-rule" stroke-width="1"/>
+          <text data-node-label="" x="876.1" y="779" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">attachments (planned v5)</text>
+          <line x1="752.5" y1="790" x2="992.5" y2="790" class="c-grid er-header-rule" stroke-width="1"/>
           <g data-er-row="0">
-            <line x1="811" y1="790" x2="1051" y2="790" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="752.5" y1="790" x2="992.5" y2="790" class="c-grid er-row-rule" stroke-width="0.5"/>
 
-            <rect x="821" y="795" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="832" y="805" class="t-database" font-size="9" font-weight="600">PK</text>
-            <text x="853" y="805" class="t-primary er-name-pk" font-size="11">id</text>
-            <text x="1039" y="805" class="er-type" font-size="10.5" text-anchor="end">string</text>
+            <rect x="762.5" y="795" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="773.5" y="805" class="t-database" font-size="9" font-weight="600">PK</text>
+            <text x="794.5" y="805" class="t-primary er-name-pk" font-size="11">id</text>
+            <text x="980.5" y="805" class="er-type" font-size="10.5" text-anchor="end">string</text>
           </g>
           <g data-er-row="1">
-            <line x1="811" y1="810" x2="1051" y2="810" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="815" y="811" width="232" height="18" rx="4" class="er-zebra"/>
-            <rect x="821" y="815" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="832" y="825" class="t-messagebus" font-size="9" font-weight="600">FK</text>
-            <text x="853" y="825" class="t-primary" font-size="11">documentId</text>
-            <text x="1039" y="825" class="er-type" font-size="10.5" text-anchor="end">string (index)</text>
+            <line x1="752.5" y1="810" x2="992.5" y2="810" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="756.5" y="811" width="232" height="18" rx="4" class="er-zebra"/>
+            <rect x="762.5" y="815" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="773.5" y="825" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+            <text x="794.5" y="825" class="t-primary" font-size="11">documentId</text>
+            <text x="980.5" y="825" class="er-type" font-size="10.5" text-anchor="end">string (index)</text>
           </g>
           <g data-er-row="2">
-            <line x1="811" y1="830" x2="1051" y2="830" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="752.5" y1="830" x2="992.5" y2="830" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="853" y="845" class="t-primary" font-size="11">sha256</text>
-            <text x="1039" y="845" class="er-type" font-size="10.5" text-anchor="end">string (index)</text>
+            <text x="794.5" y="845" class="t-primary" font-size="11">sha256</text>
+            <text x="980.5" y="845" class="er-type" font-size="10.5" text-anchor="end">string (index)</text>
           </g>
           <g data-er-row="3">
-            <line x1="811" y1="850" x2="1051" y2="850" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="815" y="851" width="232" height="18" rx="4" class="er-zebra"/>
+            <line x1="752.5" y1="850" x2="992.5" y2="850" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="756.5" y="851" width="232" height="18" rx="4" class="er-zebra"/>
 
-            <text x="853" y="865" class="t-primary" font-size="11">mime</text>
-            <text x="1039" y="865" class="er-type" font-size="10.5" text-anchor="end">string</text>
+            <text x="794.5" y="865" class="t-primary" font-size="11">mime</text>
+            <text x="980.5" y="865" class="er-type" font-size="10.5" text-anchor="end">string</text>
           </g>
           <g data-er-row="4">
-            <line x1="811" y1="870" x2="1051" y2="870" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="752.5" y1="870" x2="992.5" y2="870" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="853" y="885" class="t-primary" font-size="11">bytes</text>
-            <text x="1039" y="885" class="er-type" font-size="10.5" text-anchor="end">number</text>
+            <text x="794.5" y="885" class="t-primary" font-size="11">bytes</text>
+            <text x="980.5" y="885" class="er-type" font-size="10.5" text-anchor="end">number</text>
           </g>
           <g data-er-row="5">
-            <line x1="811" y1="890" x2="1051" y2="890" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="815" y="891" width="232" height="18" rx="4" class="er-zebra"/>
+            <line x1="752.5" y1="890" x2="992.5" y2="890" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="756.5" y="891" width="232" height="18" rx="4" class="er-zebra"/>
 
-            <text x="853" y="905" class="t-primary" font-size="11">data</text>
-            <text x="1039" y="905" class="er-type" font-size="10.5" text-anchor="end">Blob</text>
+            <text x="794.5" y="905" class="t-primary" font-size="11">data</text>
+            <text x="980.5" y="905" class="er-type" font-size="10.5" text-anchor="end">Blob</text>
           </g>
           <g data-er-row="6">
-            <line x1="811" y1="910" x2="1051" y2="910" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="752.5" y1="910" x2="992.5" y2="910" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="853" y="925" class="t-primary" font-size="11">createdAt</text>
-            <text x="1039" y="925" class="er-type" font-size="10.5" text-anchor="end">number</text>
+            <text x="794.5" y="925" class="t-primary" font-size="11">createdAt</text>
+            <text x="980.5" y="925" class="er-type" font-size="10.5" text-anchor="end">number</text>
           </g>
         </g>
 
         <g id="node-models" data-node-id="models" data-node-label="models" tabindex="0" role="button" aria-label="Focus models, installed model metadata only, Entity" aria-pressed="false" data-node-kind="database" data-node-sublabel="installed model metadata only" data-node-tag="recognition" data-node-context="Entity" class="er-hue-backend">
           <title>models · installed model metadata only · Entity · recognition</title>
-          <rect x="1432.5" y="40" width="240" height="156" rx="8" class="c-mask"/>
-          <rect x="1432.5" y="40" width="240" height="156" rx="8" class="c-database er-table" data-animate="node" style="--step: 4;" stroke-width="1.2"/>
-          <path class="er-table-header" d="M 1440.5 40 H 1664.5 A 8 8 0 0 1 1672.5 48 V 70 H 1432.5 V 48 A 8 8 0 0 1 1440.5 40 Z"/>
-          <path class="er-table-cap" d="M 1444.5 41.4 H 1660.5" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1440.5 47) scale(0.875)">
+          <rect x="1292.5" y="40" width="240" height="156" rx="8" class="c-mask"/>
+          <rect x="1292.5" y="40" width="240" height="156" rx="8" class="c-database er-table" data-animate="node" style="--step: 4;" stroke-width="1.2"/>
+          <path class="er-table-header" d="M 1300.5 40 H 1524.5 A 8 8 0 0 1 1532.5 48 V 70 H 1292.5 V 48 A 8 8 0 0 1 1300.5 40 Z"/>
+          <path class="er-table-cap" d="M 1304.5 41.4 H 1520.5" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1300.5 47) scale(0.875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="1552.5" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">models</text>
-          <line x1="1432.5" y1="70" x2="1672.5" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
+          <text data-node-label="" x="1412.5" y="59" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">models</text>
+          <line x1="1292.5" y1="70" x2="1532.5" y2="70" class="c-grid er-header-rule" stroke-width="1"/>
           <g data-er-row="0">
-            <line x1="1432.5" y1="70" x2="1672.5" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="1292.5" y1="70" x2="1532.5" y2="70" class="c-grid er-row-rule" stroke-width="0.5"/>
 
-            <rect x="1442.5" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="1453.5" y="85" class="t-database" font-size="9" font-weight="600">PK</text>
-            <text x="1474.5" y="85" class="t-primary er-name-pk" font-size="11">id</text>
-            <text x="1660.5" y="85" class="er-type" font-size="10.5" text-anchor="end">string (catalog id)</text>
+            <rect x="1302.5" y="75" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="1313.5" y="85" class="t-database" font-size="9" font-weight="600">PK</text>
+            <text x="1334.5" y="85" class="t-primary er-name-pk" font-size="11">id</text>
+            <text x="1520.5" y="85" class="er-type" font-size="10.5" text-anchor="end">string (catalog id)</text>
           </g>
           <g data-er-row="1">
-            <line x1="1432.5" y1="90" x2="1672.5" y2="90" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="1436.5" y="91" width="232" height="18" rx="4" class="er-zebra"/>
+            <line x1="1292.5" y1="90" x2="1532.5" y2="90" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="1296.5" y="91" width="232" height="18" rx="4" class="er-zebra"/>
 
-            <text x="1474.5" y="105" class="t-primary" font-size="11">version</text>
-            <text x="1660.5" y="105" class="er-type" font-size="10.5" text-anchor="end">string</text>
+            <text x="1334.5" y="105" class="t-primary" font-size="11">version</text>
+            <text x="1520.5" y="105" class="er-type" font-size="10.5" text-anchor="end">string</text>
           </g>
           <g data-er-row="2">
-            <line x1="1432.5" y1="110" x2="1672.5" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="1292.5" y1="110" x2="1532.5" y2="110" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="1474.5" y="125" class="t-primary" font-size="11">sha256</text>
-            <text x="1660.5" y="125" class="er-type" font-size="10.5" text-anchor="end">string</text>
+            <text x="1334.5" y="125" class="t-primary" font-size="11">sha256</text>
+            <text x="1520.5" y="125" class="er-type" font-size="10.5" text-anchor="end">string</text>
           </g>
           <g data-er-row="3">
-            <line x1="1432.5" y1="130" x2="1672.5" y2="130" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="1436.5" y="131" width="232" height="18" rx="4" class="er-zebra"/>
+            <line x1="1292.5" y1="130" x2="1532.5" y2="130" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="1296.5" y="131" width="232" height="18" rx="4" class="er-zebra"/>
 
-            <text x="1474.5" y="145" class="t-primary" font-size="11">bytes</text>
-            <text x="1660.5" y="145" class="er-type" font-size="10.5" text-anchor="end">number</text>
+            <text x="1334.5" y="145" class="t-primary" font-size="11">bytes</text>
+            <text x="1520.5" y="145" class="er-type" font-size="10.5" text-anchor="end">number</text>
           </g>
           <g data-er-row="4">
-            <line x1="1432.5" y1="150" x2="1672.5" y2="150" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="1292.5" y1="150" x2="1532.5" y2="150" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="1474.5" y="165" class="t-primary" font-size="11">installedAt</text>
-            <text x="1660.5" y="165" class="er-type" font-size="10.5" text-anchor="end">number</text>
+            <text x="1334.5" y="165" class="t-primary" font-size="11">installedAt</text>
+            <text x="1520.5" y="165" class="er-type" font-size="10.5" text-anchor="end">number</text>
           </g>
           <g data-er-row="5">
-            <line x1="1432.5" y1="170" x2="1672.5" y2="170" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="1436.5" y="171" width="232" height="18" rx="4" class="er-zebra"/>
+            <line x1="1292.5" y1="170" x2="1532.5" y2="170" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="1296.5" y="171" width="232" height="18" rx="4" class="er-zebra"/>
 
-            <text x="1474.5" y="185" class="t-primary" font-size="11">simulated</text>
-            <text x="1660.5" y="185" class="er-type" font-size="10.5" text-anchor="end">boolean</text>
+            <text x="1334.5" y="185" class="t-primary" font-size="11">simulated</text>
+            <text x="1520.5" y="185" class="er-type" font-size="10.5" text-anchor="end">boolean</text>
           </g>
         </g>
 
-        <g id="node-meta" data-node-id="meta" data-node-label="meta (planned v4)" tabindex="0" role="button" aria-label="Focus meta (planned v4), not in db.ts yet (F001), Entity" aria-pressed="false" data-node-kind="database" data-node-sublabel="not in db.ts yet (F001)" data-node-tag="coordination" data-node-context="Entity" class="er-hue-cloud">
-          <title>meta (planned v4) · not in db.ts yet (F001) · Entity · coordination</title>
-          <rect x="1378" y="540" width="349" height="96" rx="8" class="c-mask"/>
-          <rect x="1378" y="540" width="349" height="96" rx="8" class="c-database er-table" data-animate="node" style="--step: 5;" stroke-width="1.2"/>
-          <path class="er-table-header" d="M 1386 540 H 1719 A 8 8 0 0 1 1727 548 V 570 H 1378 V 548 A 8 8 0 0 1 1386 540 Z"/>
-          <path class="er-table-cap" d="M 1390 541.4 H 1715" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1386 547) scale(0.875)">
+        <g id="node-meta" data-node-id="meta" data-node-label="meta" tabindex="0" role="button" aria-label="Focus meta, library generation, Entity" aria-pressed="false" data-node-kind="database" data-node-sublabel="library generation" data-node-tag="coordination" data-node-context="Entity" class="er-hue-cloud">
+          <title>meta · library generation · Entity · coordination</title>
+          <rect x="1238" y="540" width="349" height="96" rx="8" class="c-mask"/>
+          <rect x="1238" y="540" width="349" height="96" rx="8" class="c-database er-table" data-animate="node" style="--step: 5;" stroke-width="1.2"/>
+          <path class="er-table-header" d="M 1246 540 H 1579 A 8 8 0 0 1 1587 548 V 570 H 1238 V 548 A 8 8 0 0 1 1246 540 Z"/>
+          <path class="er-table-cap" d="M 1250 541.4 H 1575" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1246 547) scale(0.875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="1552.5" y="559" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">meta (planned v4)</text>
-          <line x1="1378" y1="570" x2="1727" y2="570" class="c-grid er-header-rule" stroke-width="1"/>
+          <text data-node-label="" x="1412.5" y="559" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">meta</text>
+          <line x1="1238" y1="570" x2="1587" y2="570" class="c-grid er-header-rule" stroke-width="1"/>
           <g data-er-row="0">
-            <line x1="1378" y1="570" x2="1727" y2="570" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="1238" y1="570" x2="1587" y2="570" class="c-grid er-row-rule" stroke-width="0.5"/>
 
-            <rect x="1388" y="575" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="1399" y="585" class="t-database" font-size="9" font-weight="600">PK</text>
-            <text x="1420" y="585" class="t-primary er-name-pk" font-size="11">key</text>
-            <text x="1715" y="585" class="er-type" font-size="10.5" text-anchor="end">'database'</text>
+            <rect x="1248" y="575" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="1259" y="585" class="t-database" font-size="9" font-weight="600">PK</text>
+            <text x="1280" y="585" class="t-primary er-name-pk" font-size="11">key</text>
+            <text x="1575" y="585" class="er-type" font-size="10.5" text-anchor="end">'database'</text>
           </g>
           <g data-er-row="1">
-            <line x1="1378" y1="590" x2="1727" y2="590" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="1382" y="591" width="341" height="18" rx="4" class="er-zebra"/>
+            <line x1="1238" y1="590" x2="1587" y2="590" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="1242" y="591" width="341" height="18" rx="4" class="er-zebra"/>
 
-            <text x="1420" y="605" class="t-primary" font-size="11">generation</text>
-            <text x="1715" y="605" class="er-type" font-size="10.5" text-anchor="end">string (changes on replace restore)</text>
+            <text x="1280" y="605" class="t-primary" font-size="11">generation</text>
+            <text x="1575" y="605" class="er-type" font-size="10.5" text-anchor="end">string (changes on replace restore)</text>
           </g>
           <g data-er-row="2">
-            <line x1="1378" y1="610" x2="1727" y2="610" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="1238" y1="610" x2="1587" y2="610" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="1420" y="625" class="t-primary" font-size="11">coordinationVersion</text>
-            <text x="1715" y="625" class="er-type" font-size="10.5" text-anchor="end">number</text>
+            <text x="1280" y="625" class="t-primary" font-size="11">coordinationVersion</text>
+            <text x="1575" y="625" class="er-type" font-size="10.5" text-anchor="end">number</text>
           </g>
         </g>
 
-        <g id="node-operations" data-node-id="operations" data-node-label="operations (planned v4)" tabindex="0" role="button" aria-label="Focus operations (planned v4), not in db.ts yet (F001), Entity" aria-pressed="false" data-node-kind="database" data-node-sublabel="not in db.ts yet (F001)" data-node-tag="coordination" data-node-context="Entity" class="er-hue-cloud">
-          <title>operations (planned v4) · not in db.ts yet (F001) · Entity · coordination</title>
-          <rect x="1363" y="760" width="379" height="176" rx="8" class="c-mask"/>
-          <rect x="1363" y="760" width="379" height="176" rx="8" class="c-database er-table" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-2;" stroke-width="1.2"/>
-          <path class="er-table-header" d="M 1371 760 H 1734 A 8 8 0 0 1 1742 768 V 790 H 1363 V 768 A 8 8 0 0 1 1371 760 Z"/>
-          <path class="er-table-cap" d="M 1375 761.4 H 1730" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1371 767) scale(0.875)">
+        <g id="node-operations" data-node-id="operations" data-node-label="operations" tabindex="0" role="button" aria-label="Focus operations, recovery outcomes, Entity" aria-pressed="false" data-node-kind="database" data-node-sublabel="recovery outcomes" data-node-tag="coordination" data-node-context="Entity" class="er-hue-cloud">
+          <title>operations · recovery outcomes · Entity · coordination</title>
+          <rect x="1223" y="760" width="379" height="176" rx="8" class="c-mask"/>
+          <rect x="1223" y="760" width="379" height="176" rx="8" class="c-database er-table" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-2;" stroke-width="1.2"/>
+          <path class="er-table-header" d="M 1231 760 H 1594 A 8 8 0 0 1 1602 768 V 790 H 1223 V 768 A 8 8 0 0 1 1231 760 Z"/>
+          <path class="er-table-cap" d="M 1235 761.4 H 1590" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(1231 767) scale(0.875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" x="1552.5" y="779" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">operations (planned v4)</text>
-          <line x1="1363" y1="790" x2="1742" y2="790" class="c-grid er-header-rule" stroke-width="1"/>
+          <text data-node-label="" x="1412.5" y="779" class="t-primary er-title" font-size="13" font-weight="700" text-anchor="middle">operations</text>
+          <line x1="1223" y1="790" x2="1602" y2="790" class="c-grid er-header-rule" stroke-width="1"/>
           <g data-er-row="0">
-            <line x1="1363" y1="790" x2="1742" y2="790" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="1223" y1="790" x2="1602" y2="790" class="c-grid er-row-rule" stroke-width="0.5"/>
 
-            <rect x="1373" y="795" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="1384" y="805" class="t-database" font-size="9" font-weight="600">PK</text>
-            <text x="1405" y="805" class="t-primary er-name-pk" font-size="11">id</text>
-            <text x="1730" y="805" class="er-type" font-size="10.5" text-anchor="end">string = snapshot id of one journal part</text>
+            <rect x="1233" y="795" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="pk"/><text x="1244" y="805" class="t-database" font-size="9" font-weight="600">PK</text>
+            <text x="1265" y="805" class="t-primary er-name-pk" font-size="11">id</text>
+            <text x="1590" y="805" class="er-type" font-size="10.5" text-anchor="end">string = snapshot id of one journal part</text>
           </g>
           <g data-er-row="1">
-            <line x1="1363" y1="810" x2="1742" y2="810" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="1367" y="811" width="371" height="18" rx="4" class="er-zebra"/>
+            <line x1="1223" y1="810" x2="1602" y2="810" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="1227" y="811" width="371" height="18" rx="4" class="er-zebra"/>
 
-            <text x="1405" y="825" class="t-primary" font-size="11">part</text>
-            <text x="1730" y="825" class="er-type" font-size="10.5" text-anchor="end">body | title</text>
+            <text x="1265" y="825" class="t-primary" font-size="11">part</text>
+            <text x="1590" y="825" class="er-type" font-size="10.5" text-anchor="end">body | title</text>
           </g>
           <g data-er-row="2">
-            <line x1="1363" y1="830" x2="1742" y2="830" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="1223" y1="830" x2="1602" y2="830" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="1405" y="845" class="t-primary" font-size="11">kind</text>
-            <text x="1730" y="845" class="er-type" font-size="10.5" text-anchor="end">recover | keep-mine | use-theirs | save-as-new</text>
+            <text x="1265" y="845" class="t-primary" font-size="11">kind</text>
+            <text x="1590" y="845" class="er-type" font-size="10.5" text-anchor="end">recover | keep-mine | use-theirs | save-as-new</text>
           </g>
           <g data-er-row="3">
-            <line x1="1363" y1="850" x2="1742" y2="850" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="1367" y="851" width="371" height="18" rx="4" class="er-zebra"/>
-            <rect x="1373" y="855" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="1384" y="865" class="t-messagebus" font-size="9" font-weight="600">FK</text>
-            <text x="1405" y="865" class="t-primary" font-size="11">documentId</text>
-            <text x="1730" y="865" class="er-type" font-size="10.5" text-anchor="end">string → documents.id (plain field)</text>
+            <line x1="1223" y1="850" x2="1602" y2="850" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="1227" y="851" width="371" height="18" rx="4" class="er-zebra"/>
+            <rect x="1233" y="855" width="22" height="13" rx="3" class="er-key-badge" data-er-badge="fk"/><text x="1244" y="865" class="t-messagebus" font-size="9" font-weight="600">FK</text>
+            <text x="1265" y="865" class="t-primary" font-size="11">documentId</text>
+            <text x="1590" y="865" class="er-type" font-size="10.5" text-anchor="end">string → documents.id (plain field)</text>
           </g>
           <g data-er-row="4">
-            <line x1="1363" y1="870" x2="1742" y2="870" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="1223" y1="870" x2="1602" y2="870" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="1405" y="885" class="t-primary" font-size="11">by</text>
-            <text x="1730" y="885" class="er-type" font-size="10.5" text-anchor="end">string (tab id; pruned only after it closes)</text>
+            <text x="1265" y="885" class="t-primary" font-size="11">by</text>
+            <text x="1590" y="885" class="er-type" font-size="10.5" text-anchor="end">string (tab id; pruned only after it closes)</text>
           </g>
           <g data-er-row="5">
-            <line x1="1363" y1="890" x2="1742" y2="890" class="c-grid er-row-rule" stroke-width="0.5"/>
-            <rect x="1367" y="891" width="371" height="18" rx="4" class="er-zebra"/>
+            <line x1="1223" y1="890" x2="1602" y2="890" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <rect x="1227" y="891" width="371" height="18" rx="4" class="er-zebra"/>
 
-            <text x="1405" y="905" class="t-primary" font-size="11">outcome</text>
-            <text x="1730" y="905" class="er-type" font-size="10.5" text-anchor="end">{rev?, newItemId?, title?}</text>
+            <text x="1265" y="905" class="t-primary" font-size="11">outcome</text>
+            <text x="1590" y="905" class="er-type" font-size="10.5" text-anchor="end">{rev?, newItemId?, title?}</text>
           </g>
           <g data-er-row="6">
-            <line x1="1363" y1="910" x2="1742" y2="910" class="c-grid er-row-rule" stroke-width="0.5"/>
+            <line x1="1223" y1="910" x2="1602" y2="910" class="c-grid er-row-rule" stroke-width="0.5"/>
 
 
-            <text x="1405" y="925" class="t-primary" font-size="11">at</text>
-            <text x="1730" y="925" class="er-type" font-size="10.5" text-anchor="end">number (display only)</text>
+            <text x="1265" y="925" class="t-primary" font-size="11">at</text>
+            <text x="1590" y="925" class="er-type" font-size="10.5" text-anchor="end">number (display only)</text>
           </g>
         </g>
 
         <!-- Relationship labels -->
         <g data-edge-from="documents" data-edge-to="items" data-edge-label="shares id" data-edge-key="0" data-edge-id="documents_items" data-er-ends="one optional">
-          <rect x="622.64" y="173" width="60.22" height="14" rx="3" class="c-mask"/>
-          <text x="652.75" y="183" class="t-muted" font-size="9" text-anchor="middle">shares id</text>
+          <rect x="579.89" y="173" width="60.22" height="14" rx="3" class="c-mask"/>
+          <text x="610" y="183" class="t-muted" font-size="9" text-anchor="middle">shares id</text>
         </g>
         <g data-edge-from="versions" data-edge-to="documents" data-edge-label="snapshots of" data-edge-key="1" data-edge-id="versions_documents" data-er-ends="many one optional">
-          <rect x="860.04" y="361" width="76.96" height="14" rx="3" class="c-mask"/>
-          <text x="898.52" y="371" class="t-muted" font-size="9" text-anchor="middle">snapshots of</text>
+          <rect x="801.54" y="361" width="76.96" height="14" rx="3" class="c-mask"/>
+          <text x="840.02" y="371" class="t-muted" font-size="9" text-anchor="middle">snapshots of</text>
         </g>
         <g data-edge-from="attachments" data-edge-to="documents" data-edge-label="planned: owned by" data-edge-key="2" data-edge-id="attachments_documents" data-er-ends="many one optional">
-          <rect x="812.1400000000001" y="737.5" width="104.86" height="14" rx="3" class="c-mask"/>
-          <text x="864.57" y="747.5" class="t-muted" font-size="9" text-anchor="middle">planned: owned by</text>
+          <rect x="982.14" y="484" width="104.86" height="14" rx="3" class="c-mask"/>
+          <text x="1034.57" y="494" class="t-muted" font-size="9" text-anchor="middle">planned: owned by</text>
         </g>
-        <g data-edge-from="operations" data-edge-to="documents" data-edge-label="planned: completed for" data-edge-key="3" data-edge-id="operations_documents" data-er-ends="many one optional">
-          <rect x="1178.87" y="463" width="132.76" height="14" rx="3" class="c-mask"/>
-          <text x="1245.25" y="473" class="t-muted" font-size="9" text-anchor="middle">planned: completed for</text>
+        <g data-edge-from="operations" data-edge-to="documents" data-edge-label="completed for" data-edge-key="3" data-edge-id="operations_documents" data-er-ends="many one optional">
+          <rect x="1104.73" y="463" width="82.54" height="14" rx="3" class="c-mask"/>
+          <text x="1146" y="473" class="t-muted" font-size="9" text-anchor="middle">completed for</text>
         </g>
 
         <!-- Legend -->

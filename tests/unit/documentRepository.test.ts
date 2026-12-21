@@ -1,7 +1,10 @@
 import 'fake-indexeddb/auto'
 import { afterEach, describe, expect, it } from 'vitest'
 import { db } from '../../src/storage/db'
-import { loadStarterDocument, saveDocument } from '../../src/features/documents/documentRepository'
+import {
+  loadStarterDocument,
+  saveBodyChecked,
+} from '../../src/features/documents/documentRepository'
 
 afterEach(async () => {
   await db.documents.clear()
@@ -17,7 +20,10 @@ describe('local document repository', () => {
 
   it('restores locally saved changes', async () => {
     const record = await loadStarterDocument()
-    await saveDocument({ ...record, title: 'Updated' })
-    expect((await loadStarterDocument()).title).toBe('Updated')
+    await saveBodyChecked(
+      { ...record, content: { type: 'doc', content: [] } },
+      { kind: 'verified', ...record.rev! },
+    )
+    expect((await loadStarterDocument()).content.content).toEqual([])
   })
 })

@@ -26,9 +26,6 @@
         },
         "security": {
           "label": "Failure or guard"
-        },
-        "cloud": {
-          "label": "Planned, not built"
         }
       }
     }
@@ -84,8 +81,7 @@
       "col": 2,
       "type": "database",
       "label": "Open paperleaf DB",
-      "sublabel": "Dexie runs v1 to v3 upgrades",
-      "tag": "v4 meta store planned"
+      "sublabel": "Dexie upgrades through v4"
     },
     {
       "id": "meta",
@@ -148,18 +144,17 @@
       "col": 5,
       "type": "messagebus",
       "label": "Recovery banner",
-      "sublabel": "journal newer than IndexedDB",
-      "tag": "owner-aware check planned",
-      "explanation": "Today: journal entries newer than IndexedDB (by timestamp) are offered. Planned (F001): entries are classified by their base revision and owner tab, never by timestamp; entries of live tabs are skipped and unclear ones are offered as conflicts."
+      "sublabel": "check owner and base",
+      "explanation": "Entries are classified by their base revision and owner tab, never by timestamp; entries of live tabs are skipped and unclear ones are offered as conflicts."
     },
     {
       "id": "coord",
       "lane": "app",
       "col": 3,
-      "type": "cloud",
+      "type": "backend",
       "label": "Start tab coordination",
-      "sublabel": "planned: generation, locks, channel",
-      "explanation": "Planned (F001): read the database generation before the first write, take this tab's lifetime lock, discover other tabs with locks.query(), open the BroadcastChannel and classify recovery journal entries."
+      "sublabel": "generation, locks, channel",
+      "explanation": "read the database generation before the first write, take this tab's lifetime lock, discover other tabs with locks.query(), open the BroadcastChannel and classify recovery journal entries."
     }
   ],
   "edges": [
@@ -243,9 +238,8 @@
       "id": "meta-coord",
       "from": "meta",
       "to": "coord",
-      "label": "planned",
-      "role": "branch",
-      "variant": "dashed"
+      "label": "start",
+      "role": "branch"
     }
   ],
   "cards": [

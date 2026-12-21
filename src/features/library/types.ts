@@ -30,6 +30,7 @@ export interface ManuscriptOptions {
 }
 
 export interface LibraryItem {
+  importedFrom?: { id: string; fingerprint: string }
   id: string
   kind: ItemKind
   parentId: string | null

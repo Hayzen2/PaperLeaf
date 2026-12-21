@@ -1,6 +1,6 @@
 # F001: Multi-tab Editing and Conflict Resolution — Implementation Plan
 
-Status: **Planned, not started (revision 3).** Requirements: [spec.md](spec.md).
+Status: **Verified on the feature branch (revision 3).** Requirements: [spec.md](spec.md).
 Design: [design.md](design.md). No deadlines or time estimates.
 
 ## 1. Workflow
@@ -102,6 +102,26 @@ Design: [design.md](design.md). No deadlines or time estimates.
 | NFR-14 | Honest guarantees                           | spec §6       | Review of interface text (T12, T17)     | T12, T17         |
 
 ## 3. Tasks
+
+- [x] T1 — Revision model (pure)
+- [x] T2 — Schema v4, generation, operations store and guarded writes
+- [x] T3 — Conditional body save
+- [x] T4 — Every writer guarded; fresh revisions; replace and merge restore
+- [x] T5 — Titles
+- [x] T6 — Save state reducer (pure)
+- [x] T7 — Store saves through the guarded path; adoption epochs
+- [x] T8 — Journal v2, title drafts and recovery operations
+- [x] T9 — Channel and coordinator skeleton
+- [x] T10 — Revalidation, reload needed and older-build notice
+- [x] T11 — Clean refresh in place and editor guards
+- [x] T12 — Conflict notice and resolution
+- [x] T13 — Handwritten pages, Smart Pen and large notebooks
+- [x] T14 — Library items, deletion, merge and titles across tabs
+- [x] T15 — Liveness, presence and journal claims
+- [x] T16 — Performance, bundle and browsers
+- [x] T17 — Final verification and documentation
+
+See [verification](../../docs/verification.md) for evidence, timing results and environment limits.
 
 Ordered by dependency. Each task lists what it changes, how it is verified, and
 when it is done. "Unit" tests run in `npm run check` (Vitest). Race tests use the

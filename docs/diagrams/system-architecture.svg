@@ -617,8 +617,8 @@ svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; -
   12.887%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-15 { 
-  0%, 3.251% { opacity: 0; }
-  10.838% { opacity: var(--flow-peak, 0.3); }
+  0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
+  10.838% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   22.363%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-16 { 
@@ -628,8 +628,8 @@ svg[data-preset="editorial"] { --flow-halo-peak: 0.07; --flow-glow-peak: 0.28; -
   12.842%, 100% { stroke-dashoffset: var(--flow-shift, 0px); opacity: 0; }
 }
 @keyframes archify-relay-wake-16 { 
-  0%, 3.238% { opacity: 0; }
-  10.793% { opacity: var(--flow-peak, 0.3); }
+  0% { stroke-dashoffset: var(--flow-len, 0px); opacity: var(--flow-peak, 0.3); animation-timing-function: cubic-bezier(0.45, 0.05, 0.35, 1); }
+  10.793% { stroke-dashoffset: 0px; opacity: var(--flow-peak, 0.3); }
   22.318%, 100% { stroke-dashoffset: 0px; opacity: 0; }
 }
 @keyframes archify-relay-comet-17 { 
@@ -1238,11 +1238,11 @@ svg[data-theme][data-preset], svg[data-theme] { --bg: #F6F1EF !important; --grid
         </g>
         <g data-graph-role="automatic-crossover" style="--step:15">
           <path data-graph-role="automatic-crossover-underlay" d="M 560 529 L 518 529 Q 510 529 510 537 L 510 664 Q 510 672 502 672 L 460 672" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="stores" data-edge-to="coord" data-edge-label="planned: saved, refresh" data-edge-key="15" data-edge-id="stores-coord" data-composition-points="560,529;510,529;510,672;460,672" data-composition-crossover="halo" data-composition-independent="true" d="M 560 529 L 518 529 Q 510 529 510 537 L 510 664 Q 510 672 502 672 L 460 672" class="a-dashed" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-edge-from="stores" data-edge-to="coord" data-edge-label="saved, refresh" data-edge-key="15" data-edge-id="stores-coord" data-composition-points="560,529;510,529;510,672;460,672" data-composition-crossover="halo" data-composition-independent="true" d="M 560 529 L 518 529 Q 510 529 510 537 L 510 664 Q 510 672 502 672 L 460 672" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:16">
           <path data-graph-role="automatic-crossover-underlay" d="M 375 704 L 375 940" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="coord" data-edge-to="tabs" data-edge-label="planned: BroadcastChannel, Web Locks" data-edge-key="16" data-edge-id="coord-tabs" data-composition-points="375,704;375,940" data-composition-crossover="halo" data-composition-independent="true" d="M 375 704 L 375 940" class="a-dashed" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-end="url(#arrowhead-dashed)"/>
+          <path data-edge-from="coord" data-edge-to="tabs" data-edge-label="BroadcastChannel, Web Locks" data-edge-key="16" data-edge-id="coord-tabs" data-composition-points="375,704;375,940" data-composition-crossover="halo" data-composition-independent="true" d="M 375 704 L 375 940" class="a-default" data-animate="edge" style="--step: 12;" stroke-width="1.5" marker-end="url(#arrowhead)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:17">
           <path data-graph-role="automatic-crossover-underlay" d="M 460 972 L 637 972 Q 645 972 645 964 L 645 704" fill="none" stroke="var(--mask)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -1364,8 +1364,8 @@ svg[data-theme][data-preset], svg[data-theme] { --bg: #F6F1EF !important; --grid
         <text x="885" y="846" class="t-messagebus" font-size="7" text-anchor="middle">planned</text>
         </g>
 
-        <g id="node-dexie" data-node-id="dexie" data-node-label="IndexedDB (Dexie)" tabindex="0" role="button" aria-label="Focus IndexedDB (Dexie), items, documents, versions, User's device: browser tab" aria-pressed="false" data-node-kind="database" data-node-sublabel="items, documents, versions" data-node-context="User's device: browser tab">
-          <title>IndexedDB (Dexie) · items, documents, versions · User's device: browser tab</title>
+        <g id="node-dexie" data-node-id="dexie" data-node-label="IndexedDB (Dexie)" tabindex="0" role="button" aria-label="Focus IndexedDB (Dexie), library and coordination, User's device: browser tab" aria-pressed="false" data-node-kind="database" data-node-sublabel="library and coordination" data-node-context="User's device: browser tab">
+          <title>IndexedDB (Dexie) · library and coordination · User's device: browser tab</title>
           <rect x="560" y="640" width="170" height="64" rx="8" class="c-mask"/>
           <rect x="560" y="640" width="170" height="64" rx="8" class="c-database" data-animate="node" style="--step: 6; --flow-node-name: archify-relay-node-9;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(566 646) scale(0.6875)">
@@ -1373,7 +1373,7 @@ svg[data-theme][data-preset], svg[data-theme] { --bg: #F6F1EF !important; --grid
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
           <text data-node-label="" x="645" y="670" class="t-primary" font-size="11.9" font-weight="600" text-anchor="middle">IndexedDB (Dexie)</text>
-        <text x="645" y="686" class="t-muted" font-size="10.3" text-anchor="middle">items, documents, versions</text>
+        <text x="645" y="686" class="t-muted" font-size="10.5" text-anchor="middle">library and coordination</text>
         </g>
 
         <g id="node-local" data-node-id="local" data-node-label="localStorage" tabindex="0" role="button" aria-label="Focus localStorage, settings, layout, journal, User's device: browser tab" aria-pressed="false" data-node-kind="database" data-node-sublabel="settings, layout, journal" data-node-context="User's device: browser tab">
@@ -1425,16 +1425,15 @@ svg[data-theme][data-preset], svg[data-theme] { --bg: #F6F1EF !important; --grid
         <text x="125" y="96" class="t-cloud" font-size="7" text-anchor="middle">no documents sent</text>
         </g>
 
-        <g id="node-coord" data-node-id="coord" data-node-label="Tab coordination" tabindex="0" role="button" aria-label="Focus Tab coordination, planned: not built, User's device: browser tab" aria-pressed="false" data-node-kind="backend" data-node-sublabel="planned: not built" data-node-tag="planned (F001)" data-node-context="User's device: browser tab">
-          <title>Tab coordination · planned: not built · User's device: browser tab · planned (F001)</title>
+        <g id="node-coord" data-node-id="coord" data-node-label="Tab coordination" tabindex="0" role="button" aria-label="Focus Tab coordination, channel and locks, User's device: browser tab" aria-pressed="false" data-node-kind="backend" data-node-sublabel="channel and locks" data-node-context="User's device: browser tab">
+          <title>Tab coordination · channel and locks · User's device: browser tab</title>
           <rect x="290" y="640" width="170" height="64" rx="8" class="c-mask"/>
           <rect x="290" y="640" width="170" height="64" rx="8" class="c-backend" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-11;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(296 646) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" x="375" y="670" class="t-primary" font-size="12.7" font-weight="600" text-anchor="middle">Tab coordination</text>
-        <text x="375" y="686" class="t-muted" font-size="9" text-anchor="middle">planned: not built</text>
-        <text x="375" y="696" class="t-backend" font-size="7" text-anchor="middle">planned (F001)</text>
+        <text x="375" y="686" class="t-muted" font-size="10.5" text-anchor="middle">channel and locks</text>
         </g>
 
         <g id="node-tabs" data-node-id="tabs" data-node-label="Other Paperleaf tabs" tabindex="0" role="button" aria-label="Focus Other Paperleaf tabs, same device and profile, Architecture component" aria-pressed="false" data-node-kind="external" data-node-sublabel="same device and profile" data-node-context="Architecture component">
@@ -1510,13 +1509,13 @@ svg[data-theme][data-preset], svg[data-theme] { --bg: #F6F1EF !important; --grid
           <rect x="32.199999999999996" y="140" width="86.8" height="14" rx="3" class="c-mask"/>
           <text x="75.6" y="150" class="t-edge-default" font-size="10" font-weight="500" textLength="82.8" lengthAdjust="spacingAndGlyphs" text-anchor="middle">dictionary fetch</text>
         </g>
-        <g data-edge-from="stores" data-edge-to="coord" data-edge-label="planned: saved, refresh" data-edge-key="15" data-edge-id="stores-coord">
-          <rect x="449.8" y="580.5" width="120.39999999999999" height="14" rx="3" class="c-mask"/>
-          <text x="510" y="590.5" class="t-edge-dashed" font-size="10" font-weight="500" textLength="116.39999999999999" lengthAdjust="spacingAndGlyphs" text-anchor="middle">planned: saved, refresh</text>
+        <g data-edge-from="stores" data-edge-to="coord" data-edge-label="saved, refresh" data-edge-key="15" data-edge-id="stores-coord">
+          <rect x="471.4" y="580.5" width="77.2" height="14" rx="3" class="c-mask"/>
+          <text x="510" y="590.5" class="t-edge-default" font-size="10" font-weight="500" textLength="73.2" lengthAdjust="spacingAndGlyphs" text-anchor="middle">saved, refresh</text>
         </g>
-        <g data-edge-from="coord" data-edge-to="tabs" data-edge-label="planned: BroadcastChannel, Web Locks" data-edge-key="16" data-edge-id="coord-tabs">
-          <rect x="186.20000000000005" y="815" width="182.79999999999998" height="14" rx="3" class="c-mask"/>
-          <text x="277.6" y="825" class="t-edge-dashed" font-size="10" font-weight="500" textLength="178.79999999999998" lengthAdjust="spacingAndGlyphs" text-anchor="middle">planned: BroadcastChannel, Web Locks</text>
+        <g data-edge-from="coord" data-edge-to="tabs" data-edge-label="BroadcastChannel, Web Locks" data-edge-key="16" data-edge-id="coord-tabs">
+          <rect x="229.39999999999998" y="815" width="139.6" height="14" rx="3" class="c-mask"/>
+          <text x="299.2" y="825" class="t-edge-default" font-size="10" font-weight="500" textLength="135.6" lengthAdjust="spacingAndGlyphs" text-anchor="middle">BroadcastChannel, Web Locks</text>
         </g>
         <g data-edge-from="tabs" data-edge-to="dexie" data-edge-label="same database" data-edge-key="17" data-edge-id="tabs-dexie">
           <rect x="608.8" y="818" width="72.4" height="14" rx="3" class="c-mask"/>

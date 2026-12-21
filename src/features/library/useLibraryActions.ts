@@ -226,9 +226,9 @@ export function useLibraryActions() {
     }
   }
 
-  async function rename(id: string, title: string) {
+  async function rename(id: string, title: string, expected?: string) {
     try {
-      await library.rename(id, title)
+      await library.rename(id, title, expected)
     } catch (cause) {
       toast.error('Could not rename', { description: message(cause, 'Storage error.') })
     }

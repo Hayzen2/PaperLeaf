@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { EditorState, Selection } from '@tiptap/pm/state'
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import type { JSONContent } from '@tiptap/core'
 import StarterKit from '@tiptap/starter-kit'
@@ -241,6 +242,21 @@ async function createEditor(content: JSONContent) {
   })
 }
 
+let composition = 0
+function startComposition() {
+  composition++
+  documents.interact(props.documentId, true)
+}
+function endComposition() {
+  if (!composition) return
+  const active = composition
+  requestAnimationFrame(() => {
+    if (composition !== active) return
+    composition = 0
+    pushContent()
+    documents.interact(props.documentId, false)
+  })
+}
 let creating = false
 
 watch(
@@ -251,6 +267,9 @@ watch(
       if (creating) return
       creating = true
       const instance = await createEditor(value.content)
+      const latest = documents.get(props.documentId)
+      if (latest && latest.content !== value.content)
+        instance.commands.setContent(latest.content, { emitUpdate: false })
       editorRef.value = instance
       ready.value = true
       if (isActive.value) activate()
@@ -261,31 +280,35 @@ watch(
     if (value.content !== lastPushed) {
       const current = editor.getJSON()
       if (JSON.stringify(current) !== JSON.stringify(value.content)) {
-        await Promise.all(languagesIn(value.content).map((lang) => ensureLanguage(lang)))
-        editor.commands.setContent(value.content, { emitUpdate: false })
+        if (unpushed || documents.busy.has(props.documentId)) return
+        void Promise.all(languagesIn(value.content).map((lang) => ensureLanguage(lang)))
+        const doc = editor.schema.nodeFromJSON(value.content)
+        const { plugins, selection } = editor.state
+        const top = desk.value?.scrollTop
+        editor.view.updateState(
+          EditorState.create({
+            doc,
+            plugins,
+            selection: Selection.near(doc.resolve(Math.min(doc.content.size, selection.head))),
+          }),
+        )
+        if (desk.value && top !== undefined) desk.value.scrollTop = top
         lastPushed = value.content
         scheduleStats()
       }
     }
   },
-  { immediate: true },
+  { immediate: true, flush: 'sync' },
 )
 
 // ---- Title -------------------------------------------------------------------
 
-let titleTimer: ReturnType<typeof setTimeout> | null = null
-const titleDraft = ref(item.value?.title ?? record.value?.title ?? '')
-watch(
-  () => item.value?.title,
-  (title) => {
-    if (title !== undefined && document.activeElement !== titleInput.value) titleDraft.value = title
-  },
+const draft = computed(() => library.drafts.get(props.documentId))
+const titleDraft = computed(
+  () => draft.value?.draft ?? item.value?.title ?? record.value?.title ?? '',
 )
 function onTitle(value: string) {
-  titleDraft.value = value
-  documents.update(props.documentId, { title: value })
-  if (titleTimer) clearTimeout(titleTimer)
-  titleTimer = setTimeout(() => void library.rename(props.documentId, value || 'Untitled'), 400)
+  library.editTitle(props.documentId, value)
 }
 function onTitleKey(event: KeyboardEvent) {
   if (event.key === 'Enter' || (event.key === 'ArrowDown' && !event.shiftKey)) {
@@ -411,7 +434,7 @@ onBeforeUnmount(() => {
   sheetObserver?.disconnect()
   contentObserver?.disconnect()
   if (statsTimer) clearTimeout(statsTimer)
-  if (titleTimer) clearTimeout(titleTimer)
+  if (draft.value) void library.commitTitle(props.documentId)
   if (scrollFrame) cancelAnimationFrame(scrollFrame)
   if (pageNavigator.scrollToPage === scrollToPage) pageNavigator.scrollToPage = null
   editorRef.value?.destroy()
@@ -487,7 +510,26 @@ const kindLabel = computed(() => (item.value ? kindLabels[item.value.kind] : 'Do
               @input="onTitle(($event.target as HTMLInputElement).value)"
               @keydown="onTitleKey"
             />
-            <EditorContent v-if="ready && editorRef" :editor="editorRef" />
+            <div
+              v-if="draft && item && draft.expected !== item.title"
+              role="status"
+              class="text-sm text-muted-foreground"
+            >
+              Renamed to ‘{{ item.title }}’ in another tab
+              <template v-if="draft.conflict !== undefined">
+                <button class="btn-quiet" @click="library.keepTitle(documentId)">Keep mine</button>
+                <button class="btn-quiet" @click="library.discardTitle(documentId)">
+                  Use ‘{{ item.title }}’
+                </button>
+              </template>
+            </div>
+            <EditorContent
+              v-if="ready && editorRef"
+              :editor="editorRef"
+              @compositionstart.capture="startComposition"
+              @compositionend.capture="endComposition"
+              @blur.capture="endComposition"
+            />
             <div v-else class="editor-skeleton" aria-hidden="true">
               <span class="sk-line w-[92%]" />
               <span class="sk-line w-[86%]" />

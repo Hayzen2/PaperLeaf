@@ -2,7 +2,7 @@
   "schema_version": 3,
   "diagram_type": "lifecycle",
   "meta": {
-    "title": "Document save states (planned, not built: F001)",
+    "title": "Document save states",
     "locale": "en",
     "output": "docs/diagrams/document-save-states.html",
     "quality_profile": "showcase",
@@ -229,7 +229,7 @@
       "title": "Not drawn: from any state",
       "items": [
         "Storage error (today): edits journaled, Retry in the status bar, back to Dirty",
-        "Reload needed (planned): library replaced or a newer build; edits journaled, writes stop",
+        "Reload needed: library replaced or a newer build; edits journaled, writes stop",
         "Deleted elsewhere offers Save as a new note or Discard"
       ]
     }

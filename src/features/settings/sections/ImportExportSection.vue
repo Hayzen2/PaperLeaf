@@ -4,6 +4,7 @@ import { FileDown, FileUp, X } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { Progress } from '@/components/ui/progress'
 import { Switch } from '@/components/ui/switch'
+import { announce } from '../../documents/coordination/messages'
 import { importFiles } from '../../export/exportService'
 import { useExport, type ExportFormat } from '../../export/useExport'
 import { useOperationsStore } from '../../export/operationsStore'
@@ -65,7 +66,8 @@ async function onImport(event: Event) {
       },
       controller.signal,
     )
-    await library.reload()
+    announce({ type: 'items-changed', ids: created })
+    await library.reloadItems(created)
     operations.finish(id, 'done')
     toast.success(`Imported ${created.length} ${created.length === 1 ? 'note' : 'notes'}`, {
       description: 'Tagged #imported at the library root.',

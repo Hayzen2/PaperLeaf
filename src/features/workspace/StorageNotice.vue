@@ -7,6 +7,10 @@ import { useDocumentStore } from '../documents/documentStore'
 const documents = useDocumentStore()
 
 const messages = {
+  'reload-needed':
+    'This library was replaced or updated in another tab. Reload before saving again.',
+  'older-build-write':
+    'An older version of Paperleaf changed this document. Close older tabs to avoid losing changes.',
   'changed-elsewhere':
     'Paperleaf was updated in another tab. Reload this tab to keep working; edits that are not saved yet are kept for recovery.',
   'upgrade-blocked':
@@ -19,7 +23,7 @@ const message = computed(() => (storageNotice.value ? messages[storageNotice.val
 
 // The connection is already closed: keep unsaved edits where reload can recover them.
 watch(storageNotice, (notice) => {
-  if (notice === 'changed-elsewhere') documents.journalPending()
+  if (notice === 'changed-elsewhere' || notice === 'reload-needed') documents.reloadNeeded()
 })
 
 function reload() {
