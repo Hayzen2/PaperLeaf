@@ -61,6 +61,33 @@ backend, accounts, cloud AI, LLM, Rust, or database server.
   and fix any failure before starting new work.
 - Report the CI result with the other verification results.
 
+## Development Resource Management
+
+Keep the development environment resource-efficient, particularly
+on machines with limited RAM and disk space.
+
+- Periodically inspect disk usage, memory consumption and
+  background processes during development.
+- Monitor Rust compilation artifacts, Cargo target directories,
+  WASM outputs, Docker build caches and Playwright artifacts.
+- Run `cargo clean` when build artifacts become excessively
+  large or when troubleshooting stale compilation artifacts.
+- Avoid unnecessary clean builds. Reuse compilation caches
+  during normal development.
+- Remove obsolete generated files and temporary test artifacts.
+- Stop development servers, browser instances, benchmark
+  processes and containers started during verification when
+  they are no longer required.
+- Preserve Docker images and build caches that are still useful.
+- Never delete database volumes, object storage volumes,
+  saved projects, tracked files or user data during cleanup.
+- Do not change global Docker, WSL or system configurations
+  without approval.
+- Release application-owned Canvas buffers, WASM resources,
+  event listeners and temporary allocations when no longer needed.
+- Check resource usage at the end of each feature and report
+  significant cleanup actions.
+
 ## Code Comment Guidelines
 
 - Write clear, concise comments in simple English that are easy to understand and maintain.
