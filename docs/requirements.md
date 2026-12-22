@@ -12,14 +12,14 @@ Each requirement is marked:
 - **Partly implemented**: some of it is built; the rest is planned.
 - **Planned**: not built yet.
 
-[tasks.md](tasks.md) tracks the status of features F001 to F016 and earlier completed work.
+[tasks.md](tasks.md) tracks the status of features F001 to F017 and earlier completed work.
 [architecture.md](architecture.md) describes how the implemented parts work.
 
 ## Core features
 
 | Requirement                                                                                                                                                                                                 | Status             | Notes                                                                                         |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------- |
-| Library: notes, notebooks (loose collections or manuscripts), folders, chapters, sections and pages; tags, favourites, recent, Trash, drag and drop, duplicate, rename and move.                            | Implemented        | Moving, tagging or favouriting several items at once is planned (F002).                       |
+| Library: notes, notebooks (loose collections or manuscripts), folders, chapters, sections and pages; tags, favourites, recent, Trash, drag and drop, duplicate, rename and move.                            | Implemented        | Several items can be moved, tagged, favourited, exported or trashed at once (F002).           |
 | Notes and chapters are typed, handwritten (full pages) or mixed; the document's mode, not its container, chooses the tools.                                                                                 | Implemented        |                                                                                               |
 | Notebook templates: Standard, Handwritten, Manuscript and Mixed, editable after creation.                                                                                                                   | Implemented        |                                                                                               |
 | Manuscripts: ordered chapters, contents, combined word count, cover page, table of contents and page numbering in export.                                                                                   | Implemented        |                                                                                               |

@@ -2,7 +2,6 @@ import { toast } from 'vue-sonner'
 import type { JSONContent } from '@tiptap/core'
 import { useLibraryStore } from './libraryStore'
 import { useWorkspaceStore } from '../workspace/workspaceStore'
-import { useSettingsStore } from '../settings/settingsStore'
 import {
   isDocumentKind,
   isManuscript,
@@ -13,6 +12,8 @@ import {
 } from './types'
 import type { ItemOptions } from './libraryRepository'
 import { canContain } from './tree'
+import type { Placement } from './bulk'
+import { useBulkStore } from './bulkStore'
 import { useNotebooks } from '../notebooks/useNotebooks'
 
 /** One "New …" entry for a container: a kind, optionally a handwritten page. */
@@ -38,7 +39,6 @@ function message(cause: unknown, fallback: string) {
 export function useLibraryActions() {
   const library = useLibraryStore()
   const workspace = useWorkspaceStore()
-  const settings = useSettingsStore()
   const notebooks = useNotebooks()
 
   /**
@@ -137,64 +137,18 @@ export function useLibraryActions() {
     }
   }
 
+  /** Moves one item to the Trash through the shared checked operation, with Undo. */
   async function trash(id: string) {
-    const item = library.get(id)
-    if (!item) return
-    if (
-      settings.settings.confirmTrash &&
-      !window.confirm(`Move “${item.title}” to Trash? You can restore it later.`)
-    ) {
-      return
-    }
-    try {
-      await library.moveToTrash(id)
-      workspace.pruneTabs()
-      toast(`Moved “${item.title}” to Trash`, {
-        action: { label: 'Undo', onClick: () => void library.restore(id) },
-      })
-    } catch (cause) {
-      toast.error('Could not move to Trash', { description: message(cause, 'Storage error.') })
-    }
+    await useBulkStore().trash([id])
   }
 
-  /** Moves several selected items to Trash with one confirmation and one undo. */
-  async function trashMany(ids: readonly string[]): Promise<boolean> {
-    const items = ids
-      .map((id) => library.get(id))
-      .filter((item): item is LibraryItem => Boolean(item))
-    if (!items.length) return false
-    if (items.length === 1) {
-      await trash(items[0]!.id)
-      return Boolean(library.get(items[0]!.id)?.trashedAt)
-    }
-    if (
-      settings.settings.confirmTrash &&
-      !window.confirm(`Move ${items.length} items to Trash? You can restore them later.`)
-    ) {
-      return false
-    }
-    const moved: string[] = []
-    try {
-      for (const item of items) {
-        if (library.get(item.id)?.trashedAt) continue
-        await library.moveToTrash(item.id)
-        moved.push(item.id)
-      }
-    } catch (cause) {
-      toast.error('Could not move everything to Trash', {
-        description: message(cause, 'Storage error.'),
-      })
-    }
-    workspace.pruneTabs()
-    if (moved.length) {
-      toast(`Moved ${moved.length} items to Trash`, {
-        action: {
-          label: 'Undo',
-          onClick: () => void Promise.all(moved.map((id) => library.restore(id))),
-        },
-      })
-    }
-    return moved.length === items.length
+  /**
+   * Moves several items to the Trash with one confirmation, one transaction
+   * and one Undo. Returns whether the operation committed.
+   */
+  async function trashMany(ids: readonly string[], notShown = 0): Promise<boolean> {
+    const result = await useBulkStore().trash(ids, { notShown })
+    return result?.status === 'done'
   }
 
   async function restore(id: string) {
@@ -216,14 +170,12 @@ export function useLibraryActions() {
     }
   }
 
-  async function move(id: string, parentId: string | null, position?: number) {
-    try {
-      await library.move(id, parentId, position)
-    } catch (cause) {
-      toast.error('Could not move', {
-        description: message(cause, 'That destination is not allowed.'),
-      })
-    }
+  /**
+   * Moves one item through the shared checked move. `placement` names the
+   * drop position for drag and drop and page reordering.
+   */
+  async function move(id: string, parentId: string | null, placement?: Placement) {
+    await useBulkStore().run({ kind: 'move', destination: parentId, placement }, [id])
   }
 
   async function rename(id: string, title: string, expected?: string) {

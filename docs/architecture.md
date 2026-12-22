@@ -23,7 +23,7 @@ Aubergine & Rosewood palette. Sources and regeneration steps are in
 | Presentation | Vue workspace, library, editor, code blocks, ink, Smart Pen panel, settings, model manager                                  | None                                                    |
 | Application  | Pinia stores (documents, library, workspace, settings, ink, models), writing assistance, recognition service, export/backup | None                                                    |
 | Processing   | Spelling worker (nspell), recognition worker (line preprocessing, labelled preview)                                         | Model inference, search-index and export workers        |
-| Persistence  | IndexedDB via Dexie (schema v4), localStorage for preferences and the recovery journal                                      | Model file cache (Cache API or OPFS), attachments store |
+| Persistence  | IndexedDB via Dexie (schema v5), localStorage for preferences and the recovery journal                                      | Model file cache (Cache API or OPFS), attachments store |
 | Offline      | Workbox precache of the app shell and fonts (production builds)                                                             | Update prompt; offline dictionary                       |
 
 ## Components and threads
@@ -103,7 +103,9 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   written. The upgrade runs in Dexie's version-change transaction, so a
   failure rolls it back and leaves version 2 to retry. The same pure,
   idempotent function (`src/features/library/migrate.ts`) upgrades older
-  backups when they are restored. Never edit a released `db.version(n)`.
+  backups when they are restored. Version 4 added the
+  coordination stores and version 5 the position indexes; both leave user data
+  as it was. Never edit a released `db.version(n)`.
 - **Trash.** Moving an item to Trash sets `trashedAt`, and its descendants are
   hidden with it. Restoring falls back to the library root when the parent is
   gone. Empty Trash deletes permanently.
@@ -167,10 +169,27 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   History panel offers the document and each page ("Versions of"), starting
   with the page in view; page versions show stroke counts. Restoring a page
   updates the open page stack and drops its stale undo steps.
-- **Multi-select.** In the library browser, checkboxes, Ctrl or Cmd+click
-  and Shift+click select items in the open folder. The selection toolbar
-  exports them together (one PDF, EPUB or Markdown file, each item once
-  even when one is inside another) or moves them to Trash with one undo.
+- **Multi-select.** The library browser and tree share one selection per
+  tab (`selectionStore.ts`, ids only, never stored). Checkboxes, Ctrl or
+  Cmd+click, Shift+click, Space, Shift+Space, Shift+Arrow and Ctrl or Cmd+A
+  select; Enter opens. The selection survives folder navigation, collapse and
+  search, and both toolbars say how many selected items they do not show.
+  Items leave it when they stop existing or move to Trash. The browser shows
+  its toolbar as a bottom bar and the tree in the sidebar footer.
+- **Bulk actions.** Move, tags, favourites, export and Trash act on the
+  selection; single-item actions, drag and drop and page reordering use the
+  same path. `bulkStore.ts` runs one operation per tab and keeps the last 10
+  Undo records. `bulkRepository.ts` (loaded on first use) does each change in
+  one `guardedWrite` transaction: it re-reads the selected items and their
+  ancestors level by level, recomputes which items are top-level and visible,
+  validates the hierarchy, and orders siblings from stored rows only. Every
+  changed field gets a stamp (`items.stamps`), so Undo restores a field only
+  if nothing changed it since; a conflict offers "Undo the others". Move
+  Undo also checks that the restored positions together form no cycle.
+  After commit, memory is refreshed from IndexedDB through one serialized
+  library update queue that also handles reloads from other tabs, and
+  pending optimistic patches are re-applied so they are not lost.
+
 - **Quota.** A `QuotaExceededError` keeps the edit pending, journals it to
   localStorage and shows "Browser storage is full". Settings › Storage shows
   usage and can request persistent storage.
@@ -197,7 +216,22 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   collision archives the previous body. Replacing the entire library clears
   recovery operations and rotates the generation atomically. All tabs reload
   before further writes. Backups omit both coordination stores.
-- **Planned schema v5** (not implemented):
+- **Positions and their indexes (schema v5).** `items.order` is a number that
+  may be a fraction. Placing an item between two others writes only that item;
+  when no number is left between them, a few neighbours are spread out again
+  (`src/features/library/order.ts`, `placeOrders` in `bulk.ts`). Two indexes
+  find a position without reading the whole list: `[parentId+order]` in a
+  container, and `rootOrder` at the root, because IndexedDB does not index a
+  null parent. `rootOrder` copies `order` on root items outside the Trash and
+  is absent on all others. `src/storage/rootOrder.ts` works it out for every
+  item write, in the same transaction, so no writer sets it. Backups leave it
+  out and restores build it again.
+- **Older builds and schema v5.** The upgrade raises the coordination version
+  to 2: a schema v4 build can still open the database but refuses to write. A
+  schema v3 build has no such check and can leave wrong index entries. Loading
+  the library in a current build repairs them. If a move meets one first, that
+  move repairs the whole index and is slow; see `verification.md`.
+- **Planned schema v6 or later** (not implemented):
   - An `attachments` store holding image Blobs, indexed by `documentId` and
     `sha256`.
   - A multi-entry `*tags` index on `items`.
@@ -221,6 +255,8 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
 | K. Multi-tab coordination        | [SVG](diagrams/multi-tab-coordination-flow.svg) · [interactive](diagrams/multi-tab-coordination-flow.html) · [save states](diagrams/document-save-states.html) | Built in schema v4                                                   |
 | L. Recovery journal              | [SVG](diagrams/recovery-journal-flow.svg) · [interactive](diagrams/recovery-journal-flow.html)                                                                 | Built in schema v4                                                   |
 | M. Schema v4 and library replace | [SVG](diagrams/database-generation-flow.svg) · [interactive](diagrams/database-generation-flow.html)                                                           | Built in schema v4                                                   |
+| N. Library selection             | [SVG](diagrams/library-selection-flow.svg) · [interactive](diagrams/library-selection-flow.html)                                                               | Built                                                                |
+| O. Bulk operations and Undo      | [SVG](diagrams/bulk-operation-flow.svg) · [interactive](diagrams/bulk-operation-flow.html)                                                                     | Built in schema v4                                                   |
 
 ## Performance and memory
 
@@ -229,7 +265,7 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
 [Interactive view](diagrams/performance-memory-architecture.html)
 
 - **Lazy loading.** The entry chunk holds only the shell; the last measured
-  build was 203.50 kB gzip. The editor, settings, command palette, side panel,
+  build was 200.69 kB gzip. The editor, settings, command palette, side panel,
   export service, sample library, code-highlighting languages and optional
   fonts load on demand.
 - **Memory.** Only documents in open tabs are held in memory: at most 6 live
@@ -240,6 +276,10 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   one model session) is resident.
 - **Handwritten pages.** Only pages near the viewport hold canvases and
   decoded strokes; see Page stack above.
+- **Large folders.** Library browser folders with more than 150 items
+  render only the rows near the viewport. The tree is virtual. Tree positions
+  for ordering a selection are computed once per library change, and rows use
+  a single-element checkbox, so selecting patches only the rows that changed.
 - **Planned.**
   - Virtualizing typed chapters in very long manuscripts.
   - Binary stroke encoding.
@@ -269,9 +309,10 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   can bypass the generation and revision checks. A copied revision with a
   changed timestamp produces a warning, but an older restore can be undetectable.
   See [the guarantees and limits](../specs/001-multi-tab-editing/spec.md#6-persistence-guarantees-and-limits).
-- **Bulk actions.** Multi-select covers export and Trash. Moving, tagging
-  or favouriting several items at once is not built, and the library tree
-  selects one item at a time.
+- **Bulk actions.** Older builds write without stamps; Undo then compares
+  values, so writing back exactly the same value is not detected. Drag and
+  drop moves one item. Undo records live only in the tab's memory.
+
 - **Older builds.** An older Paperleaf (Dexie 4) still opens a newer
   database. It cannot show manuscript options or handwritten chapters
   correctly, and anything it writes in the old format is upgraded the next

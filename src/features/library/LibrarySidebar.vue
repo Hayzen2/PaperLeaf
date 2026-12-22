@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import {
   Clock3,
   HardDrive,
@@ -37,12 +37,13 @@ import { isDocumentKind, itemLabel, type LibraryItem } from './types'
 import LibraryTree from './LibraryTree.vue'
 import ItemIcon from './ItemIcon.vue'
 import CreateMenuContent from './CreateMenuContent.vue'
-import MoveDialog from './MoveDialog.vue'
-import TagsDialog from './TagsDialog.vue'
+import SelectionToolbar from './SelectionToolbar.vue'
+import { useSelectionStore } from './selectionStore'
 
 const library = useLibraryStore()
 const workspace = useWorkspaceStore()
 const actions = useLibraryActions()
+const selection = useSelectionStore()
 
 const sections: { id: LibrarySection; label: string; icon: unknown }[] = [
   { id: 'library', label: 'Library', icon: LibraryIcon },
@@ -59,10 +60,6 @@ const counts = computed<Record<LibrarySection, number>>(() => ({
   tag: 0,
 }))
 
-const moveTarget = shallowRef<LibraryItem | null>(null)
-const moveOpen = ref(false)
-const tagsTarget = shallowRef<LibraryItem | null>(null)
-const tagsOpen = ref(false)
 const emptyTrashOpen = ref(false)
 const searchEl = ref<HTMLInputElement>()
 const usage = ref<string | null>(null)
@@ -187,11 +184,7 @@ defineExpose({ focusSearch })
 
   <SidebarContent class="gap-0">
     <template v-if="library.section === 'library'">
-      <LibraryTree
-        :query="library.query"
-        @move="(item) => ((moveTarget = item), (moveOpen = true))"
-        @tags="(item) => ((tagsTarget = item), (tagsOpen = true))"
-      />
+      <LibraryTree :query="library.query" />
       <section
         v-if="library.tags.length && !library.query"
         class="tag-group"
@@ -288,7 +281,11 @@ defineExpose({ focusSearch })
   </SidebarContent>
 
   <SidebarFooter class="gap-1 border-t border-sidebar-border px-2 py-1.5">
-    <div class="flex items-center gap-1">
+    <!-- The selection actions take the place of the footer row, at the same height. -->
+    <div v-if="selection.count && library.section === 'library'" class="footer-row">
+      <SelectionToolbar surface="tree" />
+    </div>
+    <div v-else class="footer-row">
       <button type="button" class="footer-link flex-1" @click="workspace.openSettings('storage')">
         <HardDrive class="size-3.5" aria-hidden="true" />
         <span class="truncate"
@@ -307,8 +304,6 @@ defineExpose({ focusSearch })
     </div>
   </SidebarFooter>
 
-  <MoveDialog v-model:open="moveOpen" :item="moveTarget" />
-  <TagsDialog v-model:open="tagsOpen" :item="tagsTarget" />
   <AlertDialog v-model:open="emptyTrashOpen">
     <AlertDialogContent>
       <AlertDialogHeader>
@@ -436,6 +431,13 @@ defineExpose({ focusSearch })
   text-align: center;
   font-size: 0.75rem;
   color: var(--sidebar-muted);
+}
+.footer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.75rem;
+  min-width: 0;
 }
 .footer-link {
   display: inline-flex;

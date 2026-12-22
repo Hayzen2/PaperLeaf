@@ -10,6 +10,7 @@ import {
   deleteItemsForever,
   duplicateItems,
   loadLibrary,
+  readAllItems,
   patchItems,
   renameChecked,
   TitleConflict,
@@ -24,10 +25,7 @@ import {
   descendantIds,
   indexItems,
   isHidden,
-  moveError,
   nextOrder,
-  normalizeTag,
-  reorder,
 } from './tree'
 import { isDocumentKind, kindLabels, type ItemKind, type LibraryItem } from './types'
 
@@ -70,11 +68,114 @@ export const useLibraryStore = defineStore('library', () => {
     writeJson(UI_KEY, { expanded: [...expanded.value], view: view.value })
   }
 
+  // ---- Library update queue ---------------------------------------------------------
+  // Every update of `items` from IndexedDB runs here, one at a time, and reads
+  // the database when its turn comes. A later task therefore reads data at
+  // least as new as any earlier one, so a slow refresh can never put back an
+  // older stored state after a newer one was shown, whichever of this tab's
+  // results and other tabs' reloads finishes first.
+  let queue: Promise<unknown> = Promise.resolve()
+  function enqueue<T>(work: () => Promise<T>): Promise<T> {
+    const task = queue.then(work)
+    queue = task.catch(() => undefined)
+    return task
+  }
+
+  /** Bumped when the whole library is reloaded (for example after a restore). */
+  const generation = ref(0)
+
+  // Optimistic patches that are still being written, per item, in the order
+  // they were made. Each patch has its own token, so two overlapping patches
+  // of one item never remove each other's pending state when one settles.
+  const pending = new Map<string, Map<number, Partial<LibraryItem>>>()
+  let nextToken = 0
+  function hold(patches: { id: string; changes: Partial<LibraryItem> }[]): () => void {
+    const held = patches.map(({ id, changes }) => {
+      const token = ++nextToken
+      let forItem = pending.get(id)
+      if (!forItem) pending.set(id, (forItem = new Map()))
+      forItem.set(token, changes)
+      return { id, token }
+    })
+    return () => {
+      for (const { id, token } of held) {
+        const forItem = pending.get(id)
+        forItem?.delete(token)
+        if (forItem && !forItem.size) pending.delete(id)
+      }
+    }
+  }
+  function snapshotPending(ids?: readonly string[]) {
+    const copy = new Map<string, Map<number, Partial<LibraryItem>>>()
+    for (const id of ids ?? pending.keys()) {
+      const forItem = pending.get(id)
+      if (forItem) copy.set(id, new Map(forItem))
+    }
+    return copy
+  }
+  /**
+   * A stored row with the optimistic patches that were pending when it was
+   * read, or still are, applied on top. A patch that committed after the read
+   * is applied too, so the row never briefly shows the value before it.
+   */
+  function withPending(
+    row: LibraryItem,
+    before: Map<string, Map<number, Partial<LibraryItem>>>,
+  ): LibraryItem {
+    const merged = new Map([...(before.get(row.id) ?? []), ...(pending.get(row.id) ?? [])])
+    if (!merged.size) return row
+    let next = row
+    for (const token of [...merged.keys()].sort((a, b) => a - b))
+      next = { ...next, ...merged.get(token) }
+    return next
+  }
+
+  /**
+   * Re-reads items from IndexedDB through the queue and applies them: the
+   * given ids, or the whole library. Rows in `preserve` keep their in-memory
+   * state (used while a document there awaits a decision).
+   */
+  function refresh(
+    ids?: readonly string[],
+    options: { preserve?: ReadonlySet<string> } = {},
+  ): Promise<void> {
+    return enqueue(async () => {
+      const before = snapshotPending(ids)
+      const rows = ids ? await db.items.bulkGet([...ids]) : await readAllItems()
+      applyStored(rows, ids, options.preserve ?? new Set(), before)
+    })
+  }
+
+  function applyStored(
+    rows: (LibraryItem | undefined)[],
+    ids: readonly string[] | undefined,
+    preserve: ReadonlySet<string>,
+    before: Map<string, Map<number, Partial<LibraryItem>>>,
+  ) {
+    const map = new Map(items.value.map((row) => [row.id, row]))
+    const fresh = new Map(rows.flatMap((row) => (row ? [[row.id, row] as const] : [])))
+    let changed = false
+    for (const id of ids ?? new Set([...map.keys(), ...fresh.keys()])) {
+      if (preserve.has(id)) continue
+      const stored = fresh.get(id)
+      const next = stored ? withPending(stored, before) : undefined
+      if (JSON.stringify(next) === JSON.stringify(map.get(id))) continue
+      changed = true
+      if (next) map.set(id, next)
+      else map.delete(id)
+      const draft = drafts.value.get(id)
+      if (draft?.conflict !== undefined && stored) draft.conflict = stored.title
+    }
+    if (changed) items.value = [...map.values()]
+  }
+
   async function load() {
     status.value = 'loading'
     error.value = null
     try {
-      items.value = await loadLibrary()
+      await enqueue(async () => {
+        items.value = await loadLibrary()
+      })
       status.value = 'ready'
     } catch (cause) {
       error.value = cause instanceof Error ? cause.message : 'Local storage could not be opened.'
@@ -86,22 +187,9 @@ export const useLibraryStore = defineStore('library', () => {
     return id ? index.value.byId.get(id) : undefined
   }
 
-  async function reloadItems(ids?: string[], preserve = new Set<string>()) {
-    const rows = ids ? await db.items.bulkGet(ids) : await db.items.toArray()
-    const map = new Map(items.value.map((row) => [row.id, row]))
-    const fresh = new Map(rows.flatMap((row) => (row ? [[row.id, row] as const] : [])))
-    let changed = false
-    for (const id of ids ?? new Set([...map.keys(), ...fresh.keys()])) {
-      if (preserve.has(id)) continue
-      const next = fresh.get(id)
-      if (JSON.stringify(next) === JSON.stringify(map.get(id))) continue
-      changed = true
-      if (next) map.set(id, next)
-      else map.delete(id)
-      const draft = drafts.value.get(id)
-      if (draft?.conflict !== undefined && next) draft.conflict = next.title
-    }
-    if (changed) items.value = [...map.values()]
+  /** Reloads items changed elsewhere; kept for callers from before the queue. */
+  function reloadItems(ids?: string[], preserve = new Set<string>()) {
+    return refresh(ids, { preserve })
   }
   function children(parentId: string | null): LibraryItem[] {
     return (index.value.children.get(parentId) ?? []).filter((item) => !item.trashedAt)
@@ -119,15 +207,22 @@ export const useLibraryStore = defineStore('library', () => {
     )
   }
 
+  /**
+   * Applies an optimistic patch in memory, then writes it. Until the write
+   * settles the patch is re-applied over any reloaded row. If the write fails,
+   * the stored state is read back before the error reaches the caller.
+   */
   async function patch(patches: { id: string; changes: Partial<LibraryItem> }[]) {
-    const previous = items.value
+    const release = hold(patches)
     applyLocal(patches)
     try {
       await patchItems(patches)
+      release()
       if (patches.some((p) => !p.changes.lastOpenedAt))
         announce({ type: 'items-changed', ids: patches.map((p) => p.id) })
     } catch (cause) {
-      items.value = previous
+      release()
+      await refresh(patches.map((p) => p.id)).catch(() => undefined)
       throw cause
     }
   }
@@ -196,10 +291,10 @@ export const useLibraryStore = defineStore('library', () => {
       tags: options.tags,
       extra: options.extra,
     })
-    items.value = [...items.value.filter((row) => row.id !== item.id), item]
+    await refresh([item.id])
     announce({ type: 'items-changed', ids: [item.id] })
     if (parentId) setExpanded(parentId, true)
-    return item
+    return get(item.id) ?? item
   }
 
   const drafts = ref(
@@ -306,31 +401,6 @@ export const useLibraryStore = defineStore('library', () => {
     await patch([{ id, changes: { ...changes, updatedAt: Date.now() } }])
   }
 
-  async function toggleFavorite(id: string) {
-    const item = get(id)
-    if (item) await patch([{ id, changes: { favorite: !item.favorite } }])
-  }
-
-  async function setTags(id: string, tags: string[]) {
-    const clean = [...new Set(tags.map(normalizeTag).filter(Boolean))]
-    await patch([{ id, changes: { tags: clean, updatedAt: Date.now() } }])
-  }
-
-  async function move(id: string, parentId: string | null, position?: number) {
-    const reason = moveError(index.value, id, parentId)
-    if (reason) throw new Error(reason)
-    const target = position ?? children(parentId).length
-    const orders = reorder(index.value, id, parentId, target)
-    const patches = [...orders.entries()].map(([itemId, order]) => ({
-      id: itemId,
-      changes: itemId === id ? { order, parentId } : { order },
-    }))
-    if (!orders.has(id))
-      patches.push({ id, changes: { parentId, order: nextOrder(index.value, parentId) } })
-    await patch(patches)
-    if (parentId) setExpanded(parentId, true)
-  }
-
   async function duplicate(id: string): Promise<LibraryItem | undefined> {
     const item = get(id)
     if (!item) return
@@ -341,13 +411,9 @@ export const useLibraryStore = defineStore('library', () => {
       order: item.order + 1,
       tags: item.tags.filter((tag) => tag !== 'sample'),
     })
-    items.value = [...items.value, ...copies]
+    await refresh(copies.map((copy) => copy.id))
     announce({ type: 'items-changed', ids: copies.map((item) => item.id) })
-    return copies[0]
-  }
-
-  async function moveToTrash(id: string) {
-    await patch([{ id, changes: { trashedAt: Date.now() } }])
+    return get(copies[0]?.id) ?? copies[0]
   }
 
   async function restore(id: string) {
@@ -367,8 +433,7 @@ export const useLibraryStore = defineStore('library', () => {
     const ids = [id, ...descendantIds(index.value, id)]
     await deleteItemsForever(ids)
     announce({ type: 'items-deleted', ids: [...ids] })
-    const remove = new Set(ids)
-    items.value = items.value.filter((item) => !remove.has(item.id))
+    await refresh(ids)
   }
 
   async function emptyTrash() {
@@ -380,7 +445,7 @@ export const useLibraryStore = defineStore('library', () => {
     }
     await deleteItemsForever([...ids])
     announce({ type: 'items-deleted', ids: [...ids] })
-    items.value = items.value.filter((item) => !ids.has(item.id))
+    await refresh([...ids])
   }
 
   function touchOpened(id: string) {
@@ -394,12 +459,17 @@ export const useLibraryStore = defineStore('library', () => {
     id: string,
     changes: Pick<LibraryItem, 'excerpt' | 'words' | 'updatedAt'>,
   ) {
+    const release = hold([{ id, changes }])
     applyLocal([{ id, changes }])
-    void patchItems([{ id, changes }]).catch(() => undefined)
+    void patchItems([{ id, changes }]).then(release, () => {
+      release()
+      void refresh([id]).catch(() => undefined)
+    })
   }
 
   /** Replaces the in-memory list after a backup restore or import. */
   async function reload() {
+    generation.value++
     await load()
   }
 
@@ -419,9 +489,11 @@ export const useLibraryStore = defineStore('library', () => {
     section,
     activeTag,
     query,
+    generation,
     load,
     reload,
     reloadItems,
+    refresh,
     get,
     children,
     path,
@@ -438,12 +510,8 @@ export const useLibraryStore = defineStore('library', () => {
     keepTitle,
     discardTitle,
     titleHooks,
-    toggleFavorite,
     configure,
-    setTags,
-    move,
     duplicate,
-    moveToTrash,
     restore,
     deleteForever,
     emptyTrash,

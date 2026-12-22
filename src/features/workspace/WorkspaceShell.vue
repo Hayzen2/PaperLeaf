@@ -16,6 +16,13 @@ import { useDocumentStore } from '../documents/documentStore'
 import { useLibraryStore } from '../library/libraryStore'
 import { useLibraryActions } from '../library/useLibraryActions'
 import LibrarySidebar from '../library/LibrarySidebar.vue'
+import { useSelectionStore } from '../library/selectionStore'
+import { useBulkStore } from '../library/bulkStore'
+// Loaded up front: it is tiny, its dialog parts are already in the main bundle,
+// and the first Trash confirmation must not wait for a download.
+import TrashConfirmDialog from '../library/TrashConfirmDialog.vue'
+const MoveDialog = defineAsyncComponent(() => import('../library/MoveDialog.vue'))
+const TagsDialog = defineAsyncComponent(() => import('../library/TagsDialog.vue'))
 const LibraryBrowser = defineAsyncComponent(() => import('../library/LibraryBrowser.vue'))
 import { useInkStore } from '../ink/inkStore'
 import type { InkTool } from '../ink/types'
@@ -49,6 +56,18 @@ const RightPanel = defineAsyncComponent(() => import('./RightPanel.vue'))
 
 const workspace = useWorkspaceStore()
 const library = useLibraryStore()
+const selection = useSelectionStore()
+const bulk = useBulkStore()
+// The Move and Tags dialogs load the first time they are needed and then stay
+// mounted, so closing them animates and returns focus to the control that opened them.
+const usedDialogs = ref(new Set<string>())
+watch(
+  () => bulk.dialog?.kind,
+  (kind) => {
+    if (kind && !usedDialogs.value.has(kind))
+      usedDialogs.value = new Set([...usedDialogs.value, kind])
+  },
+)
 const documents = useDocumentStore()
 const settings = useSettingsStore()
 const operations = useOperationsStore()
@@ -311,6 +330,13 @@ watch(
           <Minimize2 class="size-4" aria-hidden="true" />
         </button>
       </main>
+      <!-- Says when selected items leave the library because of a change made elsewhere. -->
+      <p class="sr-only" aria-live="polite" data-selection-announcer>
+        {{ selection.announcement }}
+      </p>
+      <TrashConfirmDialog />
+      <MoveDialog v-if="usedDialogs.has('move')" />
+      <TagsDialog v-if="usedDialogs.has('tags')" />
 
       <template v-if="showPanel">
         <ResizeHandle

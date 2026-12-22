@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ChevronRight, MoreHorizontal, Star } from '@lucide/vue'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useLibraryStore } from './libraryStore'
+import SelectCheckbox from './SelectCheckbox.vue'
 import { useWorkspaceStore } from '../workspace/workspaceStore'
 import { useLibraryActions } from './useLibraryActions'
 import { useItemActions } from './itemActions'
@@ -24,24 +25,33 @@ import {
 import { isDocumentKind, itemLabel, type LibraryItem } from './types'
 import ItemIcon from './ItemIcon.vue'
 import ActionMenuItems from './ActionMenuItems.vue'
+import { useSelectionStore } from './selectionStore'
+import { useBulkStore } from './bulkStore'
+import type { Placement } from './bulk'
 
 const props = defineProps<{ query: string }>()
-const emit = defineEmits<{ move: [item: LibraryItem]; tags: [item: LibraryItem] }>()
 
 const library = useLibraryStore()
 const workspace = useWorkspaceStore()
 const actions = useLibraryActions()
+const selection = useSelectionStore()
+const bulk = useBulkStore()
 
 const coarse = useMediaQuery('(pointer: coarse)')
 const rowH = computed(() => (coarse.value ? 40 : 30))
 const terms = computed(() => normalizeQuery(props.query))
 
+/** Items matching the search; null when not searching. */
+const matches = computed(() =>
+  terms.value.length
+    ? library.visibleItems.filter((item) => matchesQuery(item, terms.value))
+    : null,
+)
 /** Rows to show: the expanded tree, or every match with its ancestors when searching. */
 const rows = computed<FlatRow[]>(() => {
-  if (!terms.value.length) return flattenTree(library.index, library.expanded)
-  const matches = library.visibleItems.filter((item) => matchesQuery(item, terms.value))
+  if (!matches.value) return flattenTree(library.index, library.expanded)
   const include = new Set<string>()
-  for (const item of matches) {
+  for (const item of matches.value) {
     include.add(item.id)
     for (const ancestor of ancestors(library.index, item.id)) include.add(ancestor.id)
   }
@@ -64,11 +74,53 @@ const tabbableId = computed(() => {
   return rows.value[0]?.item.id ?? null
 })
 
-const menuFor = useItemActions({
-  rename: (item) => startRename(item),
-  move: (item) => emit('move', item),
-  tags: (item) => emit('tags', item),
+const menuFor = useItemActions({ rename: (item) => startRename(item) })
+
+// ---- Selection ------------------------------------------------------------------
+// The tree shares the selection with the browser. While searching, "select
+// all" takes only the matches, not the ancestors shown to give them context.
+const rowIds = computed(() => rows.value.map((row) => row.item.id))
+const matchIds = computed(() => {
+  if (!matches.value) return rowIds.value
+  const matched = new Set(matches.value.map((item) => item.id))
+  return rowIds.value.filter((id) => matched.has(id))
 })
+onBeforeUnmount(
+  selection.register('tree', { shown: () => rowIds.value, selectable: () => matchIds.value }),
+)
+const selecting = computed(() => selection.count > 0)
+
+function addToSelection(id: string | undefined) {
+  if (id && !selection.has(id)) selection.toggle(id)
+}
+
+/** Trashes the selection when the focused row is part of it, otherwise only that row. */
+function trashFrom(row: FlatRow) {
+  if (selection.has(row.item.id)) {
+    void bulk.trash(selection.orderedIds(), { notShown: selection.notShown('tree') })
+  } else void actions.trash(row.item.id)
+}
+
+function onTreeKey(event: KeyboardEvent) {
+  if (event.key.toLowerCase() !== 'a' || !(event.ctrlKey || event.metaKey) || event.altKey) return
+  if ((event.target as Element | null)?.closest('input, textarea')) return
+  event.preventDefault()
+  selection.selectAll('tree')
+}
+
+// When the sidebar toolbar disappears with focus inside it, keep focus in the tree.
+// The check runs before the toolbar is removed, so clearing from the browser's
+// own toolbar leaves focus to the browser instead of searching every tree row.
+watch(
+  () => selection.count === 0,
+  async (empty) => {
+    if (!empty || !document.activeElement?.closest('.selection-toolbar[data-surface="tree"]'))
+      return
+    await nextTick()
+    if (!document.activeElement || document.activeElement === document.body)
+      void focusRow(tabbableId.value)
+  },
+)
 
 // ---- Virtualisation (only for large libraries) -------------------------------
 const scrollTop = ref(0)
@@ -95,6 +147,19 @@ function onScroll(event: Event) {
 }
 
 // ---- Interaction --------------------------------------------------------------
+function onRowClick(event: MouseEvent, row: FlatRow) {
+  focusedId.value = row.item.id
+  if (event.shiftKey) selection.range(row.item.id, 'tree')
+  else if (event.ctrlKey || event.metaKey) selection.toggle(row.item.id)
+  else activate(row)
+}
+
+function onCheck(event: MouseEvent, row: FlatRow) {
+  focusedId.value = row.item.id
+  if (event.shiftKey) selection.range(row.item.id, 'tree')
+  else selection.toggle(row.item.id)
+}
+
 function activate(row: FlatRow) {
   focusedId.value = row.item.id
   if (isDocumentKind(row.item.kind)) void workspace.openDocument(row.item.id)
@@ -126,13 +191,17 @@ function onKey(event: KeyboardEvent, row: FlatRow) {
   const index = rows.value.findIndex((r) => r.item.id === row.item.id)
   switch (event.key) {
     case 'ArrowDown':
+    case 'ArrowUp': {
       event.preventDefault()
-      void focusRow(rows.value[index + 1]?.item.id)
+      const next = rows.value[index + (event.key === 'ArrowDown' ? 1 : -1)]?.item.id
+      // Shift+Arrow extends the selection with each row focus moves to.
+      if (event.shiftKey && next) {
+        addToSelection(row.item.id)
+        addToSelection(next)
+      }
+      void focusRow(next)
       break
-    case 'ArrowUp':
-      event.preventDefault()
-      void focusRow(rows.value[index - 1]?.item.id)
-      break
+    }
     case 'Home':
       event.preventDefault()
       void focusRow(rows.value[0]?.item.id)
@@ -152,9 +221,14 @@ function onKey(event: KeyboardEvent, row: FlatRow) {
       else void focusRow(row.item.parentId)
       break
     case 'Enter':
-    case ' ':
       event.preventDefault()
       activate(row)
+      break
+    case ' ':
+      // Space selects; Enter opens. Shift+Space selects the range from the last toggled row.
+      event.preventDefault()
+      if (event.shiftKey) selection.range(row.item.id, 'tree')
+      else selection.toggle(row.item.id)
       break
     case 'F2':
       event.preventDefault()
@@ -162,7 +236,7 @@ function onKey(event: KeyboardEvent, row: FlatRow) {
       break
     case 'Delete':
       event.preventDefault()
-      void actions.trash(row.item.id)
+      trashFrom(row)
       break
   }
 }
@@ -235,13 +309,26 @@ async function onDrop(event: DragEvent, row: FlatRow) {
   dragId.value = null
   drop.value = null
   if (!id || !target?.valid) return
-  if (target.zone === 'inside') {
-    await actions.move(id, row.item.id)
-    return
-  }
-  const siblings = library.children(row.item.parentId).filter((s) => s.id !== id)
-  const index = siblings.findIndex((s) => s.id === row.item.id)
-  await actions.move(id, row.item.parentId, target.zone === 'before' ? index : index + 1)
+  await actions.move(...dropPlacement(id, row, target.zone))
+}
+
+/**
+ * Where a drop puts the dragged item. Dropping onto a container appends it
+ * like any move (nothing happens if it is already there). Dropping before or
+ * after a row names the exact place, so dropping after the last row moves an
+ * item to the end even within its own parent.
+ */
+function dropPlacement(
+  id: string,
+  row: FlatRow,
+  zone: 'before' | 'inside' | 'after',
+): [string, string | null, Placement] {
+  if (zone === 'inside') return [id, row.item.id, { kind: 'append' }]
+  const parentId = row.item.parentId
+  if (zone === 'before') return [id, parentId, { kind: 'before', id: row.item.id }]
+  const siblings = library.children(parentId).filter((s) => s.id !== id)
+  const next = siblings[siblings.findIndex((s) => s.id === row.item.id) + 1]
+  return [id, parentId, next ? { kind: 'before', id: next.id } : { kind: 'end' }]
 }
 
 function onDragEnd() {
@@ -267,8 +354,11 @@ defineExpose({ startRename, focusRow })
         class="tree-scroll"
         role="tree"
         aria-label="Library"
+        aria-multiselectable="true"
+        :data-selecting="selecting || undefined"
         :aria-busy="library.status === 'loading'"
         @scroll.passive="onScroll"
+        @keydown="onTreeKey"
       >
         <div v-if="library.status === 'loading'" class="space-y-1 px-2 py-1" aria-hidden="true">
           <div v-for="n in 8" :key="n" class="flex h-[30px] items-center gap-2 px-2">
@@ -288,16 +378,18 @@ defineExpose({ startRename, focusRow })
             class="tree-row group/row"
             :data-row-id="row.item.id"
             :data-active="workspace.activeId === row.item.id || undefined"
+            :data-selected="selection.has(row.item.id) || undefined"
             :data-drop="drop?.id === row.item.id ? (drop.valid ? drop.zone : 'invalid') : undefined"
             :data-dragging="dragId === row.item.id || undefined"
             :aria-level="row.depth + 1"
             :aria-expanded="row.hasChildren ? row.expanded : undefined"
-            :aria-selected="workspace.activeId === row.item.id"
+            :aria-selected="selection.has(row.item.id)"
+            :aria-current="workspace.activeId === row.item.id ? 'page' : undefined"
             :aria-label="`${row.item.title}, ${itemLabel(row.item)}${row.item.favorite ? ', favourite' : ''}`"
             :tabindex="tabbableId === row.item.id ? 0 : -1"
             :draggable="renamingId !== row.item.id"
             :style="{ paddingLeft: `${0.375 + row.depth * 0.875}rem` }"
-            @click="activate(row)"
+            @click="onRowClick($event, row)"
             @keydown="onKey($event, row)"
             @focus="focusedId = row.item.id"
             @contextmenu="contextItem = row.item"
@@ -322,7 +414,22 @@ defineExpose({ startRename, focusRow })
               />
             </button>
             <span v-else class="w-5 flex-none" aria-hidden="true" />
-            <ItemIcon :kind="row.item.kind" :item="row.item" :open="row.expanded" />
+            <!-- The checkbox and the icon share one slot, so selecting never shifts the row. -->
+            <span class="tree-slot">
+              <ItemIcon
+                class="tree-icon"
+                :kind="row.item.kind"
+                :item="row.item"
+                :open="row.expanded"
+              />
+              <SelectCheckbox
+                class="tree-check"
+                tabindex="-1"
+                :checked="selection.has(row.item.id)"
+                :aria-label="`Select ${row.item.title}`"
+                @click.stop="onCheck($event, row)"
+              />
+            </span>
             <input
               v-if="renamingId === row.item.id"
               v-model="renameDraft"
@@ -465,6 +572,47 @@ defineExpose({ startRename, focusRow })
   background: var(--paper);
   font: inherit;
   outline: none;
+}
+/* Selected rows: a leading bar and a tint, distinct from the active row's weight. */
+.tree-row[data-selected] {
+  background: var(--selection);
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+.tree-row[data-selected][data-active] {
+  background: var(--sidebar-accent);
+}
+.tree-slot {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.tree-slot :deep(.tree-check) {
+  position: absolute;
+  opacity: 0;
+}
+/* With a fine pointer the checkbox replaces the icon on hover, focus or while selecting.
+   :deep() because the checkbox and icon components render their own roots. */
+.tree-row:hover .tree-slot :deep(.tree-check),
+.tree-row:focus-visible .tree-slot :deep(.tree-check),
+.tree-scroll[data-selecting] .tree-slot :deep(.tree-check) {
+  opacity: 1;
+}
+.tree-row:hover .tree-slot :deep(.tree-icon),
+.tree-row:focus-visible .tree-slot :deep(.tree-icon),
+.tree-scroll[data-selecting] .tree-slot :deep(.tree-icon) {
+  opacity: 0;
+}
+@media (hover: none) {
+  .tree-slot :deep(.tree-check) {
+    opacity: 1;
+  }
+  .tree-slot :deep(.tree-icon) {
+    opacity: 0;
+  }
 }
 .tree-fav {
   flex: none;

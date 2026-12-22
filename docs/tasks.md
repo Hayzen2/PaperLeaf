@@ -16,7 +16,7 @@ This document has two parts:
 
 - **Completed features** (C001 to C011): built and verified. Their former
   backlog IDs are kept for traceability.
-- **Feature backlog** (F001 to F016): features tracked in
+- **Feature backlog** (F001 to F017): features tracked in
   dependency-aware implementation order. Dependencies or performance
   findings may justify moving a feature earlier.
 
@@ -129,12 +129,36 @@ be finished first; completed features (C-numbers) are already in place.
     Verified on `feat/001-multi-tab-editing`. The save latency follow-up
     is recorded under D13. Merge requires separate approval.
 
-- [ ] **F002: Library Bulk Actions** (formerly F004)
-  - Built: multi-select in the library browser (checkboxes, Ctrl or
-    Cmd+click, Shift+click), export of the selection, Trash with one undo.
-  - Planned: move, tag and favourite several items at once.
-  - Planned: multi-select in the library tree.
-  - Depends on: none.
+- [x] **F002: Library Bulk Actions** (formerly F004)
+  - Built on `feat/002-library-bulk-actions`: one selection shared by the
+    library browser and tree, kept across folder navigation with "not shown"
+    counts; Space toggles and Enter opens in the tree; selection toolbars in
+    the browser (bottom bar) and sidebar footer.
+  - Built: move, tag, favourite, export and Trash several items at once.
+    Each change is one checked transaction that re-reads stored items and
+    their ancestors, so no stale value or cycle is written. Undo stays for at
+    least 10 seconds, pauses on hover and focus, never overwrites a later
+    change and checks the combined hierarchy. Schema v5 adds indexes on
+    root order and on parent and order, so finding a position does not
+    depend on library size.
+  - Built: single-item move, drag and drop, page reordering, tags,
+    favourite and Trash use the same checked operations; Trash confirmation
+    is a dialog; library reloads go through one update queue.
+  - Performance results approved: selection stays within 50 ms with 10,010
+    items under the tested conditions. This is not independently verified
+    under heavy load. See [verification](verification.md).
+  - Built: positions may be fractions, so a reorder writes only the moved
+    item. Single-item moves and reorders commit within 100 ms with 10,010
+    items, at the root and in one folder. The user approved two
+    exceptions: rebalancing about 10,000 identical positions (about 0.8 s),
+    and the index repair after a schema v3 build wrote (210–632 ms).
+  - Depends on: none. The branch already contains F001, whose guarded
+    writes it reuses, so it can reach `main` only after F001 is approved.
+  - Specification (revision 3):
+    [spec](../specs/002-library-bulk-actions/spec.md),
+    [design](../specs/002-library-bulk-actions/design.md) and
+    [implementation plan](../specs/002-library-bulk-actions/implementation-plan.md).
+    Merge requires separate approval.
 
 ### Handwriting and recognition
 
@@ -186,7 +210,7 @@ be finished first; completed features (C-numbers) are already in place.
 - [ ] **F010: Attachments Store** (formerly F022)
   - Planned: `attachments` store for image Blobs indexed by `documentId`
     and `sha256`, replacing data URLs inside documents, with a migration
-    (schema v5; v4 is taken by F001).
+    (schema v6 or later; v5 is taken by F002).
   - Depends on: F001.
 
 ### Search and background work
@@ -194,7 +218,7 @@ be finished first; completed features (C-numbers) are already in place.
 - [ ] **F011: Full-text Search** (formerly F009)
   - Built: in-memory filter over title, tags (`#tag`) and excerpt.
   - Planned: full-text index built in a Web Worker.
-  - Planned: multi-entry `*tags` index on `items`, shipped in schema v5
+  - Planned: multi-entry `*tags` index on `items`, shipped in schema v6
     with F010 or in a later version.
   - Depends on: F010 (schema version order).
 
@@ -231,9 +255,17 @@ be finished first; completed features (C-numbers) are already in place.
   - Depends on: F012 and F013, so budgets reflect the finished main-thread
     and memory work.
 
-**Total: 16 backlog features; 11 completed features.**
+- [ ] **F017: Library Tree in Tall Windows**
+  - Problem: with more than 150 rows, the tree assumes a 600 px viewport
+    until it is first scrolled, so a very tall window shows blank space at
+    the bottom. The fault is older than F002 and also on `main`.
+  - Planned: measure the viewport when the tree appears and when its size
+    changes, with a browser test in a tall window.
+  - Depends on: none.
 
-Schema changes (F001, F009, F010, F011) must ship with a versioned, transactional,
+**Total: 17 backlog features; 11 completed features.**
+
+Schema changes (F001, F002, F009, F010, F011) must ship with a versioned, transactional,
 idempotent migration and a matching backup upgrade. Storage errors, privacy
 and resource limits are handled with each feature, not deferred to a later
 hardening pass.
@@ -269,6 +301,9 @@ specs/
 │   ├── design.md
 │   └── implementation-plan.md
 ├── 002-library-bulk-actions/
+│   ├── spec.md
+│   ├── design.md
+│   └── implementation-plan.md
 ├── 003-ink-input-and-hardware-verification/
 ├── 004-model-management-and-integrity/
 ├── 005-on-device-recognition-engine/

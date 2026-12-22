@@ -105,7 +105,7 @@ test('a newer Paperleaf in another tab asks this tab to reload', async ({ page, 
   await other.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const request = indexedDB.open('paperleaf', 50)
+        const request = indexedDB.open('paperleaf', 60)
         request.onsuccess = () => {
           request.result.close()
           resolve()

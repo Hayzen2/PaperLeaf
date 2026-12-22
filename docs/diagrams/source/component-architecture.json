@@ -30,142 +30,124 @@
       "type": "frontend",
       "label": "Workspace manager",
       "sublabel": "shell, tabs, palette",
-      "explanation": "WorkspaceShell.vue, workspaceStore.ts and CommandPalette.vue: layout, tabs (max 12), shortcuts, page-hide journaling and lazy loading of the editor, settings and side panel. The command palette is part of the workspace and uses the Search filter.",
-      "pos": [40, 40],
-      "size": [1197, 64]
+      "explanation": "WorkspaceShell.vue, workspaceStore.ts and CommandPalette.vue: layout, tabs (max 12), shortcuts, page-hide journaling and lazy loading of the editor, settings and side panel. The command palette is part of the workspace and uses the Search filter."
     },
     {
       "id": "library",
       "type": "backend",
       "label": "Library manager",
       "sublabel": "one tree of items",
-      "explanation": "libraryStore.ts, tree.ts, libraryRepository.ts and migrate.ts. Notes, notebooks (loose collections or manuscripts), folders, chapters, sections and pages are one LibraryItem tree linked by parentId. Templates only set a notebook's structure, default writing mode and paper; the writing mode of each note or chapter decides whether it opens in the text editor or the handwritten page stack.",
-      "pos": [40, 180],
-      "size": [165, 64]
+      "explanation": "libraryStore.ts, tree.ts, libraryRepository.ts and migrate.ts. Notes, notebooks (loose collections or manuscripts), folders, chapters, sections and pages are one LibraryItem tree linked by parentId. Templates only set a notebook's structure, default writing mode and paper; the writing mode of each note or chapter decides whether it opens in the text editor or the handwritten page stack. Its update queue applies own commits and reloads from other tabs in order, re-reading IndexedDB and re-applying pending optimistic patches."
+    },
+    {
+      "id": "selection",
+      "type": "frontend",
+      "label": "Selection store",
+      "sublabel": "ids shared by tree and browser",
+      "explanation": "selectionStore.ts and SelectionToolbar.vue: one selection per tab, held as ids in memory, with the selection toolbars in the browser and sidebar."
+    },
+    {
+      "id": "bulk",
+      "type": "backend",
+      "label": "Bulk operations",
+      "sublabel": "one operation, Undo records",
+      "explanation": "bulkStore.ts runs one move, tag, favourite or Trash operation per tab and keeps the last 10 Undo records. bulkRepository.ts loads on first use and does each change in one checked transaction from stored rows, with field stamps for conflict-safe Undo."
     },
     {
       "id": "search",
       "type": "backend",
       "label": "Search",
       "sublabel": "in-memory metadata filter",
-      "explanation": "The command palette and library filter match title, tags and the stored excerpt of loaded items. There is no full-text index yet.",
-      "pos": [40, 320],
-      "size": [165, 64]
+      "explanation": "The command palette and library filter match title, tags and the stored excerpt of loaded items. There is no full-text index yet."
     },
     {
       "id": "editor",
       "type": "frontend",
       "label": "Editor engine",
       "sublabel": "Tiptap + ProseMirror",
-      "explanation": "DocumentEditor.vue is lazy-loaded and kept alive for up to 6 tabs. It only pushes JSON to the document store after a transaction that changed the document.",
-      "pos": [298, 180],
-      "size": [165, 64]
+      "explanation": "DocumentEditor.vue is lazy-loaded and kept alive for up to 6 tabs. It only pushes JSON to the document store after a transaction that changed the document."
     },
     {
       "id": "code",
       "type": "backend",
       "label": "Code block extension",
       "sublabel": "lowlight, lazy languages",
-      "explanation": "codeBlock.ts and CodeBlockView.vue. Highlight.js grammars are registered with lowlight on first use.",
-      "pos": [556, 180],
-      "size": [165, 64]
+      "explanation": "codeBlock.ts and CodeBlockView.vue. Highlight.js grammars are registered with lowlight on first use."
     },
     {
       "id": "ink",
       "type": "backend",
       "label": "Handwriting engine",
       "sublabel": "ink block, pointer input",
-      "explanation": "inkBlock.ts, InkBlockView.vue, inkStore.ts and geometry.ts: pointer capture, coalesced events, eraser, lasso, shapes and packed stroke encoding stored in the node attrs.",
-      "pos": [814, 320],
-      "size": [165, 64]
+      "explanation": "inkBlock.ts, InkBlockView.vue, inkStore.ts and geometry.ts: pointer capture, coalesced events, eraser, lasso, shapes and packed stroke encoding stored in the node attrs."
     },
     {
       "id": "renderer",
       "type": "backend",
       "label": "Stroke renderer",
       "sublabel": "Canvas 2D",
-      "explanation": "renderer.ts draws pressure-aware strokes on a base and a live canvas. It is free of Vue so it can run per pointer event.",
-      "pos": [1072, 320],
-      "size": [165, 64]
+      "explanation": "renderer.ts draws pressure-aware strokes on a base and a live canvas. It is free of Vue so it can run per pointer event."
     },
     {
       "id": "assist",
       "type": "backend",
       "label": "Writing assistance engine",
       "sublabel": "decorations, suggestions",
-      "explanation": "writingAssist.ts (ProseMirror plugin) and spellClient.ts. Skips code and ink blocks; debounces checks.",
-      "pos": [556, 320],
-      "size": [165, 64]
+      "explanation": "writingAssist.ts (ProseMirror plugin) and spellClient.ts. Skips code and ink blocks; debounces checks."
     },
     {
       "id": "recog",
       "type": "backend",
       "label": "Recognition adapter",
       "sublabel": "native, preview, model",
-      "explanation": "recognitionService.ts with nativeEngine.ts and workerEngine.ts. Holds one engine at a time and releases it after 60 s idle.",
-      "pos": [814, 460],
-      "size": [165, 64]
+      "explanation": "recognitionService.ts with nativeEngine.ts and workerEngine.ts. Holds one engine at a time and releases it after 60 s idle."
     },
     {
       "id": "models",
       "type": "backend",
       "label": "Model manager",
       "sublabel": "catalog, state, licences",
-      "explanation": "modelStore.ts, modelCatalog.ts and modelState.ts. Refuses downloads until a model has an approved licence, source and SHA-256.",
-      "pos": [1072, 460],
-      "size": [165, 64]
+      "explanation": "modelStore.ts, modelCatalog.ts and modelState.ts. Refuses downloads until a model has an approved licence, source and SHA-256."
     },
     {
       "id": "docs",
       "type": "backend",
       "label": "Document engine",
       "sublabel": "autosave, versions, recovery",
-      "explanation": "The document store checks revisions, queues saves and keeps edits during conflicts. The coordinator rechecks loaded documents after messages, focus and page restoration.",
-      "pos": [298, 320],
-      "size": [165, 64]
+      "explanation": "The document store checks revisions, queues saves and keeps edits during conflicts. The coordinator rechecks loaded documents after messages, focus and page restoration."
     },
     {
       "id": "export",
       "type": "backend",
       "label": "Export and backup manager",
       "sublabel": "MD, EPUB, PDF, JSON backup",
-      "explanation": "exportService.ts, print.ts and useExport.ts: export of any note, chapter, folder or whole notebook to Markdown (a .zip with handwriting as SVG images), EPUB and print-to-PDF; manuscripts add a cover, contents and page numbers. JSON backup, restore (merge or replace in one transaction, upgrading legacy book items) and Markdown/text/HTML import. Started from workspace menus and Settings > Data. Runs on the main thread and yields between documents.",
-      "pos": [40, 600],
-      "size": [165, 64]
+      "explanation": "exportService.ts, print.ts and useExport.ts: export of any note, chapter, folder or whole notebook to Markdown (a .zip with handwriting as SVG images), EPUB and print-to-PDF; manuscripts add a cover, contents and page numbers. JSON backup, restore (merge or replace in one transaction, upgrading legacy book items) and Markdown/text/HTML import. Started from workspace menus and Settings > Data. Runs on the main thread and yields between documents."
     },
     {
       "id": "repo",
       "type": "backend",
       "label": "Storage repository",
       "sublabel": "Dexie tables, migrations",
-      "explanation": "storage/db.ts, documentRepository.ts and libraryRepository.ts.",
-      "pos": [40, 740],
-      "size": [1197, 64]
+      "explanation": "storage/db.ts, documentRepository.ts, libraryRepository.ts and bulkRepository.ts. Every write goes through guardedWrite, which checks the database generation in the same transaction."
     },
     {
       "id": "spellw",
       "type": "messagebus",
       "label": "Spelling worker",
-      "sublabel": "nspell dictionary",
-      "pos": [556, 460],
-      "size": [165, 64]
+      "sublabel": "nspell dictionary"
     },
     {
       "id": "recw",
       "type": "messagebus",
       "label": "Recognition worker",
       "sublabel": "line image prep",
-      "tag": "inference planned",
-      "pos": [814, 600],
-      "size": [165, 64]
+      "tag": "inference planned"
     },
     {
       "id": "idb",
       "type": "database",
       "label": "IndexedDB",
-      "sublabel": "database paperleaf v2",
-      "pos": [556, 880],
-      "size": [165, 64]
+      "sublabel": "database paperleaf, schema v4"
     }
   ],
   "connections": [
@@ -173,139 +155,130 @@
       "id": "ws-library",
       "from": "workspace",
       "to": "library",
-      "label": "open, move, trash",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "label": "open, move, trash"
     },
     {
       "id": "ws-editor",
       "from": "workspace",
       "to": "editor",
       "label": "mount tab",
-      "variant": "emphasis",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "variant": "emphasis"
     },
     {
       "id": "search-library",
       "from": "search",
       "to": "library",
-      "label": "reads items",
-      "fromSide": "top",
-      "toSide": "bottom"
+      "label": "reads items"
     },
     {
       "id": "editor-code",
       "from": "editor",
-      "to": "code",
-      "fromSide": "right",
-      "toSide": "left"
+      "to": "code"
     },
     {
       "id": "editor-ink",
       "from": "editor",
       "to": "ink",
-      "label": "ink blocks",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "label": "ink blocks"
     },
     {
       "id": "ink-renderer",
       "from": "ink",
       "to": "renderer",
-      "label": "draw",
-      "fromSide": "right",
-      "toSide": "left"
+      "label": "draw"
     },
     {
       "id": "ink-recog",
       "from": "ink",
       "to": "recog",
-      "label": "Smart Pen",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "label": "Smart Pen"
     },
     {
       "id": "editor-assist",
       "from": "editor",
-      "to": "assist",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "to": "assist"
     },
     {
       "id": "editor-docs",
       "from": "editor",
       "to": "docs",
       "label": "JSON on change",
-      "variant": "emphasis",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "variant": "emphasis"
     },
     {
       "id": "models-recog",
       "from": "models",
       "to": "recog",
-      "label": "activate",
-      "fromSide": "left",
-      "toSide": "right"
+      "label": "activate"
     },
     {
       "id": "assist-spellw",
       "from": "assist",
       "to": "spellw",
       "label": "postMessage",
-      "variant": "dashed",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "variant": "dashed"
     },
     {
       "id": "recog-recw",
       "from": "recog",
       "to": "recw",
       "label": "postMessage",
-      "variant": "dashed",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "variant": "dashed"
     },
     {
       "id": "docs-repo",
       "from": "docs",
       "to": "repo",
-      "variant": "emphasis",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "variant": "emphasis"
     },
     {
       "id": "library-repo",
       "from": "library",
-      "to": "repo",
-      "fromSide": "left",
-      "toSide": "left"
+      "to": "repo"
     },
     {
       "id": "export-repo",
       "from": "export",
       "to": "repo",
-      "label": "bulk read, write",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "label": "bulk read, write"
     },
     {
       "id": "models-repo",
       "from": "models",
       "to": "repo",
-      "label": "model records",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "label": "model records"
     },
     {
       "id": "repo-idb",
       "from": "repo",
       "to": "idb",
       "label": "transactions",
-      "variant": "emphasis",
-      "fromSide": "bottom",
-      "toSide": "top"
+      "variant": "emphasis"
+    },
+    {
+      "id": "ws-selection",
+      "from": "workspace",
+      "to": "selection",
+      "label": "select"
+    },
+    {
+      "id": "selection-bulk",
+      "from": "selection",
+      "to": "bulk",
+      "label": "selected ids"
+    },
+    {
+      "id": "bulk-repo",
+      "from": "bulk",
+      "to": "repo",
+      "label": "checked tx",
+      "variant": "emphasis"
+    },
+    {
+      "id": "bulk-library",
+      "from": "bulk",
+      "to": "library",
+      "label": "refresh ids"
     }
   ],
   "cards": [
@@ -327,5 +300,8 @@
         "Full-text search index"
       ]
     }
-  ]
+  ],
+  "layout": {
+    "mode": "auto"
+  }
 }

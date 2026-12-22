@@ -37,6 +37,11 @@ export interface LibraryItem {
   title: string
   /** Sort position among siblings. */
   order: number
+  /**
+   * Copy of `order` on root items outside the Trash, for the root index. The
+   * storage layer sets and removes it on every write; nothing else should.
+   */
+  rootOrder?: number
   favorite: boolean
   tags: string[]
   createdAt: number
@@ -71,6 +76,34 @@ export interface LibraryItem {
    * loads, which keeps the page stack free of layout shifts.
    */
   page?: Partial<PageSettings>
+  /**
+   * Id of the last operation that changed each stamped field. Undo compares
+   * these with its own operation id, so it can tell whether anything changed
+   * the field since, even when the value was later changed back. New rows
+   * and rows restored from a backup carry none, so they never match an Undo.
+   */
+  stamps?: Partial<Record<StampedField, string>>
+}
+
+/**
+ * Fields that Undo can revert: `place` covers `parentId` and `order`, and
+ * `trash` covers `trashedAt`.
+ */
+export type StampedField = 'favorite' | 'tags' | 'place' | 'trash'
+
+/**
+ * Removes the fields that only mean something in the database that wrote
+ * them: Undo stamps and the root index field. For backups and for rows that
+ * are created or re-created from another row.
+ */
+export function withoutLocalFields<T extends { stamps?: unknown; rootOrder?: unknown }>(
+  row: T,
+): Omit<T, 'stamps' | 'rootOrder'> {
+  if (!('stamps' in row) && !('rootOrder' in row)) return row
+  const copy = { ...row }
+  delete copy.stamps
+  delete copy.rootOrder
+  return copy
 }
 
 /**

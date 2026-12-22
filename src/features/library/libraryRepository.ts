@@ -2,11 +2,21 @@ import { guardedWrite } from '../../storage/guardedWrite'
 import { withFreshRevision } from '../documents/revision'
 import type { JSONContent } from '@tiptap/core'
 import { db } from '../../storage/db'
+import { hasStaleRootOrder } from '../../storage/rootOrder'
 import { createId } from '../../lib/id'
 import type { DocumentRecord } from '../documents/types'
 import { emptyDocument } from '../documents/text'
-import { isDocumentKind, type ItemKind, type LegacyLibraryItem, type LibraryItem } from './types'
+import {
+  isDocumentKind,
+  withoutLocalFields,
+  type ItemKind,
+  type LegacyLibraryItem,
+  type LibraryItem,
+} from './types'
 import { upgradeLegacyItems } from './migrate'
+import { stampChanges, stamped } from './bulk'
+import { validOrder } from './order'
+import { repairOrders } from './tree'
 
 const SEEDED_KEY = 'paperleaf.seeded'
 
@@ -18,7 +28,7 @@ const SEEDED_KEY = 'paperleaf.seeded'
  * databases), so a legacy `book` may appear after the upgrade has run.
  */
 export async function loadLibrary(): Promise<LibraryItem[]> {
-  const stored = await db.items.toArray()
+  const stored = await readAllItems()
   const { items, changed } = upgradeLegacyItems(stored as LegacyLibraryItem[])
   if (changed.length)
     return guardedWrite([db.items], async () => {
@@ -36,6 +46,38 @@ export async function loadLibrary(): Promise<LibraryItem[]> {
     await db.documents.bulkAdd(sample.documents.map(withFreshRevision))
   })
   markSeeded()
+  return db.items.toArray()
+}
+
+/**
+ * Gives items with an unusable position a valid one and corrects the root
+ * index. Call it inside a read/write transaction. A new position is stamped
+ * like any other move, so an older Undo does not overwrite it.
+ */
+export async function repairPositions(items = db.items): Promise<void> {
+  const rows = await items.toArray()
+  const opId = createId('op')
+  const moved = repairOrders(rows).map((row) => stamped(row, 'place', opId))
+  const ids = new Set(moved.map((row) => row.id))
+  const stale = rows.filter((row) => !ids.has(row.id) && hasStaleRootOrder(row))
+  if (moved.length || stale.length) await items.bulkPut([...moved, ...stale])
+}
+
+/**
+ * Every item. An older build can leave the root index out of date and a
+ * damaged file can hold unusable positions; reading the whole library is the
+ * one moment when that can be noticed for free, so it is repaired here.
+ * A failed repair must not hide the library: moves check the index entries
+ * they use again.
+ */
+export async function readAllItems(): Promise<LibraryItem[]> {
+  const rows = await db.items.toArray()
+  if (!rows.some((row) => hasStaleRootOrder(row) || !validOrder(row.order))) return rows
+  try {
+    await guardedWrite([db.items], () => repairPositions())
+  } catch {
+    return rows
+  }
   return db.items.toArray()
 }
 
@@ -118,13 +160,19 @@ export async function createItem(input: NewItemInput): Promise<LibraryItem> {
   return item
 }
 
+/**
+ * Writes metadata patches in one transaction. A patch that changes a field
+ * Undo can revert (favourite, tags, place or Trash) also stamps that field
+ * with a fresh id, so an older Undo record knows the field changed since.
+ */
 export async function patchItems(
   patches: { id: string; changes: Partial<LibraryItem> }[],
 ): Promise<void> {
+  const opId = createId('op')
   await guardedWrite([db.items, db.documents], async () => {
     for (const { id, changes } of patches) {
       if (changes.title !== undefined) throw Error('Use a checked rename')
-      await db.items.update(id, changes)
+      await db.items.update(id, stampChanges(changes, opId) as Partial<LibraryItem>)
     }
   })
 }
@@ -152,8 +200,9 @@ export async function duplicateItems(
 ): Promise<LibraryItem[]> {
   const idMap = new Map(sources.map((item) => [item.id, createId(item.kind)]))
   const now = Date.now()
+  // Copies are new rows: they must not inherit the source's Undo stamps.
   const copies = sources.map((item, i) => ({
-    ...item,
+    ...withoutLocalFields(item),
     ...(i === 0 ? rootChanges : {}),
     id: idMap.get(item.id)!,
     parentId:

@@ -1,4 +1,5 @@
 import { useLibraryStore } from '../library/libraryStore'
+import { useBulkStore } from '../library/bulkStore'
 import { writingOf, type LibraryItem, type WritingMode } from '../library/types'
 import { pageDimensionsPx, type PageSettings } from '../paper/paper'
 import { useSettingsStore } from '../settings/settingsStore'
@@ -117,13 +118,22 @@ export function useNotebooks() {
   }
 
   /**
-   * Moves an item to a position among its visible (not trashed) siblings.
-   * The store's positions count trashed siblings too, so map between them.
+   * Moves an item to a position among its visible (not trashed) siblings,
+   * through the shared checked move. The position is sent as the sibling to
+   * insert before, so the move stays correct if another tab reorders pages
+   * meanwhile; when there is none, the item goes to the end.
    */
   async function placeAt(id: string, parentId: string, visibleIndex: number) {
-    const raw = (library.index.children.get(parentId) ?? []).filter((item) => item.id !== id)
-    const anchor = raw.filter((item) => !item.trashedAt)[visibleIndex]
-    await library.move(id, parentId, anchor ? raw.indexOf(anchor) : raw.length)
+    const others = library.children(parentId).filter((item) => item.id !== id)
+    const anchor = others[visibleIndex]
+    await useBulkStore().run(
+      {
+        kind: 'move',
+        destination: parentId,
+        placement: anchor ? { kind: 'before', id: anchor.id } : { kind: 'end' },
+      },
+      [id],
+    )
   }
 
   return {

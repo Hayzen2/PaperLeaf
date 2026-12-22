@@ -1,0 +1,240 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow N: library selection",
+    "locale": "en",
+    "output": "docs/diagrams/library-selection-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person or browser"
+        },
+        "frontend": {
+          "label": "UI step (main thread)"
+        },
+        "backend": {
+          "label": "Application logic (main thread)"
+        },
+        "database": {
+          "label": "Local storage"
+        },
+        "security": {
+          "label": "Failure or guard"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "user",
+      "label": "User"
+    },
+    {
+      "id": "ui",
+      "label": "Browser and tree"
+    },
+    {
+      "id": "store",
+      "label": "Selection store (one per tab)"
+    },
+    {
+      "id": "lib",
+      "label": "Library in memory"
+    },
+    {
+      "id": "fail",
+      "label": "Guard",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": ["input", "reduce", "store", "toolbar", "action", "result"],
+  "nodes": [
+    {
+      "id": "input",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Select items",
+      "sublabel": "checkbox, Space, Shift, Ctrl+A",
+      "explanation": "Checkboxes, Ctrl or Cmd+click and Shift+click in both surfaces; in the tree Space toggles, Shift+Space and Shift+Arrow extend a range and Ctrl or Cmd+A selects every shown row. Enter opens the item instead."
+    },
+    {
+      "id": "reduce",
+      "lane": "ui",
+      "col": 1,
+      "type": "frontend",
+      "label": "Apply to shown rows",
+      "sublabel": "toggle, range in shown order",
+      "explanation": "Each surface registers the ids it shows in order. Ranges follow that order from the anchor; while searching, only matches can be selected."
+    },
+    {
+      "id": "store",
+      "lane": "store",
+      "col": 2,
+      "type": "backend",
+      "label": "Selection store",
+      "sublabel": "ids only, never stored",
+      "explanation": "selectionStore.ts keeps a set of ids and an anchor in memory, shared by the browser and the tree. It is not written to IndexedDB and starts empty in a new tab."
+    },
+    {
+      "id": "toolbar",
+      "lane": "ui",
+      "col": 3,
+      "type": "frontend",
+      "label": "Selection toolbars",
+      "sublabel": "N selected · M not shown",
+      "explanation": "The browser shows a bottom bar and the tree replaces the sidebar footer. Both count selected items that their surface does not show, and a live region announces changes."
+    },
+    {
+      "id": "action",
+      "lane": "store",
+      "col": 4,
+      "type": "backend",
+      "label": "Bulk action",
+      "sublabel": "Move, Tags, Favourites, Export, Trash",
+      "explanation": "Every originally selected id goes to the bulk store; the transaction works out which are top-level and visible from stored rows."
+    },
+    {
+      "id": "result",
+      "lane": "user",
+      "col": 5,
+      "type": "external",
+      "label": "Result and Undo",
+      "sublabel": "toast; selection kept or pruned"
+    },
+    {
+      "id": "navigate",
+      "lane": "user",
+      "col": 2,
+      "type": "external",
+      "label": "Navigate, collapse, search",
+      "sublabel": "selection kept"
+    },
+    {
+      "id": "clear",
+      "lane": "user",
+      "col": 3,
+      "type": "external",
+      "label": "Esc or Clear",
+      "sublabel": "empties the selection"
+    },
+    {
+      "id": "reload",
+      "lane": "lib",
+      "col": 2,
+      "type": "database",
+      "label": "Library update queue",
+      "sublabel": "own commit or other tab"
+    },
+    {
+      "id": "prune",
+      "lane": "lib",
+      "col": 3,
+      "type": "backend",
+      "label": "Prune",
+      "sublabel": "deleted, trashed, detached",
+      "explanation": "Ids leave the selection only when their item no longer exists, is in Trash or is under a missing parent. Moves and renames keep them."
+    },
+    {
+      "id": "confirm",
+      "lane": "fail",
+      "col": 4,
+      "type": "security",
+      "label": "Confirm Trash",
+      "sublabel": "items not shown are counted",
+      "explanation": "Trash always asks when the selection holds items the surface does not show, even with the confirmation setting off."
+    }
+  ],
+  "edges": [
+    {
+      "id": "input-reduce",
+      "from": "input",
+      "to": "reduce",
+      "role": "main"
+    },
+    {
+      "id": "reduce-store",
+      "from": "reduce",
+      "to": "store",
+      "role": "main"
+    },
+    {
+      "id": "store-toolbar",
+      "from": "store",
+      "to": "toolbar",
+      "role": "main"
+    },
+    {
+      "id": "toolbar-action",
+      "from": "toolbar",
+      "to": "action",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "action-result",
+      "from": "action",
+      "to": "result",
+      "role": "main"
+    },
+    {
+      "id": "navigate-store",
+      "from": "navigate",
+      "to": "store",
+      "role": "branch",
+      "label": "keeps ids"
+    },
+    {
+      "id": "clear-store",
+      "from": "clear",
+      "to": "store",
+      "role": "branch",
+      "label": "clear"
+    },
+    {
+      "id": "reload-prune",
+      "from": "reload",
+      "to": "prune",
+      "role": "branch",
+      "label": "items changed"
+    },
+    {
+      "id": "prune-store",
+      "from": "prune",
+      "to": "store",
+      "role": "return",
+      "label": "remove ids"
+    },
+    {
+      "id": "action-confirm",
+      "from": "action",
+      "to": "confirm",
+      "role": "error",
+      "label": "Trash, hidden items",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Built",
+      "items": [
+        "One selection per tab shared by the library browser and tree, held as ids in memory",
+        "Selection survives folder navigation, collapse and search; toolbars count hidden selected items",
+        "Selected rows use aria-selected; the open document uses aria-current",
+        "Folders over 150 items render only the rows near the viewport"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Not shared",
+      "items": [
+        "Other tabs keep their own selection",
+        "Drag and drop moves one item, not the selection"
+      ]
+    }
+  ]
+}
