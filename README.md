@@ -29,6 +29,9 @@ database server, backend, API key, account, or LLM is required.
   Recent, favourites, tags (`#tag` search), trash and restore, list/grid views,
   drag-and-drop, context menus, move, duplicate and rename. First-run sample
   content is synthetic and tagged `sample`.
+- Multi-select shared by the library tree and browser (checkboxes, Space,
+  Shift and Ctrl or Cmd). Move, tag, favourite, export or trash the selection
+  at once, with an Undo that never overwrites a later change.
 - Editor (Tiptap): fonts, sizes, colours, headings, alignment, indentation, line
   spacing, lists, checklists, tables, images, links, quotes, find and replace,
   word counts, zoom, paper sizes (A3 to Legal, custom), orientation, margins, paper

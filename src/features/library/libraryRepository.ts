@@ -5,8 +5,15 @@ import { db } from '../../storage/db'
 import { createId } from '../../lib/id'
 import type { DocumentRecord } from '../documents/types'
 import { emptyDocument } from '../documents/text'
-import { isDocumentKind, type ItemKind, type LegacyLibraryItem, type LibraryItem } from './types'
+import {
+  isDocumentKind,
+  withoutStamps,
+  type ItemKind,
+  type LegacyLibraryItem,
+  type LibraryItem,
+} from './types'
 import { upgradeLegacyItems } from './migrate'
+import { stampChanges } from './bulk'
 
 const SEEDED_KEY = 'paperleaf.seeded'
 
@@ -118,13 +125,19 @@ export async function createItem(input: NewItemInput): Promise<LibraryItem> {
   return item
 }
 
+/**
+ * Writes metadata patches in one transaction. A patch that changes a field
+ * Undo can revert (favourite, tags, place or Trash) also stamps that field
+ * with a fresh id, so an older Undo record knows the field changed since.
+ */
 export async function patchItems(
   patches: { id: string; changes: Partial<LibraryItem> }[],
 ): Promise<void> {
+  const opId = createId('op')
   await guardedWrite([db.items, db.documents], async () => {
     for (const { id, changes } of patches) {
       if (changes.title !== undefined) throw Error('Use a checked rename')
-      await db.items.update(id, changes)
+      await db.items.update(id, stampChanges(changes, opId) as Partial<LibraryItem>)
     }
   })
 }
@@ -152,8 +165,9 @@ export async function duplicateItems(
 ): Promise<LibraryItem[]> {
   const idMap = new Map(sources.map((item) => [item.id, createId(item.kind)]))
   const now = Date.now()
+  // Copies are new rows: they must not inherit the source's Undo stamps.
   const copies = sources.map((item, i) => ({
-    ...item,
+    ...withoutStamps(item),
     ...(i === 0 ? rootChanges : {}),
     id: idMap.get(item.id)!,
     parentId:

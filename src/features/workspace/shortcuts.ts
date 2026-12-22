@@ -50,8 +50,13 @@ export const shortcutGroups: { title: string; items: ShortcutItem[] }[] = [
     items: [
       { label: 'Move through items', keys: ['↑', '↓'] },
       { label: 'Expand / collapse', keys: ['→', '←'] },
+      { label: 'Open item', keys: ['Enter'] },
+      { label: 'Select or deselect item', keys: ['Space'] },
+      { label: 'Select a range', keys: ['Shift+Space', 'Shift+↑', 'Shift+↓'] },
+      { label: 'Select all shown items', keys: ['Mod+A'] },
+      { label: 'Clear selection', keys: ['Esc'] },
       { label: 'Rename', keys: ['F2'] },
-      { label: 'Move to Trash', keys: ['Delete'] },
+      { label: 'Move selected items to Trash', keys: ['Delete'] },
     ],
   },
 ]

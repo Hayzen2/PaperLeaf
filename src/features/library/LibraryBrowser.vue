@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { useEventListener } from '@vueuse/core'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
 import {
   ChevronRight,
   LayoutGrid,
@@ -10,35 +10,28 @@ import {
   FolderPlus,
   NotebookText,
   FileText,
-  Download,
-  Trash2,
-  X,
 } from '@lucide/vue'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { formatRelative, pluralize } from '@/lib/format'
 import { useLibraryStore } from './libraryStore'
+import SelectCheckbox from './SelectCheckbox.vue'
 import { useWorkspaceStore } from '../workspace/workspaceStore'
 import { useLibraryActions } from './useLibraryActions'
 import { useItemActions } from './itemActions'
+import { useSelectionStore } from './selectionStore'
 import { ancestors } from './tree'
 import { isDocumentKind, itemLabel, type LibraryItem } from './types'
 import ItemIcon from './ItemIcon.vue'
 import CreateMenuContent from './CreateMenuContent.vue'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Checkbox } from '@/components/ui/checkbox'
-import { useExport, type ExportFormat } from '../export/useExport'
+import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import ActionMenuItems from './ActionMenuItems.vue'
-import MoveDialog from './MoveDialog.vue'
-import TagsDialog from './TagsDialog.vue'
+import SelectionToolbar from './SelectionToolbar.vue'
+import { useRowWindow } from './useRowWindow'
 
 const library = useLibraryStore()
 const workspace = useWorkspaceStore()
 const actions = useLibraryActions()
+const selection = useSelectionStore()
 
 const folderId = ref<string | null>(null)
 const folder = computed(() => library.get(folderId.value) ?? null)
@@ -46,95 +39,56 @@ const crumbs = computed(() =>
   folder.value ? [...ancestors(library.index, folder.value.id), folder.value] : [],
 )
 const items = computed(() => library.children(folderId.value))
+const itemIds = computed(() => items.value.map((item) => item.id))
 const contextItem = ref<LibraryItem | null>(null)
-const moveOpen = ref(false)
-const tagsOpen = ref(false)
-const renameTarget = ref<LibraryItem | null>(null)
 
 const menuFor = useItemActions({
   rename: (item) => {
     const title = window.prompt('Rename', item.title)
     if (title !== null) void actions.rename(item.id, title)
-    renameTarget.value = null
-  },
-  move: (item) => {
-    contextItem.value = item
-    moveOpen.value = true
-  },
-  tags: (item) => {
-    contextItem.value = item
-    tagsOpen.value = true
   },
 })
 
 // ---- Selection ---------------------------------------------------------------------
-// Checkboxes, Ctrl/Cmd+click and Shift+click select items in the open folder for
-// export or Trash. A plain click still opens the item.
-const selected = ref<ReadonlySet<string>>(new Set())
-const anchorId = ref<string | null>(null)
-const selectedItems = computed(() => items.value.filter((item) => selected.value.has(item.id)))
-const allSelected = computed(
-  () => items.value.length > 0 && selectedItems.value.length === items.value.length,
-)
-const selectAllState = computed(() =>
-  allSelected.value ? true : selectedItems.value.length ? 'indeterminate' : false,
+// The selection is shared with the library tree and kept when the open folder
+// changes. Checkboxes, Ctrl/Cmd+click and Shift+click select; a plain click
+// still opens the item.
+onBeforeUnmount(
+  selection.register('browser', { shown: () => itemIds.value, selectable: () => itemIds.value }),
 )
 
-function clearSelection() {
-  selected.value = new Set()
-  anchorId.value = null
-}
-
+const selectAllState = computed(() => selection.selectAllState('browser'))
 function toggleAll() {
-  selected.value = allSelected.value ? new Set() : new Set(items.value.map((item) => item.id))
+  if (selection.allSelected('browser')) selection.deselectShown('browser')
+  else selection.selectAll('browser')
 }
 
 /** Toggles one item, or with Shift selects the range from the last toggled item. */
 function select(item: LibraryItem, range = false) {
-  const next = new Set(selected.value)
-  const anchor =
-    range && anchorId.value ? items.value.findIndex((i) => i.id === anchorId.value) : -1
-  if (anchor >= 0) {
-    const end = items.value.findIndex((i) => i.id === item.id)
-    const [from, to] = anchor < end ? [anchor, end] : [end, anchor]
-    for (const i of items.value.slice(from, to + 1)) next.add(i.id)
-  } else {
-    if (next.has(item.id)) next.delete(item.id)
-    else next.add(item.id)
-    anchorId.value = item.id
-  }
-  selected.value = next
+  if (range) selection.range(item.id, 'browser')
+  else selection.toggle(item.id)
 }
 
-// Selection belongs to the open folder; drop items that left it.
-watch(folderId, clearSelection)
-watch(items, (list) => {
-  const ids = new Set(list.map((item) => item.id))
-  if ([...selected.value].some((id) => !ids.has(id))) {
-    selected.value = new Set([...selected.value].filter((id) => ids.has(id)))
-  }
-})
-
-const runExport = useExport()
-function exportSelection(format: ExportFormat) {
-  void runExport(
-    format,
-    selectedItems.value.map((item) => item.id),
-  )
-}
-
-async function trashSelection() {
-  if (await actions.trashMany(selectedItems.value.map((item) => item.id))) clearSelection()
-}
-
-// Esc clears the selection wherever focus is, unless a menu or dialog takes it.
-useEventListener(document, 'keydown', (event: KeyboardEvent) => {
-  if (event.key !== 'Escape' || !selected.value.size) return
+// Ctrl/Cmd+A selects everything in the open folder. Fields keep their own select-all.
+function onBodyKey(event: KeyboardEvent) {
+  if (event.key.toLowerCase() !== 'a' || !(event.ctrlKey || event.metaKey) || event.altKey) return
   const target = event.target as Element | null
-  if (target?.closest('[role="menu"], [role="dialog"], [role="alertdialog"], input, textarea'))
-    return
-  clearSelection()
-})
+  if (target?.closest('input, textarea, [contenteditable="true"]')) return
+  event.preventDefault()
+  selection.selectAll('browser')
+}
+
+// When the toolbar disappears with focus inside it (Clear, or Trash emptied the
+// selection), focus would fall back to the page; keep it in the browser instead.
+const heading = ref<HTMLButtonElement>()
+watch(
+  () => selection.count === 0,
+  async (empty) => {
+    if (!empty) return
+    await nextTick()
+    if (!document.activeElement || document.activeElement === document.body) heading.value?.focus()
+  },
+)
 
 function open(item: LibraryItem, event?: MouseEvent) {
   if (event && (event.ctrlKey || event.metaKey || event.shiftKey)) {
@@ -150,57 +104,82 @@ function childCount(item: LibraryItem) {
 }
 
 const createKinds = computed(() => actions.newEntries(folder.value ?? null))
+
+// ---- Large folders ---------------------------------------------------------------
+// Folders with many items render only the rows near the viewport, with spacers
+// keeping the full scroll height. Smaller folders render everything as before.
+const WINDOW_MIN = 150
+const bodyEl = ref<HTMLElement>()
+const windowed = computed(() => items.value.length > WINDOW_MIN)
+/** Items per row: 1 in the list, the number of grid columns in the grid. */
+const columns = ref(1)
+/** Distance between the tops of two rows, measured from the rendered rows. */
+const pitch = ref(37)
+const rowCount = () => Math.ceil(items.value.length / columns.value)
+const { range, onScroll } = useRowWindow(bodyEl, rowCount, () => pitch.value)
+const shownItems = computed(() => {
+  if (!windowed.value) return items.value
+  const { first, last } = range.value
+  return items.value.slice(first * columns.value, last * columns.value)
+})
+const pads = computed(() => {
+  if (!windowed.value) return { top: 0, bottom: 0 }
+  const { first, last } = range.value
+  return { top: first * pitch.value, bottom: (rowCount() - last) * pitch.value }
+})
+/** Space between grid rows, read from the stylesheet (it follows the text size). */
+const gridGap = ref(20)
+
+/** Reads the real row size and column count after rendering, so spacers match exactly. */
+function measure() {
+  const body = bodyEl.value
+  if (!windowed.value || !body) return
+  if (library.view === 'grid') {
+    const grid = body.querySelector<HTMLElement>('.browser-grid')
+    const cells = body.querySelectorAll<HTMLElement>('.tile-cell')
+    if (!grid || !cells.length) return
+    const style = getComputedStyle(grid)
+    const count = style.gridTemplateColumns.split(' ').length
+    if (count !== columns.value) columns.value = count
+    gridGap.value = parseFloat(style.rowGap) || 0
+    const step = cells[0]!.offsetHeight + gridGap.value
+    if (Math.abs(step - pitch.value) > 0.5) pitch.value = step
+  } else {
+    if (columns.value !== 1) columns.value = 1
+    const row = body.querySelector<HTMLElement>('.browser-table tbody tr[data-row]')
+    const step = row?.getBoundingClientRect().height
+    if (step && Math.abs(step - pitch.value) > 0.5) pitch.value = step
+  }
+}
+watch([shownItems, () => library.view], measure, { flush: 'post' })
+useResizeObserver(bodyEl, measure)
+
+// The selection bar spans the browser, so its width is the browser's width
+// minus the bar's side padding (1.75rem). Tracking it here, while nothing is
+// selected, lets the bar choose its layout without measuring itself.
+const sectionEl = ref<HTMLElement>()
+const barWidth = ref(0)
+useResizeObserver(sectionEl, ([entry]) => {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+  barWidth.value = Math.max(0, entry!.contentRect.width - 1.75 * rem)
+})
 </script>
 
 <template>
   <section
+    ref="sectionEl"
     class="browser"
-    :class="{ selecting: selected.size > 0 }"
+    :class="{ selecting: selection.count > 0 }"
     aria-labelledby="browser-heading"
   >
     <h1 id="browser-heading" class="sr-only">{{ folder?.title ?? 'Library' }}</h1>
-    <header v-if="selected.size" class="browser-head" role="toolbar" aria-label="Selection">
-      <Checkbox
-        :model-value="selectAllState"
-        aria-label="Select all"
-        class="ml-1"
-        @click="toggleAll"
-      />
-      <p class="min-w-0 flex-1 truncate text-sm font-medium" aria-live="polite">
-        {{ pluralize(selected.size, 'item') }} selected
-      </p>
-      <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-          <button type="button" class="btn-quiet h-8 px-2.5">
-            <Download class="size-4" aria-hidden="true" /> Export
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-44">
-          <DropdownMenuItem @select="exportSelection('pdf')">PDF…</DropdownMenuItem>
-          <DropdownMenuItem @select="exportSelection('epub')">EPUB</DropdownMenuItem>
-          <DropdownMenuItem @select="exportSelection('markdown')">Markdown</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <button type="button" class="btn-quiet h-8 px-2.5" @click="trashSelection">
-        <Trash2 class="size-4" aria-hidden="true" />
-        <span class="max-sm:sr-only">Move to Trash</span>
-      </button>
-      <button
-        type="button"
-        class="btn-quiet size-8 justify-center p-0"
-        aria-label="Clear selection"
-        title="Clear selection (Esc)"
-        @click="clearSelection"
-      >
-        <X class="size-4" aria-hidden="true" />
-      </button>
-    </header>
-    <header v-else class="browser-head">
+    <header class="browser-head">
       <nav aria-label="Location" class="min-w-0 flex-1">
         <ol class="flex min-w-0 items-center gap-1 text-sm">
           <li>
             <button
               id="browser-title"
+              ref="heading"
               type="button"
               class="crumb font-semibold"
               :aria-current="!folder ? 'page' : undefined"
@@ -257,7 +236,12 @@ const createKinds = computed(() => actions.newEntries(folder.value ?? null))
       </div>
     </header>
 
-    <div class="browser-body scroll-stable">
+    <div
+      ref="bodyEl"
+      class="browser-body scroll-stable"
+      @keydown="onBodyKey"
+      @scroll.passive="onScroll"
+    >
       <div v-if="library.status === 'loading'" class="browser-grid" aria-hidden="true">
         <div v-for="n in 8" :key="n" class="tile">
           <div class="tile-sheet animate-pulse" />
@@ -309,14 +293,20 @@ const createKinds = computed(() => actions.newEntries(folder.value ?? null))
           <div>
             <ul v-if="library.view === 'grid'" class="browser-grid" role="list">
               <li
-                v-for="item in items"
+                v-if="pads.top"
+                class="grid-spacer"
+                aria-hidden="true"
+                :style="{ height: `${pads.top - gridGap}px` }"
+              />
+              <li
+                v-for="item in shownItems"
                 :key="item.id"
                 class="tile-cell"
-                :data-selected="selected.has(item.id) || undefined"
+                :data-selected="selection.has(item.id) || undefined"
                 @contextmenu="contextItem = item"
               >
-                <Checkbox
-                  :model-value="selected.has(item.id)"
+                <SelectCheckbox
+                  :checked="selection.has(item.id)"
                   :aria-label="`Select ${item.title}`"
                   class="select-box tile-select"
                   @click="select(item, $event.shiftKey)"
@@ -345,13 +335,19 @@ const createKinds = computed(() => actions.newEntries(folder.value ?? null))
                   </span>
                 </button>
               </li>
+              <li
+                v-if="pads.bottom"
+                class="grid-spacer"
+                aria-hidden="true"
+                :style="{ height: `${pads.bottom - gridGap}px` }"
+              />
             </ul>
             <table v-else class="browser-table">
               <thead>
                 <tr>
                   <th scope="col" class="select-col">
-                    <Checkbox
-                      :model-value="selectAllState"
+                    <SelectCheckbox
+                      :checked="selectAllState"
                       aria-label="Select all"
                       class="select-box"
                       @click="toggleAll"
@@ -364,15 +360,19 @@ const createKinds = computed(() => actions.newEntries(folder.value ?? null))
                 </tr>
               </thead>
               <tbody>
+                <tr v-if="pads.top" class="spacer-row" aria-hidden="true">
+                  <td colspan="5" :style="{ height: `${pads.top}px` }" />
+                </tr>
                 <tr
-                  v-for="item in items"
+                  v-for="item in shownItems"
                   :key="item.id"
-                  :data-selected="selected.has(item.id) || undefined"
+                  data-row
+                  :data-selected="selection.has(item.id) || undefined"
                   @contextmenu="contextItem = item"
                 >
                   <td class="select-col">
-                    <Checkbox
-                      :model-value="selected.has(item.id)"
+                    <SelectCheckbox
+                      :checked="selection.has(item.id)"
                       :aria-label="`Select ${item.title}`"
                       class="select-box"
                       @click="select(item, $event.shiftKey)"
@@ -401,6 +401,9 @@ const createKinds = computed(() => actions.newEntries(folder.value ?? null))
                     {{ formatRelative(item.updatedAt) }}
                   </td>
                 </tr>
+                <tr v-if="pads.bottom" class="spacer-row" aria-hidden="true">
+                  <td colspan="5" :style="{ height: `${pads.bottom}px` }" />
+                </tr>
               </tbody>
             </table>
           </div>
@@ -410,8 +413,12 @@ const createKinds = computed(() => actions.newEntries(folder.value ?? null))
         </ContextMenuContent>
       </ContextMenu>
     </div>
-    <MoveDialog v-model:open="moveOpen" :item="contextItem" />
-    <TagsDialog v-model:open="tagsOpen" :item="contextItem" />
+    <!-- At the bottom, so the location stays visible and usable while items are
+         selected in several folders. The bar takes space from the scroll area
+         only, so no item moves when it appears. -->
+    <footer v-if="selection.count" class="browser-foot">
+      <SelectionToolbar surface="browser" :width="barWidth" />
+    </footer>
   </section>
 </template>
 
@@ -430,6 +437,15 @@ const createKinds = computed(() => actions.newEntries(folder.value ?? null))
   height: var(--toolbar-h);
   padding: 0 0.75rem 0 1rem;
   border-bottom: 1px solid var(--border);
+  background: var(--paper);
+}
+.browser-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: var(--toolbar-h);
+  padding: 0 0.75rem 0 1rem;
+  border-top: 1px solid var(--border);
   background: var(--paper);
 }
 .crumb {
@@ -562,7 +578,7 @@ const createKinds = computed(() => actions.newEntries(folder.value ?? null))
 .browser-table tr:last-child td {
   border-bottom: 0;
 }
-.browser-table tbody tr:hover {
+.browser-table tbody tr[data-row]:hover {
   background: var(--hover);
 }
 .row-link {
@@ -575,6 +591,13 @@ const createKinds = computed(() => actions.newEntries(folder.value ?? null))
 }
 .tile-cell {
   position: relative;
+}
+.grid-spacer {
+  grid-column: 1 / -1;
+}
+.browser-table tr.spacer-row td {
+  padding: 0;
+  border: 0;
 }
 .tile-select {
   position: absolute;

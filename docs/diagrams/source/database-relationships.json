@@ -134,6 +134,10 @@
         {
           "name": "importedFrom",
           "type": "{id, fingerprint}? (copy added by a backup merge)"
+        },
+        {
+          "name": "stamps",
+          "type": "{favorite, tags, place, trash}? operation id per field"
         }
       ]
     },
@@ -410,7 +414,8 @@
       "items": [
         "v4 (F001): meta store holding the database generation; every write checks it, and a replace restore changes it in the same transaction.",
         "v4 (F001): operations store; a recovery or conflict resolution records the snapshot id of each completed journal part (body, title) in the same transaction as its effect, so a repeat after a crash writes nothing. Pruned only when unreferenced and its tab has closed.",
-        "v4 (F001): optional rev {n, token, at} on documents, not indexed; body saves compare it with the tab's base. Optional importedFrom on items marks merge copies."
+        "v4 (F001): optional rev {n, token, at} on documents, not indexed; body saves compare it with the tab's base. Optional importedFrom on items marks merge copies.",
+        "items.stamps (optional, no index): the bulk operation that last changed each field, so Undo restores a field only if nothing changed it since. New rows and backups carry none."
       ]
     },
     {

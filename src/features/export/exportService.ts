@@ -8,6 +8,7 @@ import type { DocumentRecord, DocumentVersion } from '../documents/types'
 import {
   isDocumentKind,
   isManuscript,
+  withoutStamps,
   writingOf,
   type LegacyLibraryItem,
   type LibraryItem,
@@ -312,7 +313,8 @@ export async function createBackup(progress: Progress, signal?: AbortSignal): Pr
     format: 'paperleaf-backup',
     version: 1,
     createdAt: Date.now(),
-    items,
+    // Undo stamps only mean something in the database that wrote them.
+    items: items.map(withoutStamps) as LibraryItem[],
     documents,
     versions,
   }
@@ -336,7 +338,10 @@ export function parseBackup(text: string): BackupFile {
   return {
     ...backup,
     // Backups made before notebooks and books were unified hold `book` items.
-    items: upgradeLegacyItems(backup.items as LegacyLibraryItem[]).items,
+    // Restored rows are re-created, so any Undo stamps in the file are dropped.
+    items: upgradeLegacyItems(backup.items as LegacyLibraryItem[]).items.map(
+      withoutStamps,
+    ) as LibraryItem[],
     versions: Array.isArray(backup.versions) ? backup.versions : [],
   } as BackupFile
 }
@@ -367,7 +372,7 @@ async function replaceLibrary(backup: BackupFile, progress: Progress, signal?: A
     await db.meta.put(meta)
     for (let i = 0; i < backup.items.length; i += 100) {
       if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError')
-      const batch = backup.items.slice(i, i + 100)
+      const batch = backup.items.slice(i, i + 100).map(withoutStamps) as LibraryItem[]
       await db.items.bulkPut(batch)
       done += batch.length
       progress(done, total, 'Restoring library')

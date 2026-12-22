@@ -1,6 +1,8 @@
 # F002: Library Bulk Actions — Design
 
-Status: **Proposed (revision 2). Not implemented.** Requirements:
+Status: **Implemented (revision 3) on branch `feat/002-library-bulk-actions`.
+Not merged.** Revision 3 records what changed during implementation (§17).
+Requirements:
 [spec.md](spec.md). Tasks and tests:
 [implementation-plan.md](implementation-plan.md). Baseline descriptions refer
 to the F001 build on `feat/001-multi-tab-editing` (commit `b2d9bc7`, an
@@ -121,13 +123,19 @@ src/features/library/
 ├── bulkStore.ts            # NEW Pinia: running operation, running export, Undo registry,
 │                           #     busy state, result and failure reporting
 ├── useBulkActions.ts       # NEW thin composable over bulkStore for components
-├── SelectionToolbar.vue    # NEW toolbar, variants 'browser' and 'sidebar'
-├── LibraryBrowser.vue      # selection moved to the store; toolbar component
+├── bulkMessages.ts         # NEW wording of results, failures and Undo conflicts
+├── undoCountdown.ts        # NEW pausable 10-second Undo countdown (hover and focus)
+├── SelectionToolbar.vue    # NEW toolbar, variants 'browser' (bottom bar) and 'tree' (footer)
+├── TrashConfirmDialog.vue  # NEW AlertDialog for Trash confirmation (Q5), mounted once
+├── SelectCheckbox.vue      # NEW single-element checkbox for rows and "Select all"
+├── useRowWindow.ts         # NEW rows near the viewport for large browser folders
+├── LibraryBrowser.vue      # selection moved to the store; bottom toolbar; windowed rows
 ├── LibraryTree.vue         # multi-select rows, checkbox in the icon slot, keyboard, ARIA;
 │                           #     drag and drop through bulkStore
 ├── LibrarySidebar.vue      # sidebar toolbar in place of the footer while selecting
-├── MoveDialog.vue          # ids[]; own filtering with a 100-row cap (async component)
-├── TagsDialog.vue          # ids[]; tri-state rows; choices kept across reloads (async)
+├── MoveDialog.vue          # ids or the selection; Reka Listbox with own filtering, 100-row cap
+├── TagsDialog.vue          # ids or the selection; tri-state rows; choices kept across reloads
+│                           #     (both dialogs are mounted once in WorkspaceShell, async)
 ├── itemActions.ts          # single-item actions call bulkStore with one id
 ├── useLibraryActions.ts    # trash/trashMany/move delegate to bulkStore
 ├── libraryRepository.ts    # patchItems stamps; createItem/duplicateItems write no stamps
@@ -141,6 +149,7 @@ src/features/export/
 └── mergeBackup.ts          # rows added without stamps; fresh stamps for changed stamped fields
 src/features/notebooks/useNotebooks.ts      # page reordering through bulkStore
 src/features/workspace/RightPanel.vue       # favourite through bulkStore
+src/features/workspace/WorkspaceShell.vue   # hosts the dialogs and the selection live region
 src/features/documents/coordinator.ts       # reloads through the library update queue
 ```
 
@@ -578,8 +587,8 @@ at the root) and every visible, non-detached container that passes
 `moveError` for every top item. When none passes, `bulk.kindConflict(tops)`
 names the kinds with no common parent (FR-19). The picker recomputes on reload
 (FR-53), filters by title and path itself and renders at most 100 rows (FR-25).
-Whether the Reka-based `Command` list can disable its own filtering is
-confirmed in T11; otherwise `Combobox` with `ignore-filter` is used. The commit
+The shared `Command` list always filters its own items, so the picker is
+built from Reka `ListboxRoot`, `ListboxFilter` and `ListboxItem` (§17). The commit
 re-checks everything (§7.3).
 
 ## 8. Tags, favourites and Trash
@@ -948,15 +957,25 @@ check inside it, and no loop of separate transactions anywhere in bulk code.
 
 - **Selection.** Set operations are O(1) per id; a range is O(shown); select
   all of 10,000 rows builds one `Set`. The tree renders only its virtual window
-  (about 60 rows). The browser renders a folder's children; T15 measures large
-  folders against NFR-2.
-- **Derived values.** `notShown` and pruning are O(selected × depth); toolbar
-  summaries are computed when the toolbar or a menu renders.
+  (about 60 rows). Browser folders with more than 150 items render only the
+  rows near the viewport (`useRowWindow`, list and grid), with spacers keeping
+  the scroll height; T15 showed that rendering all 2,000 rows of a folder made
+  every selection change take 0.5–2.5 s.
+- **Derived values.** Tree positions (`treePositions`) are computed once per
+  library change, so ordering a selection is a sort of the selected ids rather
+  than a walk over the tree. Each surface's shown set is cached by array
+  identity, so `notShown` is O(selected). The favourite summary is computed
+  once in the selection store for both toolbars, reading the index map
+  directly, and so is the "Select all" state of each surface. Row checkboxes
+  are single elements, so only rows whose state changed are patched, and no
+  computed style is read while selecting. Pruning is O(selected × depth).
 - **Transactions.** Reads: selected rows and their distinct ancestors (one
   `bulkGet` per level), plus for moves the destination's children (`parentId`
-  index) or root rows (`kind` index for notebooks, folders and notes). No
-  document body is read. A 1,000-item operation is about 1,000 `update` calls
-  in one transaction; T15 measures it, and the root move, against NFR-3.
+  index). IndexedDB does not index a null parent, so the root's children are
+  found from keys only (all ids minus the ids in the `parentId` index) and
+  then read with one `bulkGet`; an earlier scan of root kinds read every note
+  and made root moves take about 1 s. Writes are one `bulkPut` of merged rows.
+  No document body is read.
 - **Combined Undo check.** O(rounds × entries × depth) in memory on rows already
   loaded; rounds ≤ entries, and in practice one or two.
 - **Memory.** The selection holds ids; Undo records hold ids and field values,
@@ -1006,14 +1025,20 @@ changes width, so no row shifts (NFR-7). The slot is at least 24 × 24 px.
 
 ### 13.3 Responsive layout
 
-| Width / input            | Browser toolbar                                                          | Sidebar toolbar                       |
-| ------------------------ | ------------------------------------------------------------------------ | ------------------------------------- |
-| ≥ 768 px                 | Select all, count, Move, Tags, Favourites, Export, Trash, Clear (labels) | Count, Actions menu, Clear            |
-| 480–767 px               | Select all, count, Move, Tags, More (Favourites, Export, Trash), Clear   | Same                                  |
-| < 480 px (sheet sidebar) | Select all, count, More (all actions), Clear; labels visually hidden     | Same, inside the sidebar sheet footer |
+The browser toolbar chooses its layout from the width the browser gives it.
+The browser tracks its own width with a `ResizeObserver` while nothing is
+selected, so the bar never measures itself when it appears (§17).
 
-Both toolbars replace a region of the same height (the browser header at
-`--toolbar-h`, the sidebar footer row), so showing them shifts nothing.
+| Browser toolbar width | Browser toolbar                                                        | Sidebar toolbar            |
+| --------------------- | ---------------------------------------------------------------------- | -------------------------- |
+| ≥ 640 px              | Select all, count, Move, Tags, Favourites, Export, Trash, Clear        | Count, Actions menu, Clear |
+| 400–639 px            | Select all, count, Move, Tags, More (Favourites, Export, Trash), Clear | Same                       |
+| < 400 px              | Select all, count, More (all actions), Clear                           | Same                       |
+
+The sidebar toolbar replaces the footer row at the same height (1.75rem,
+with 28 px controls). The browser toolbar is a bar at the bottom of the
+browser (revision 3, §17): it takes its height from the scroll area, so the
+header and rows do not move.
 
 ## 14. Data and schema
 
@@ -1036,7 +1061,7 @@ Backups are written without `stamps` and stripped of them when parsed (§9.2).
 | D1  | One selection store per tab, ids only, memory only, shared by browser and tree; pure reducer.                                                                              | FR-1, FR-3, FR-5, NFR-4    |
 | D2  | The selection survives navigation, collapse and search; items leave it only when they stop being visible. "Not shown" counts and a forced Trash confirmation keep it safe. | FR-7, FR-10, FR-11, FR-35  |
 | D3  | Selection is separate from activation: `aria-selected` means selected, `aria-current` means active; Space toggles in the tree.                                             | FR-2, FR-4, FR-8           |
-| D4  | Checkbox shares the item icon's slot; toolbars replace same-height regions.                                                                                                | FR-9, FR-14, NFR-7         |
+| D4  | Checkbox shares the item icon's slot; the sidebar toolbar replaces a same-height footer row; the browser toolbar is a bottom bar (revision 3).                             | FR-9, FR-14, NFR-7         |
 | D5  | Every bulk operation and Undo is one `guardedWrite` transaction over `items` only, computing writes from stored values.                                                    | FR-38, FR-39, FR-41, NFR-1 |
 | D6  | Vanished or hidden targets are skipped and reported by reason; hierarchy failures refuse the whole move.                                                                   | FR-22, FR-40, FR-57        |
 | D7  | Move and Trash act on top-level selected items; tags and favourites act on exactly the selected items.                                                                     | FR-20, FR-32, FR-35        |
@@ -1050,7 +1075,7 @@ Backups are written without `stamps` and stripped of them when parsed (§9.2).
 | D15 | Drag and drop stays single-item.                                                                                                                                           | Non-goal                   |
 | D16 | F002 reaches `main` only after F001 is approved for `main`, all tasks are done and every acceptance criterion passes; budget misses need the user's explicit approval.     | NFR-2, NFR-3               |
 | D17 | Transactions receive every originally selected id and recompute top-level items and visibility from stored chains read level by level.                                     | FR-39, FR-56, FR-58        |
-| D18 | Destination ordering is read only inside the transaction; the root uses the `kind` index; a moved insertion sibling falls back to appending.                               | FR-23, FR-59, FR-60        |
+| D18 | Destination ordering is read only inside the transaction; the root is found from keys (revision 3); a moved insertion sibling falls back to appending.                     | FR-23, FR-59, FR-60        |
 | D19 | Move Undo validates the combined proposed hierarchy and removes unsafe entries until a fixed point.                                                                        | FR-48, FR-63               |
 | D20 | New and re-created rows never carry stamps; backups carry none; merges stamp any stamped field they change.                                                                | FR-61, FR-62               |
 | D21 | One tab-wide Pinia store holds the running operation, the running export and the Undo registry; composables are thin.                                                      | FR-16, FR-64               |
@@ -1059,22 +1084,61 @@ Backups are written without `stamps` and stripped of them when parsed (§9.2).
 
 ## 16. Documentation and diagrams
 
-The Mermaid diagrams in this document (§3, §5.1, §6.1) were updated for
-revision 2: tab-wide operation state, the update queue, all selected ids
-entering the transaction, and the two reporting phases. They render wherever
-Markdown with Mermaid is shown and are the reference until T16.
+The final Archify diagrams were generated in T16 (Q6). The Mermaid diagrams
+in this document remain as the in-place reference.
 
-| Diagram                                | Change                                                                                                              |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `component-architecture`               | Add the selection store, bulk store, bulk repository and library update queue (T16).                                |
-| `system-architecture`                  | No change: no new layer, store or worker.                                                                           |
-| `entity-hierarchy`                     | No change: containment rules are unchanged.                                                                         |
-| `database-relationships` (ERD)         | Add the optional `stamps` field on `items` (T16). No new store or index.                                            |
-| `import-export-flow` (Flow G)          | Note that backups carry no stamps and restores strip them (T16).                                                    |
-| New `library-selection-flow`           | Selection lifecycle and interactions (§5.1, §5.2), built with Archify in T16.                                       |
-| New `bulk-operation-flow`              | Pipeline, phases, stored checks, combined Undo check and update queue (§6, §9.5, §10.1), built with Archify in T16. |
-| `multi-tab-coordination-flow` (Flow K) | Library item reloads go through the update queue (T16).                                                             |
+| Diagram                                | Change                                                                                   |
+| -------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `component-architecture`               | Selection store, bulk store, bulk repository, dialogs and the library update queue.      |
+| `system-architecture`                  | No change: no new layer, store or worker.                                                |
+| `entity-hierarchy`                     | No change: containment rules are unchanged.                                              |
+| `database-relationships` (ERD)         | Optional `stamps` field on `items`. No new store or index.                               |
+| `import-export-flow` (Flow G)          | Backups carry no stamps; restores strip them.                                            |
+| New `library-selection-flow`           | Selection lifecycle and interactions (§5.1, §5.2).                                       |
+| New `bulk-operation-flow`              | Pipeline, phases, stored checks, combined Undo check and update queue (§6, §9.5, §10.1). |
+| `multi-tab-coordination-flow` (Flow K) | Library item reloads go through the update queue.                                        |
 
-No Archify source or rendered output changes in this revision: they describe
-built behaviour, and F002 is not built. Spec Q6 asks whether planned versions
-are wanted earlier.
+## 17. Changes made during implementation (revision 3)
+
+- **Browser toolbar at the bottom.** Revision 2 put the browser toolbar in
+  place of the header. Because the selection survives navigation (Q2), the
+  breadcrumbs must stay usable while items are selected, so the toolbar is a
+  bar along the bottom of the browser. Rows and the header do not move when it
+  appears; only the scroll area gets shorter (AC-29 checks the boxes).
+- **Toolbar names.** The browser toolbar is labelled "Selection" and the tree
+  toolbar "Selected items in the library tree", so the two toolbars shown
+  together have distinct accessible names.
+- **Selection announcement** uses a plain `aria-live="polite"` region (no
+  `role="status"`), so it does not compete with the existing status regions.
+- **Selected tree rows** use the `--selection` tint (there is no `--mist`
+  token) with a 2 px inset bar in `--primary`. The icon slot is 24 px wide.
+- **Move picker.** The shared `Command` component always filters its own
+  items, so the picker uses Reka `ListboxRoot`, `ListboxFilter` and
+  `ListboxItem` directly (the parts `Command` is built on) with its own
+  filtering and a 100-row cap.
+- **Dialog host.** `MoveDialog` and `TagsDialog` are mounted once in
+  `WorkspaceShell` and opened through `bulkStore.openDialog(kind, ids?)`;
+  without ids they follow the selection while open. They keep their last
+  content while animating closed. `TrashConfirmDialog` is loaded with the
+  shell (its parts are already in the entry chunk) so the first confirmation
+  does not wait for a download; its confirm button is a plain button because
+  `AlertDialogAction` closes the dialog (answering "no") before its own click
+  handler runs.
+- **Result titles** name the item whenever exactly one item changed, even if
+  more were selected ("Added “Epsilon” to favourites", "1 item already set").
+- **Toolbar width.** The browser passes its own width (tracked with a
+  `ResizeObserver`) to the selection bar, because the bar measuring itself
+  when it appeared forced a page layout before the first paint.
+- **Light selection checkbox.** Rows and both "Select all" boxes use
+  `SelectCheckbox.vue`, one element with the shadcn-vue checkbox classes,
+  `role="checkbox"`, `aria-checked` (including "mixed") and `data-state`.
+  The shared component is a chain of four components with a slot, so every
+  visible row re-rendered on each change, and its indicator read computed
+  style whenever its state changed. A row's checkbox now updates only when
+  its own state changes.
+- **One "Select all" state.** `selectionStore.selectAllState(surface)` is
+  worked out once per selection and surface contents and shared by the
+  browser header and the bar.
+- **Tree focus.** The tree restores focus after the selection empties only
+  when focus was inside its own bar.
+- **Performance fixes** from T15 measurements: see §12.

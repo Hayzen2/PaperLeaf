@@ -1,10 +1,13 @@
 # F002: Library Bulk Actions — Specification
 
-Status: **Proposed (revision 2). Not implemented.** Nothing described as
-proposed in this document exists in the application yet. Backlog entry:
-[docs/tasks.md](../../docs/tasks.md) (F002, formerly F004). Companion documents:
-[design.md](design.md) (how) and [implementation-plan.md](implementation-plan.md)
-(task order, tests, traceability).
+Status: **Implemented (revision 3) on branch `feat/002-library-bulk-actions`.
+Not merged.** Revision 3 records the decisions on the open questions (§11)
+and the layout adjustments found during implementation; the verification
+results are in [docs/verification.md](../../docs/verification.md). Backlog
+entry: [docs/tasks.md](../../docs/tasks.md) (F002, formerly F004). Companion
+documents: [design.md](design.md) (how) and
+[implementation-plan.md](implementation-plan.md) (task order, tests,
+traceability).
 
 Identifiers in this document (FR, NFR, AC, E, P, Q) belong to F002. References
 to the multi-tab specification are written as "F001 FR-n".
@@ -143,7 +146,7 @@ the rules for documents that are open, busy, unsaved or in conflict.
 **MUST** requirements are required for F002 to be checked in `docs/tasks.md`.
 **SHOULD** requirements are expected unless a recorded technical reason
 prevents them. "Built" marks behaviour that exists today and must be kept;
-everything else is proposed by F002 and not implemented.
+everything else was added by F002.
 
 ### 5.1 Unified selection
 
@@ -215,8 +218,10 @@ everything else is proposed by F002 and not implemented.
 ### 5.3 Selection toolbar and operation state
 
 - **FR-14 (MUST)** While the selection is not empty, a selection toolbar
-  appears in the browser header (in place of the header, as today) and, while
-  the library tree is shown, in the sidebar footer (in place of the footer).
+  appears as a bar along the bottom of the browser and, while the library tree
+  is shown, in the sidebar footer (in place of the footer). (Revision 3: the
+  browser bar no longer replaces the header, because the selection now
+  survives navigation (Q2) and the location breadcrumbs must stay usable.)
   Both are bound to the same selection and offer: Move…, Tags…, Favourites
   (FR-31), Export (PDF, EPUB, Markdown), Move to Trash and Clear selection. The
   browser toolbar keeps its "Select all" checkbox.
@@ -501,7 +506,7 @@ the user explicitly approves a recorded deviation (implementation plan §4).
 | NFR-4  | Memory           | The selection holds ids only. An Undo record holds ids and the changed field values only. A tab keeps at most 10 Undo records and releases each when its toast closes. No document content is loaded by any bulk action except export.                                                                                |
 | NFR-5  | Startup and size | At most 3 KB gzip added to the entry chunk. The move and tag dialogs and the bulk transaction module load on first use. No new dependency, worker or timer-based polling.                                                                                                                                             |
 | NFR-6  | Accessibility    | The tree follows the WAI-ARIA multi-select tree pattern; every checkbox, toolbar control and dialog is labelled and keyboard reachable; focus returns to the invoking control after a dialog; remote changes never move focus; targets are at least 24 × 24 px; layouts work at 320 px.                               |
-| NFR-7  | Visual stability | Showing or hiding a toolbar or checkbox causes no layout shift: toolbars replace a region of the same height and checkboxes take the place of the item icon. Remote updates cause no flicker.                                                                                                                         |
+| NFR-7  | Visual stability | Showing or hiding a toolbar or checkbox moves no header, row or item: the sidebar toolbar replaces a footer row of the same height, the browser bar takes its height from the bottom of the scroll area only, and checkboxes take the place of the item icon. Remote updates cause no flicker.                        |
 | NFR-8  | Appearance       | Aubergine and Rosewood tokens and existing shadcn-vue components (Checkbox, Dialog, Command, DropdownMenu, Tooltip, Sonner) in light and dark appearance.                                                                                                                                                             |
 | NFR-9  | Privacy          | Messages carry item ids only. Nothing leaves the device.                                                                                                                                                                                                                                                              |
 | NFR-10 | Testability      | Selection, planning and hierarchy validation are pure TypeScript with unit tests; transactions are tested with `fake-indexeddb`, several connections and the F001 race helpers, never fixed delays; browser behaviour is covered by targeted Playwright specs with at most 2 workers.                                 |
@@ -790,24 +795,23 @@ criterion is mandatory (implementation plan §4).
   rules. See [design.md §3](design.md#3-architecture).
 - No change to `src/storage/db.ts` schema versions.
 
-## 11. Open questions
+## 11. Decisions
 
-- **Q1** Space in the tree: the ARIA multi-select pattern makes Space toggle the
-  focused row, while today Space opens it like Enter. Proposed: follow ARIA
-  (Space toggles, Enter opens).
-- **Q2** Should the selection survive browser folder navigation (proposed, so
-  that the tree and browser can share it), or be cleared as file managers
-  usually do?
-- **Q3** Is a 10-second Undo window right, or should the Undo toast stay until
-  dismissed?
-- **Q4** Should dragging a selected row later move the whole selection? Proposed:
-  not in F002.
-- **Q5** Should the Trash confirmation become an accessible in-app dialog instead
-  of `window.confirm`? Proposed: keep `window.confirm` in F002 and treat the
-  change as a follow-up, because it also affects single-item Trash.
-- **Q6** Should the planned Archify diagrams for selection and bulk operations be
-  produced now as "planned", or with the documentation task once built? The
-  design uses Mermaid diagrams until then.
-- **Q7** When a drag-and-drop insertion sibling has moved away before commit,
-  is "place at the end and say so" preferred over refusing the drop? Proposed:
-  place at the end, because the destination the user chose is still valid.
+The open questions of revision 2 were decided before implementation:
+
+- **Q1** Space in the tree toggles the focused row (ARIA multi-select
+  pattern); Enter opens it.
+- **Q2** The selection survives browser folder navigation. Both toolbars show
+  the selected count and how many selected items the surface does not show
+  ("5 items selected · 3 not shown").
+- **Q3** Undo stays available for at least 10 seconds. The countdown pauses
+  while the notification is hovered or has keyboard focus. A conflict
+  confirmation after a partial Undo stays until it is answered or dismissed.
+- **Q4** Drag and drop stays single-item in F002.
+- **Q5** The Trash confirmation is a shadcn-vue `AlertDialog` (not
+  `window.confirm`), shared by single-item and bulk Trash.
+- **Q6** The final Archify diagrams are generated with the documentation task
+  (T16), once the feature is built.
+- **Q7** When a drag-and-drop insertion target has moved away before commit
+  and the destination is still valid, the item is placed at the end of the
+  destination and the result message says so.

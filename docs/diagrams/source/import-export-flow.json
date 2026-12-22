@@ -243,7 +243,8 @@
         "Markdown cannot hold handwriting: pages and areas become SVG images in a .zip, and the toast says so",
         "Backup is one JSON file of items, documents and versions; restore merges or replaces and upgrades legacy book items. A merge keeps both bodies by default",
         "Import accepts Markdown, text and HTML files as new notes",
-        "Merge never replaces existing documents silently; replace changes the database generation so other tabs stop writing"
+        "Merge never replaces existing documents silently; replace changes the database generation so other tabs stop writing",
+        "Backups carry no field stamps; a restore strips them and a merge stamps any stamped field it changes, so an old Undo never changes restored items"
       ]
     },
     {

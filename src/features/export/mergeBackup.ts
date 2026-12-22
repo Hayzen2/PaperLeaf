@@ -6,6 +6,7 @@ import { fingerprint, nextRevision, withFreshRevision } from '../documents/revis
 import { countWords, plainText } from '../documents/text'
 import type { DocumentRecord, DocumentVersion } from '../documents/types'
 import type { BackupFile } from './exportService'
+import { withoutStamps, type LibraryItem } from '../library/types'
 
 export type CollisionMode = 'keep-both' | 'replace'
 const signatures = new WeakMap<DocumentRecord, string>()
@@ -39,7 +40,13 @@ export async function mergeBackup(
   progress: (done: number, total: number, detail: string) => void,
   signal?: AbortSignal,
 ) {
-  const incoming = new Map(backup.items.map((item) => [item.id, item]))
+  // Added and copied rows are new to this database, so they carry no Undo
+  // stamps; an old Undo record can then never match a re-added item. Merging
+  // does not change any stamped field of an existing item; a future rule that
+  // does must stamp it with a fresh id in this transaction.
+  const incoming = new Map(
+    backup.items.map((item) => [item.id, withoutStamps(item) as LibraryItem]),
+  )
   const total = backup.items.length + backup.documents.length
   let done = 0
   return guardedWrite([db.items, db.documents, db.versions], async () => {
@@ -53,7 +60,7 @@ export async function mergeBackup(
         .filter((item) => item.importedFrom)
         .map((item) => [item.importedFrom!.id + ':' + item.importedFrom!.fingerprint, item.id]),
     )
-    for (const item of backup.items) {
+    for (const item of incoming.values()) {
       signal?.throwIfAborted()
       if (!byId.has(item.id)) {
         await db.items.add(item)

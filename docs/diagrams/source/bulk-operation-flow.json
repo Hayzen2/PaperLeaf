@@ -1,0 +1,281 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow O: bulk operations and Undo",
+    "locale": "en",
+    "output": "docs/diagrams/bulk-operation-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person or browser"
+        },
+        "frontend": {
+          "label": "UI step (main thread)"
+        },
+        "backend": {
+          "label": "Application logic (main thread)"
+        },
+        "database": {
+          "label": "Local storage"
+        },
+        "security": {
+          "label": "Failure or guard"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "user",
+      "label": "User"
+    },
+    {
+      "id": "store",
+      "label": "Bulk store (one per tab)"
+    },
+    {
+      "id": "tx",
+      "label": "IndexedDB transaction"
+    },
+    {
+      "id": "queue",
+      "label": "Library update queue"
+    },
+    {
+      "id": "fail",
+      "label": "Failure",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": ["choose", "flight", "read", "plan", "write", "refresh", "toast"],
+  "nodes": [
+    {
+      "id": "choose",
+      "lane": "user",
+      "col": 0,
+      "type": "external",
+      "label": "Choose an action",
+      "sublabel": "toolbar, menu, drag, dialog"
+    },
+    {
+      "id": "flight",
+      "lane": "store",
+      "col": 1,
+      "type": "backend",
+      "label": "One operation at a time",
+      "sublabel": "tab-wide, all surfaces",
+      "explanation": "bulkStore.ts holds the running operation for the whole tab, so both toolbars, menus, the Delete key and drag and drop share one busy state."
+    },
+    {
+      "id": "read",
+      "lane": "tx",
+      "col": 1,
+      "type": "database",
+      "label": "Re-read stored rows",
+      "sublabel": "selected and ancestors, by level",
+      "explanation": "Inside one guardedWrite transaction: the generation is checked, then the selected rows and their ancestor chains are read with one bulkGet per level. Document bodies are never read."
+    },
+    {
+      "id": "plan",
+      "lane": "tx",
+      "col": 2,
+      "type": "backend",
+      "label": "Plan from stored rows",
+      "sublabel": "top-level, visible, cycles, order",
+      "explanation": "Top-level and visible items are recomputed from the stored chains. A move is refused if it would create a cycle or break a kind rule. Sibling order comes from the destination's stored children; a missing insertion target falls back to the end."
+    },
+    {
+      "id": "write",
+      "lane": "tx",
+      "col": 3,
+      "type": "database",
+      "label": "Write with stamps",
+      "sublabel": "one bulkPut, field stamps",
+      "explanation": "Changed rows are written in one bulkPut with a stamp per changed field (favourite, tags, place, Trash). Unchanged items are skipped."
+    },
+    {
+      "id": "refresh",
+      "lane": "queue",
+      "col": 4,
+      "type": "backend",
+      "label": "Refresh memory",
+      "sublabel": "serialized; pending patches kept",
+      "explanation": "Committed ids are re-read through the one update queue that also handles reloads from other tabs. Pending optimistic patches are applied again on top."
+    },
+    {
+      "id": "toast",
+      "lane": "user",
+      "col": 5,
+      "type": "external",
+      "label": "Result and Undo",
+      "sublabel": "10 s or more, pauses on hover",
+      "explanation": "The toast names what changed and what was skipped. Undo stays for at least 10 seconds and pauses while hovered or focused. The last 10 Undo records are kept."
+    },
+    {
+      "id": "busy",
+      "lane": "fail",
+      "col": 1,
+      "type": "security",
+      "label": "Already running",
+      "sublabel": "second request does nothing"
+    },
+    {
+      "id": "refused",
+      "lane": "fail",
+      "col": 2,
+      "type": "security",
+      "label": "Refused",
+      "sublabel": "nothing written, reason shown"
+    },
+    {
+      "id": "rollback",
+      "lane": "fail",
+      "col": 3,
+      "type": "security",
+      "label": "Rolled back",
+      "sublabel": "error: nothing changed"
+    },
+    {
+      "id": "reported",
+      "lane": "fail",
+      "col": 4,
+      "type": "security",
+      "label": "Done, full reload",
+      "sublabel": "refresh failed after commit"
+    },
+    {
+      "id": "undo",
+      "lane": "store",
+      "col": 5,
+      "type": "backend",
+      "label": "Undo check",
+      "sublabel": "stamps and combined hierarchy",
+      "explanation": "A field is restored only if its stamp still matches. Move entries are checked together so the restored places form no cycle; unsafe entries are removed until the rest are safe."
+    },
+    {
+      "id": "conflict",
+      "lane": "fail",
+      "col": 5,
+      "type": "security",
+      "label": "Changed since",
+      "sublabel": "offer Undo the others"
+    }
+  ],
+  "edges": [
+    {
+      "id": "choose-flight",
+      "from": "choose",
+      "to": "flight",
+      "role": "main"
+    },
+    {
+      "id": "flight-read",
+      "from": "flight",
+      "to": "read",
+      "role": "main"
+    },
+    {
+      "id": "read-plan",
+      "from": "read",
+      "to": "plan",
+      "role": "main"
+    },
+    {
+      "id": "plan-write",
+      "from": "plan",
+      "to": "write",
+      "role": "main"
+    },
+    {
+      "id": "write-refresh",
+      "from": "write",
+      "to": "refresh",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "refresh-toast",
+      "from": "refresh",
+      "to": "toast",
+      "role": "main"
+    },
+    {
+      "id": "flight-busy",
+      "from": "flight",
+      "to": "busy",
+      "role": "error",
+      "label": "busy",
+      "variant": "security"
+    },
+    {
+      "id": "plan-refused",
+      "from": "plan",
+      "to": "refused",
+      "role": "error",
+      "label": "invalid",
+      "variant": "security"
+    },
+    {
+      "id": "write-rollback",
+      "from": "write",
+      "to": "rollback",
+      "role": "error",
+      "label": "write fails",
+      "variant": "security"
+    },
+    {
+      "id": "refresh-reported",
+      "from": "refresh",
+      "to": "reported",
+      "role": "error",
+      "label": "refresh fails",
+      "variant": "security"
+    },
+    {
+      "id": "toast-undo",
+      "from": "toast",
+      "to": "undo",
+      "role": "branch",
+      "label": "Undo"
+    },
+    {
+      "id": "undo-conflict",
+      "from": "undo",
+      "to": "conflict",
+      "role": "error",
+      "label": "later change",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Guarantees",
+      "items": [
+        "Every bulk change and every Undo is one transaction over items, computed from stored values",
+        "No move, Undo or pair of tabs can create a cycle",
+        "Undo never overwrites a field changed after the operation",
+        "A failure after commit is still reported as done, with Undo"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Schema",
+      "items": [
+        "Schema v4 is unchanged; stamps are an optional field on items",
+        "Backups carry no stamps; restores strip them"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Limits",
+      "items": [
+        "Older builds write without stamps; their changes are compared by value",
+        "Undo records live only in the tab's memory"
+      ]
+    }
+  ]
+}

@@ -14,7 +14,7 @@ import {
   Download,
 } from '@lucide/vue'
 import { useExport } from '../export/useExport'
-import { useLibraryStore } from './libraryStore'
+import { useBulkStore } from './bulkStore'
 import { useLibraryActions } from './useLibraryActions'
 import { useWorkspaceStore } from '../workspace/workspaceStore'
 import { isDocumentKind, isManuscript, type LibraryItem } from './types'
@@ -31,12 +31,8 @@ export interface MenuAction {
 }
 
 /** Builds the action list shared by the context menu and the row "More" menu. */
-export function useItemActions(handlers: {
-  rename: (item: LibraryItem) => void
-  move: (item: LibraryItem) => void
-  tags: (item: LibraryItem) => void
-}) {
-  const library = useLibraryStore()
+export function useItemActions(handlers: { rename: (item: LibraryItem) => void }) {
+  const bulk = useBulkStore()
   const workspace = useWorkspaceStore()
   const actions = useLibraryActions()
   const runExport = useExport()
@@ -107,14 +103,25 @@ export function useItemActions(handlers: {
         icon: Copy,
         run: () => void actions.duplicate(item.id),
       },
-      { id: 'move', label: 'Move to…', icon: FolderInput, run: () => handlers.move(item) },
+      {
+        id: 'move',
+        label: 'Move to…',
+        icon: FolderInput,
+        run: () => bulk.openDialog('move', [item.id]),
+      },
       {
         id: 'favorite',
         label: item.favorite ? 'Remove from favourites' : 'Add to favourites',
         icon: item.favorite ? StarOff : Star,
-        run: () => void library.toggleFavorite(item.id),
+        // Writes the value the label names, not the negation of what this tab last saw.
+        run: () => void bulk.run({ kind: 'favourite', value: !item.favorite }, [item.id]),
       },
-      { id: 'tags', label: 'Edit tags…', icon: Tags, run: () => handlers.tags(item) },
+      {
+        id: 'tags',
+        label: 'Edit tags…',
+        icon: Tags,
+        run: () => bulk.openDialog('tags', [item.id]),
+      },
       {
         id: 'trash',
         label: 'Move to Trash',

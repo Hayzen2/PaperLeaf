@@ -3,6 +3,205 @@
 Playwright uses at most two workers. Run browser tests
 only through the guarded `npm run test:e2e -- <spec>` command.
 
+## Library bulk actions
+
+Branch `feat/002-library-bulk-actions`, not merged. Windows 11, Node 22,
+Chromium from Playwright, two workers at most and one run at a time. The
+large-library timings ran against production builds (`vite preview` on
+port 4173, reused by Playwright) on an Intel Core i7-1260P laptop with
+16 GB RAM. Machine conditions are recorded where they were captured, because
+timings changed by up to three times between sessions.
+
+### Verification results
+
+- `npm run check` passed ESLint, Prettier, strict vue-tsc and 204 of 204
+  Vitest cases across 36 files.
+- `npm run build` passed. The entry chunk is 200.69 kB gzip, 2.81 kB smaller
+  than the F001 build (budget: at most 3 kB larger), because the library rows
+  no longer pull the shared checkbox into it. The transaction module and the
+  Move and Tags dialogs load as separate chunks. No dependency or worker was
+  added.
+- After the selection optimization:
+  `npm run test:e2e -- tests/e2e/library-bulk.spec.ts tests/e2e/library.spec.ts tests/e2e/responsive.spec.ts tests/e2e/visual.spec.ts tests/e2e/workspace.spec.ts`
+  passed **41 of 41** (library-bulk 23, library 3, responsive 8, visual 3
+  against the existing baselines with none updated, workspace 4), and
+  `npm run test:e2e -- tests/e2e/multi-tab.spec.ts --grep "title|deleting|trash"`
+  passed **4 of 4**.
+- Earlier in the same change: `notebooks.spec.ts --grep "inherit and override"`
+  1 of 1.
+- Concurrency tests use two Dexie connections released by explicit barriers
+  (unit), or a second page with messages removed (browser). None rely on
+  timing.
+
+| Criteria                   | Result          | Evidence                                                                                                                 |
+| -------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| AC-1 to AC-5               | Pass            | Shared selection, pointer and keyboard selection, lifecycle and ARIA states (browser)                                    |
+| AC-6, AC-21, AC-36, AC-37  | Pass            | Selection model, announcements, update queue and one operation state (unit)                                              |
+| AC-7 to AC-11, AC-34       | Pass            | Bulk and single moves, invalid and concurrent cycles, stored ordering and insertion fallback                             |
+| AC-12, AC-13, AC-14, AC-38 | Pass            | Tag summary, choices and concurrent tags; favourites with mixed state                                                    |
+| AC-15 to AC-20             | Pass            | Rollback, vanished items, metadata only, remote deletion, moves and renames, no messages                                 |
+| AC-22 to AC-25, AC-31      | Pass            | Undo after later changes, missing parents, Trash in place, Undo once, combined hierarchy                                 |
+| AC-26, AC-27               | Pass            | Export and Trash from both toolbars; regression specs above                                                              |
+| AC-29                      | Pass            | Toolbars at 320, 768 and 1280 px, no layout shift, bar never covers rows, 24 px targets, distinct row states             |
+| AC-30, AC-32, AC-33, AC-35 | Pass            | Check and build; selection filtering, stamps and backups, stored ancestors (unit)                                        |
+| AC-28                      | Pass (approved) | Final code within both budgets in 6 of 6 runs under the tested conditions; approved by the user, heavy load not verified |
+
+### Measurements before the selection optimization
+
+`tests/e2e/library-scale.spec.ts` seeds 10,010 items (a 2,000-item folder
+inside a 10,000-item tree, all expanded). Each sample starts at the first
+click or keydown and ends one animation frame after the page shows the
+result (toolbar count, changed rows or toast), measured inside the page.
+Tracing is off, because the trace recorder runs on the page thread. The
+runs used production builds. Cells show median / maximum in milliseconds.
+The budgets are 50 ms (median) for selection and 1,000 ms for operations.
+
+| Run   | CPU load, free RAM | Toggle  | Clear       | Range       | All in folder | All in tree  | Tags      | Move in         | Move to root | Trash | Result |
+| ----- | ------------------ | ------- | ----------- | ----------- | ------------- | ------------ | --------- | --------------- | ------------ | ----- | ------ |
+| Dev 1 | not recorded       | 31 / 43 | 33 / 38     | 42 / 44     | 43 / 47       | **66** / 67  | 854 / 879 | 187 / **2,007** | 188 / 200    | 154   | Miss   |
+| Dev 2 | not recorded       | 15 / 33 | 23 / 33     | 27 / 33     | 30 / 31       | 42 / 45      | 185 / 357 | 296 / 305       | 258 / 381    | 134   | Pass   |
+| Dev 3 | not recorded       | 19 / 41 | 23 / 47     | 25 / 43     | 46 / 63       | **89** / 116 | 312 / 523 | 255 / 268       | 195 / 297    | 166   | Miss   |
+| A     | just after a build | 39 / 73 | **53** / 81 | **58** / 78 | **77** / 84   | **74** / 77  | 573 / 714 | 450 / 453       | 539 / 627    | 241   | Miss   |
+| B     | not recorded       | 43 / 67 | 39 / 54     | 42 / 61     | 40 / 52       | 43 / 49      | 251 / 265 | 258 / 268       | 254 / 255    | 255   | Pass   |
+| 1     | 10%, 1.1 GB        | 32 / 77 | 33 / 42     | 36 / 39     | 44 / 46       | 45 / 52      | 245 / 272 | 252 / 279       | 254 / 260    | 224   | Pass   |
+| 2     | 7%, 1.6 GB         | 29 / 43 | 36 / 40     | 36 / 41     | 46 / 47       | 47 / 49      | 322 / 332 | 374 / 425       | 365 / 416    | 298   | Pass   |
+| 3     | 12%, 1.7 GB        | 33 / 51 | 44 / 49     | 47 / 53     | **56** / 81   | **60** / 63  | 335 / 337 | 420 / 441       | 412 / 427    | 282   | Miss   |
+| 4     | 27%, 1.5 GB        | 46 / 91 | **67** / 86 | **90** / 96 | **74** / 76   | **86** / 106 | 453 / 480 | 415 / 576       | 464 / 500    | 428   | Miss   |
+| 5     | 4%, 1.6 GB         | 39 / 67 | 49 / 54     | **57** / 61 | **65** / 65   | **58** / 58  | 322 / 360 | 360 / 412       | 419 / 424    | 291   | Miss   |
+| 6     | 41%, 0.9 GB        | 47 / 84 | **58** / 79 | **78** / 84 | **72** / 94   | **63** / 88  | 419 / 442 | 444 / 446       | 423 / 437    | 395   | Miss   |
+
+- "Dev" runs were taken while the code was still changing. The browser
+  measured its own bar width from run 4 on.
+- The selection budget was missed in 7 of these 11 runs. The 1,000-item
+  operation budget was exceeded once, by a single 2,007 ms move in Dev 1.
+- Timings changed a lot between runs of the same code, including for
+  operations no change touched. The cause was not established: misses
+  happened at 4% and 12% CPU load as well as at 27% and 41%, and the load was
+  sampled only once, before each run.
+- A CPU profile of select all showed most time in Vue updates, plus the bar
+  measuring its own width when it appeared and the checkbox indicator reading
+  computed style. The first was fixed before run 4 and the second by the
+  optimization below.
+- Earlier fixes found by measuring: windowed rows in large browser folders
+  (all 2,000 rows made a toggle take 0.5–2.5 s), tree positions cached per
+  library change, a cached shown set per surface, one shared favourite
+  summary, and reading root items by key instead of scanning every note
+  (root moves were about 1 s).
+
+### Selection optimization
+
+Profiling (Chromium timeline traces and CPU profiles of an unminified copy
+of the build) showed that each selection change was mostly Vue update work:
+
+- Every rendered row's checkbox was a chain of four components with a slot,
+  so all visible rows re-rendered on every change, and each checkbox
+  indicator read its computed style (an animation check) whenever its state
+  changed, forcing style work before the first paint.
+- The browser header and the selection bar each scanned every shown id to
+  work out the "Select all" state.
+- Clearing from the browser bar could make the tree search all 10,010 rows
+  and read scroll sizes to take focus, which the browser already restores.
+
+Changes:
+
+- `SelectCheckbox.vue`: a single-element checkbox with the same shadcn-vue
+  classes, `role="checkbox"`, `aria-checked` (including "mixed"),
+  `data-state`, Space and click to toggle and Enter ignored. The check icon is
+  always present and shown by state. Used in tree rows, browser list and grid
+  rows and both "Select all" boxes. A row's checkbox now updates only when
+  its own state changes.
+- `selectionStore.selectAllState(surface)`: worked out once per selection and
+  surface contents and shared by the header and the bar.
+- The tree restores focus only when focus was inside its own bar.
+
+Script, style, layout and paint time per action from the timeline traces
+(milliseconds, mean of three, measured window only; paint after the measured
+frame is not included, as in the benchmark):
+
+| Action               | Build  | Window | Script | Style | Layout | Paint |
+| -------------------- | ------ | ------ | ------ | ----- | ------ | ----- |
+| Toggle               | before | 18.4   | 14.3   | 2.0   | 1.3    | 0.5   |
+|                      | after  | 13.7   | 8.3    | 2.5   | 1.3    | 0.6   |
+| Clear                | before | 14.9   | 10.8   | 2.3   | 1.0    | 0.5   |
+|                      | after  | 11.7   | 5.6    | 2.4   | 0.4    | 0.6   |
+| Shift range          | before | 23.8   | 17.0   | 2.9   | 1.8    | 0.6   |
+|                      | after  | 13.0   | 4.9    | 2.5   | 1.3    | 0.5   |
+| Select all in folder | before | 19.9   | 15.6   | 2.9   | 0.5    | 0.2   |
+|                      | after  | 16.3   | 7.3    | 3.1   | 1.3    | 0.8   |
+| Select all in tree   | before | 18.0   | 14.5   | 2.9   | 0.0    | 0.0   |
+|                      | after  | 15.9   | 8.9    | 3.7   | 1.4    | 0.6   |
+
+Script time was 39–71% lower; style, layout and paint did not improve. These
+are three actions per cell from separate sessions, not alternated like the
+benchmark below. An earlier "before" trace on a slower machine state showed
+16.7–31.6 ms of script time, so treat the percentages as indicative.
+
+Benchmark: the previous code ("before", rebuilt from a copy with only these
+changes reverted) and the new code were built the same way and run
+alternately. "Final" is the last build (`index-CwDjj6Wa.js`). Cells show
+median / maximum in milliseconds.
+
+| Run      | CPU load, free RAM | Toggle  | Clear   | Range   | All in folder | All in tree | Tags      | Move in   | Move to root | Trash |
+| -------- | ------------------ | ------- | ------- | ------- | ------------- | ----------- | --------- | --------- | ------------ | ----- |
+| before 1 | 9%, 2.7 GB         | 13 / 25 | 16 / 27 | 20 / 21 | 20 / 23       | 18 / 19     | 140 / 146 | 147 / 151 | 156 / 172    | 129   |
+| after 1  | 8%, 2.7 GB         | 14 / 20 | 14 / 17 | 14 / 14 | 13 / 17       | 15 / 16     | 137 / 147 | 139 / 151 | 145 / 160    | 127   |
+| before 2 | 14%, 2.9 GB        | 14 / 26 | 17 / 23 | 19 / 21 | 17 / 22       | 21 / 28     | 138 / 145 | 141 / 159 | 146 / 146    | 153   |
+| after 2  | 7%, 2.9 GB         | 13 / 19 | 14 / 15 | 12 / 14 | 17 / 19       | 16 / 18     | 152 / 173 | 145 / 149 | 152 / 160    | 154   |
+| before 3 | 11%, 3.1 GB        | 13 / 23 | 16 / 19 | 17 / 20 | 18 / 20       | 19 / 23     | 142 / 155 | 150 / 153 | 152 / 154    | 159   |
+| after 3  | 12%, 3.2 GB        | 13 / 19 | 14 / 17 | 14 / 15 | 16 / 23       | 15 / 18     | 182 / 195 | 165 / 182 | 180 / 188    | 143   |
+| final 1  | 12%, 2.9 GB        | 13 / 26 | 14 / 17 | 13 / 14 | 13 / 19       | 14 / 15     | 142 / 147 | 148 / 149 | 150 / 156    | 128   |
+| final 2  | 3%, 2.9 GB         | 14 / 19 | 14 / 19 | 14 / 15 | 12 / 14       | 18 / 21     | 136 / 142 | 138 / 149 | 153 / 182    | 134   |
+| final 3  | 26%, 3.0 GB        | 13 / 19 | 15 / 18 | 14 / 14 | 15 / 16       | 15 / 16     | 138 / 144 | 143 / 154 | 150 / 152    | 125   |
+
+- The new code met both budgets in 6 of 6 runs: selection medians 12–18 ms
+  and 1,000-item operations at most 195 ms.
+- In the alternated runs, clear, range and both select-all actions were
+  about 14–29% faster than before. A single toggle and the bulk operations
+  were not faster.
+- The previous code also passed in this session, so most of the difference
+  from the earlier misses comes from the machine, not from the optimization.
+
+**Conclusion.** The user approved these results. The 50 ms budget is verified
+under the tested conditions: this laptop with 2.7–3.2 GB of free memory and
+3–26% CPU load before the run. It has not been independently verified under
+heavy load or low memory.
+
+### Single-item moves
+
+NFR-3 also asks for a single-item move within 100 ms. The benchmark does not
+cover it, so it was measured once on the final build with a temporary test:
+20 moves to each destination in the same 10,010-item library, 1.6 GB free
+and 4% CPU load. Commit time runs from opening the IndexedDB transaction to
+its completion.
+
+| Destination  | Commit median / max | Over 100 ms | From pointer press to commit, median / max | Over 100 ms |
+| ------------ | ------------------- | ----------- | ------------------------------------------ | ----------- |
+| Folder       | 15 / 69             | 0 of 20     | 40 / 84                                    | 0 of 20     |
+| Library root | 67 / 172            | 5 of 20     | 93 / 188                                   | 8 of 20     |
+
+Moving one item to the root of a very large library therefore does **not**
+consistently meet the 100 ms budget. The transaction reads the keys of the
+whole library to find the root items. In three other runs (1.1–1.5 GB free),
+the time from click to visible toast was 58–118 ms with one 470 ms sample;
+6 of 30 moves took over 100 ms.
+
+### Scope and limits
+
+- The selection budget is not independently verified under heavy load or low
+  memory (see the conclusion above).
+- One item moved to the library root can exceed its 100 ms budget. This was
+  measured after the approval of AC-28, which does not cover it. The spec
+  requires a fix or explicit approval before the merge.
+- New screenshot baselines of selected rows were not created; the colour
+  check compares computed styles instead, and the existing visual baselines
+  still pass with the new checkbox.
+- The regenerated diagrams pass Archify's checks and were inspected as
+  images. The component diagram now uses automatic layout: it has no line
+  crossings, but some routes run around the edge of the drawing.
+- Firefox, Safari, screen readers and touch devices were not tested.
+- Older builds write without stamps; their changes are detected by value
+  only.
+
 ## Multi-tab editing and recovery
 
 The test profile uses Windows, Node 22 and Chromium. The production build and

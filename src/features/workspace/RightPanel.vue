@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatDateTime, formatRelative, pluralize } from '@/lib/format'
 import { useWorkspaceStore, type RightPanelTab } from './workspaceStore'
 import { useLibraryStore } from '../library/libraryStore'
+import { useBulkStore } from '../library/bulkStore'
 import { useDocumentStore } from '../documents/documentStore'
 import { pageNavigator, useEditorBridge } from '../editor/editorBridge'
 import { useSettingsStore } from '../settings/settingsStore'
@@ -37,6 +38,7 @@ import { useLibraryActions } from '../library/useLibraryActions'
 
 const workspace = useWorkspaceStore()
 const library = useLibraryStore()
+const bulk = useBulkStore()
 const documents = useDocumentStore()
 const bridge = useEditorBridge()
 const settings = useSettingsStore()
@@ -332,7 +334,7 @@ const tabs: { id: RightPanelTab; label: string; icon: unknown }[] = [
         <button
           type="button"
           class="btn-quiet mt-2 h-7 w-full"
-          @click="library.toggleFavorite(item.id)"
+          @click="bulk.run({ kind: 'favourite', value: !item.favorite }, [item.id])"
         >
           <Star
             class="size-3.5"

@@ -129,22 +129,31 @@ be finished first; completed features (C-numbers) are already in place.
     Verified on `feat/001-multi-tab-editing`. The save latency follow-up
     is recorded under D13. Merge requires separate approval.
 
-- [ ] **F002: Library Bulk Actions** (formerly F004)
-  - Built: multi-select in the library browser (checkboxes, Ctrl or
-    Cmd+click, Shift+click), export of the selection, Trash with one undo.
-  - Planned: move, tag and favourite several items at once.
-  - Planned: multi-select in the library tree, sharing one selection with
-    the browser.
-  - Planned: every bulk change in one checked transaction that re-reads
-    stored items, so no stale value or cycle is written, and an Undo that
-    never overwrites later changes or creates a cycle. Schema v4 is kept.
+- [x] **F002: Library Bulk Actions** (formerly F004)
+  - Built on `feat/002-library-bulk-actions`: one selection shared by the
+    library browser and tree, kept across folder navigation with "not shown"
+    counts; Space toggles and Enter opens in the tree; selection toolbars in
+    the browser (bottom bar) and sidebar footer.
+  - Built: move, tag, favourite, export and Trash several items at once.
+    Each change is one checked transaction that re-reads stored items and
+    their ancestors, so no stale value or cycle is written. Undo stays for at
+    least 10 seconds, pauses on hover and focus, never overwrites a later
+    change and checks the combined hierarchy. Schema v4 is kept.
+  - Built: single-item move, drag and drop, page reordering, tags,
+    favourite and Trash use the same checked operations; Trash confirmation
+    is a dialog; library reloads go through one update queue.
+  - Performance results approved: selection stays within 50 ms with 10,010
+    items under the tested conditions. This is not independently verified
+    under heavy load. See [verification](verification.md).
+  - Open before the merge: moving one item to the root of a very large
+    library took over 100 ms in 5 of 20 moves. It needs a fix or approval.
   - Depends on: none. The branch already contains F001, whose guarded
     writes it reuses, so it can reach `main` only after F001 is approved.
-  - Specification (revision 2, proposed):
+  - Specification (revision 3):
     [spec](../specs/002-library-bulk-actions/spec.md),
     [design](../specs/002-library-bulk-actions/design.md) and
     [implementation plan](../specs/002-library-bulk-actions/implementation-plan.md).
-    Not implemented; branch `feat/002-library-bulk-actions`.
+    Merge requires separate approval.
 
 ### Handwriting and recognition
 
