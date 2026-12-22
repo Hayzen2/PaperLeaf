@@ -12,8 +12,7 @@ Each requirement is marked:
 - **Partly implemented**: some of it is built; the rest is planned.
 - **Planned**: not built yet.
 
-Planned work is tracked in [tasks.md](tasks.md) (backlog features F001 to
-F016); finished work is listed there under Completed features.
+[tasks.md](tasks.md) tracks the status of features F001 to F016 and earlier completed work.
 [architecture.md](architecture.md) describes how the implemented parts work.
 
 ## Core features
@@ -32,7 +31,7 @@ F016); finished work is listed there under Completed features.
 | Smart Pen: English handwriting recognition with candidate corrections and confirmation before converting ink to editable text in the chosen font; source strokes kept until confirmed; undo.                | Partly implemented | Native OS input and a labelled preview mode built; on-device model conversion planned (F006). |
 | Model management: native input where supported; optional download of each reviewed English model with size, progress and licence; cancel, remove and switch; integrity checks; one model session at a time. | Partly implemented | Catalog and approval gates built; no model is approved, downloads disabled (F004, F005).      |
 | Writing assistance: English spelling with suggestions, custom dictionary and prefix autocomplete. No LLM or remote grammar engine.                                                                          | Partly implemented | Works online; offline dictionary planned (F007).                                              |
-| Autosave, version history (per document and per handwritten page), local recovery, backup and restore.                                                                                                      | Implemented        | Two tabs editing the same document can overwrite each other (F001).                           |
+| Autosave, version history (per document and per handwritten page), local recovery, backup and restore.                                                                                                      | Implemented        | Checked saves per document and page, conflict history, owner-aware recovery and safe merge.   |
 | Export: Markdown, PDF, EPUB and lossless backup, for a note, chapter, folder, notebook, manuscript or a selection.                                                                                          | Implemented        | Markdown exports handwriting as SVG images in a .zip. Export runs on the main thread (F012).  |
 | Responsive, keyboard accessible interface with light and dark appearance and reduced motion.                                                                                                                | Partly implemented | Automated checks pass; screen-reader walkthroughs planned (F015).                             |
 | Offline use as an installable PWA.                                                                                                                                                                          | Partly implemented | App shell and fonts precached; update prompt planned (F008).                                  |
@@ -60,14 +59,14 @@ metadata only; no model downloads are enabled.
 
 ## Performance and privacy requirements
 
-| Requirement                                                                                                                               | Status             | Notes                                                                                  |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------- |
-| Static local-first PWA; no mandatory server, database service, account or remote processing.                                              | Implemented        |                                                                                        |
-| Small startup bundles; lazy-loaded editor, fonts, languages and workers; virtualized handwritten pages; packed ink; incremental autosave. | Partly implemented | Typed chapter virtualization (F013) and binary stroke encoding (F009) planned.         |
-| Model caching strictly opt-in; never precache every model.                                                                                | Implemented        | No model files are cached or downloaded.                                               |
-| Targets (not guarantees): initial compressed transfer under 800 KB, typical editing RAM under 250 MB, 60 FPS ink on capable devices.      | Planned            | Not measured yet; budgets and measurement are F016.                                    |
-| No leak of document contents or handwritten strokes through telemetry or assistance.                                                      | Implemented        | No telemetry; spelling runs locally.                                                   |
-| Handle quota, unavailable browser features and storage failures.                                                                          | Implemented        | Quota errors journal edits; a storage error screen and a tab upgrade banner are shown. |
-| Keep every writing mode usable without recognition, including offline.                                                                    | Implemented        | Spelling may be unavailable offline until F007.                                        |
-| Preserve user data across schema changes with versioned, transactional, idempotent migrations; older backups restore.                     | Implemented        | Schema v3 unified books and notebooks.                                                 |
-| Test with at most 2 Playwright workers and only the relevant specs during changes.                                                        | Implemented        | Enforced by `scripts/playwright-relevant.mjs`.                                         |
+| Requirement                                                                                                                               | Status             | Notes                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
+| Static local-first PWA; no mandatory server, database service, account or remote processing.                                              | Implemented        |                                                                                                |
+| Small startup bundles; lazy-loaded editor, fonts, languages and workers; virtualized handwritten pages; packed ink; incremental autosave. | Partly implemented | Typed chapter virtualization (F013) and binary stroke encoding (F009) planned.                 |
+| Model caching strictly opt-in; never precache every model.                                                                                | Implemented        | No model files are cached or downloaded.                                                       |
+| Targets (not guarantees): initial compressed transfer under 800 KB, typical editing RAM under 250 MB, 60 FPS ink on capable devices.      | Planned            | Not measured yet; budgets and measurement are F016.                                            |
+| No leak of document contents or handwritten strokes through telemetry or assistance.                                                      | Implemented        | No telemetry; spelling runs locally.                                                           |
+| Handle quota, unavailable browser features and storage failures.                                                                          | Implemented        | Quota errors journal edits; a storage error screen and a tab upgrade banner are shown.         |
+| Keep every writing mode usable without recognition, including offline.                                                                    | Implemented        | Spelling may be unavailable offline until F007.                                                |
+| Preserve user data across schema changes with versioned, transactional, idempotent migrations; older backups restore.                     | Implemented        | Schema v3 unified books and notebooks. Schema v4 adds generation checks and operation records. |
+| Test with at most 2 Playwright workers and only the relevant specs during changes.                                                        | Implemented        | Enforced by `scripts/playwright-relevant.mjs`.                                                 |

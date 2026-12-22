@@ -1,3 +1,7 @@
+import { guardedWrite } from '../../storage/guardedWrite'
+import { newDatabaseMeta } from '../../storage/db'
+import { withFreshRevision } from '../documents/revision'
+import { mergeBackup, type CollisionMode } from './mergeBackup'
 import type { JSONContent } from '@tiptap/core'
 import { db } from '../../storage/db'
 import type { DocumentRecord, DocumentVersion } from '../documents/types'
@@ -337,18 +341,30 @@ export function parseBackup(text: string): BackupFile {
   } as BackupFile
 }
 
-export async function restoreBackup(
+export function restoreBackup(
   backup: BackupFile,
-  mode: 'merge' | 'replace',
+  mode: 'replace' | 'merge',
   progress: Progress,
   signal?: AbortSignal,
-): Promise<void> {
+  collisions: CollisionMode = 'keep-both',
+) {
+  return mode === 'replace'
+    ? replaceLibrary(backup, progress, signal)
+    : mergeBackup(backup, collisions, progress, signal)
+}
+async function replaceLibrary(backup: BackupFile, progress: Progress, signal?: AbortSignal) {
   const total = backup.items.length + backup.documents.length
+  const titles = new Map(backup.items.map((item) => [item.id, item.title]))
   let done = 0
-  await db.transaction('rw', db.items, db.documents, db.versions, async () => {
-    if (mode === 'replace') {
-      await Promise.all([db.items.clear(), db.documents.clear(), db.versions.clear()])
-    }
+  return guardedWrite([db.items, db.documents, db.versions, db.operations], async () => {
+    await Promise.all([
+      db.items.clear(),
+      db.documents.clear(),
+      db.versions.clear(),
+      db.operations.clear(),
+    ])
+    const meta = newDatabaseMeta()
+    await db.meta.put(meta)
     for (let i = 0; i < backup.items.length; i += 100) {
       if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError')
       const batch = backup.items.slice(i, i + 100)
@@ -359,7 +375,9 @@ export async function restoreBackup(
     for (let i = 0; i < backup.documents.length; i += 20) {
       if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError')
       const batch = backup.documents.slice(i, i + 20)
-      await db.documents.bulkPut(batch)
+      await db.documents.bulkAdd(
+        batch.map((doc) => withFreshRevision({ ...doc, title: titles.get(doc.id) ?? doc.title })),
+      )
       done += batch.length
       progress(done, total, 'Restoring documents')
     }
@@ -370,6 +388,8 @@ export async function restoreBackup(
       return copy
     })
     if (versions.length) await db.versions.bulkAdd(versions as DocumentVersion[])
+    signal?.throwIfAborted()
+    return { generation: meta.generation, items: [] as string[], saved: [] as DocumentRecord[] }
   })
 }
 
@@ -394,7 +414,7 @@ export async function importFiles(
     } else content = fromMarkdown(text)
     const id = createId('note')
     const now = Date.now()
-    await db.transaction('rw', db.items, db.documents, async () => {
+    await guardedWrite([db.items, db.documents], async () => {
       await db.items.put({
         id,
         kind: 'note',
@@ -408,7 +428,9 @@ export async function importFiles(
         lastOpenedAt: null,
         trashedAt: null,
       })
-      await db.documents.put({ id, title: name, content, updatedAt: now })
+      await db.documents.add(
+        withFreshRevision({ id, title: name || 'Imported note', content, updatedAt: now }),
+      )
     })
     created.push(id)
     progress(i + 1, files.length, file.name)

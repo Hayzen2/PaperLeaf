@@ -21,6 +21,8 @@ import { useSettingsStore } from '../settings/settingsStore'
 import { normalizePageSettings } from '../paper/paper'
 import { useNotebooks } from '../notebooks/useNotebooks'
 
+import { useLibraryStore } from '../library/libraryStore'
+const library = useLibraryStore()
 const workspace = useWorkspaceStore()
 const documents = useDocumentStore()
 const bridge = useEditorBridge()
@@ -36,6 +38,12 @@ const savingIds = computed(() => {
 })
 const status = computed(() => {
   const list = savingIds.value.map((id) => documents.statusOf(id))
+  for (const state of ['reload-needed', 'deleted', 'conflict'] as const)
+    if (list.includes(state)) return state
+  if (savingIds.value.some((id) => library.drafts.get(id)?.conflict !== undefined))
+    return 'conflict'
+  if (savingIds.value.some((id) => library.drafts.get(id)?.failed)) return 'error'
+  if (savingIds.value.some((id) => library.drafts.has(id))) return 'saving'
   if (list.includes('error')) return 'error'
   if (list.includes('saving')) return 'saving'
   if (list.includes('loading')) return 'loading'
@@ -51,10 +59,18 @@ const paginated = computed(() => {
 
 const statusText = computed(() => {
   switch (status.value) {
+    case 'conflict':
+      return 'Not saved: changed in another tab'
+    case 'deleted':
+      return 'Not saved: deleted in another tab'
+    case 'reload-needed':
+      return 'Not saved: reload needed'
     case 'saving':
       return 'Saving…'
     case 'error':
-      return 'Not saved: storage error'
+      return documents.lastError?.startsWith('Browser storage is full')
+        ? 'Not saved: browser storage is full'
+        : 'Not saved: storage error'
     case 'loading':
       return 'Opening…'
     case 'saved':
@@ -65,7 +81,10 @@ const statusText = computed(() => {
 })
 
 function retry() {
-  for (const id of savingIds.value) void documents.flush(id)
+  for (const id of savingIds.value) {
+    void documents.flush(id)
+    void library.commitTitle(id)
+  }
 }
 
 function goToPage(n: number) {
@@ -83,6 +102,9 @@ const zoomPresets = [0.75, 0.9, 1, 1.1, 1.25, 1.5]
   <footer class="status-bar pb-safe no-print" aria-label="Document status">
     <div class="flex min-w-0 items-center gap-3">
       <template v-if="workspace.activeId">
+        <span v-if="documents.present.has(workspace.activeId)" class="truncate"
+          >Also open in another tab</span
+        >
         <span class="status-item min-w-0" :data-tone="status === 'error' ? 'error' : undefined">
           <Loader2
             v-if="status === 'saving' || status === 'loading'"

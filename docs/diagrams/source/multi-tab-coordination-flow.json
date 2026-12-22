@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Flow K: multi-tab coordination",
+    "locale": "en",
+    "output": "docs/diagrams/multi-tab-coordination-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false
+  },
+  "participants": [
+    {
+      "id": "taba",
+      "type": "frontend",
+      "label": "Tab A",
+      "sublabel": "editor + document store",
+      "explanation": "Any Paperleaf tab. Its document store keeps, per open document, only the base revision token it last read or wrote."
+    },
+    {
+      "id": "idb",
+      "type": "database",
+      "label": "IndexedDB",
+      "sublabel": "documents store",
+      "explanation": "Shared by every tab of the browser profile. Readwrite transactions on the same store never overlap, even across tabs, so compare-and-write is atomic."
+    },
+    {
+      "id": "chan",
+      "type": "messagebus",
+      "label": "BroadcastChannel",
+      "sublabel": "hint only",
+      "explanation": "Best-effort notices with ids and revision tokens only. Falls back to storage events. A lost message never causes an overwrite."
+    },
+    {
+      "id": "locks",
+      "type": "security",
+      "label": "Web Locks",
+      "sublabel": "tab liveness",
+      "explanation": "Each tab holds paperleaf.tab.<id> for its lifetime and paperleaf.open.<id>.<item> per workspace tab. Locks are released automatically when a tab closes or crashes."
+    },
+    {
+      "id": "storeb",
+      "type": "backend",
+      "label": "Tab B store",
+      "sublabel": "document store",
+      "explanation": "Revalidates open documents on notices, on becoming visible, on focus and on pageshow."
+    },
+    {
+      "id": "tabb",
+      "type": "frontend",
+      "label": "Tab B",
+      "sublabel": "editor or page stack"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 324,
+      "label": "Startup"
+    },
+    {
+      "from": 344,
+      "to": 688,
+      "label": "A saves; B has no unsaved edits"
+    },
+    {
+      "from": 708,
+      "to": 982,
+      "label": "B misses a notice; both edited"
+    },
+    {
+      "from": 1002,
+      "to": 1176,
+      "label": "B keeps its version"
+    },
+    {
+      "from": 1196,
+      "to": 1310,
+      "label": "A closes unexpectedly"
+    }
+  ],
+  "messages": [
+    {
+      "id": "k1",
+      "from": "taba",
+      "to": "locks",
+      "y": 172,
+      "label": "hold tab lock A",
+      "variant": "dashed"
+    },
+    {
+      "id": "k2",
+      "from": "storeb",
+      "to": "locks",
+      "y": 202,
+      "label": "query held locks",
+      "variant": "default"
+    },
+    {
+      "id": "k3",
+      "from": "locks",
+      "to": "storeb",
+      "y": 232,
+      "label": "tab A is open",
+      "variant": "return",
+      "note": "no startup message needed"
+    },
+    {
+      "id": "k4",
+      "from": "storeb",
+      "to": "locks",
+      "y": 302,
+      "label": "queue request for tab lock A",
+      "variant": "dashed"
+    },
+    {
+      "id": "k5",
+      "from": "taba",
+      "to": "idb",
+      "y": 366,
+      "label": "guarded tx: generation, base 7, write rev 8",
+      "variant": "emphasis",
+      "note": "compare and write in one transaction"
+    },
+    {
+      "id": "k6",
+      "from": "idb",
+      "to": "taba",
+      "y": 436,
+      "label": "committed",
+      "variant": "return"
+    },
+    {
+      "id": "k7",
+      "from": "taba",
+      "to": "chan",
+      "y": 466,
+      "label": "doc-saved id, rev 8",
+      "variant": "default",
+      "note": "sent after commit; no content"
+    },
+    {
+      "id": "k8",
+      "from": "chan",
+      "to": "storeb",
+      "y": 536,
+      "label": "doc-saved",
+      "variant": "default"
+    },
+    {
+      "id": "k9",
+      "from": "storeb",
+      "to": "idb",
+      "y": 566,
+      "label": "read record",
+      "variant": "default"
+    },
+    {
+      "id": "k10",
+      "from": "idb",
+      "to": "storeb",
+      "y": 596,
+      "label": "rev 8",
+      "variant": "return"
+    },
+    {
+      "id": "k11",
+      "from": "storeb",
+      "to": "tabb",
+      "y": 626,
+      "label": "refresh in place, reset undo",
+      "variant": "emphasis",
+      "note": "deferred while a stroke or IME is active"
+    },
+    {
+      "id": "k12",
+      "from": "taba",
+      "to": "idb",
+      "y": 730,
+      "label": "save on base 8: rev 9",
+      "variant": "emphasis"
+    },
+    {
+      "id": "k13",
+      "from": "idb",
+      "to": "taba",
+      "y": 760,
+      "label": "committed",
+      "variant": "return"
+    },
+    {
+      "id": "k14",
+      "from": "taba",
+      "to": "chan",
+      "y": 790,
+      "label": "doc-saved rev 9",
+      "variant": "dashed",
+      "note": "B is suspended and misses it"
+    },
+    {
+      "id": "k15",
+      "from": "storeb",
+      "to": "idb",
+      "y": 860,
+      "label": "save on base 8",
+      "variant": "emphasis"
+    },
+    {
+      "id": "k16",
+      "from": "idb",
+      "to": "storeb",
+      "y": 890,
+      "label": "refused: stored rev 9",
+      "variant": "security",
+      "note": "nothing written"
+    },
+    {
+      "id": "k17",
+      "from": "storeb",
+      "to": "tabb",
+      "y": 960,
+      "label": "conflict notice; edits journaled",
+      "variant": "security"
+    },
+    {
+      "id": "k18",
+      "from": "tabb",
+      "to": "storeb",
+      "y": 1024,
+      "label": "Keep my version (journaled first)",
+      "variant": "default"
+    },
+    {
+      "id": "k19",
+      "from": "storeb",
+      "to": "idb",
+      "y": 1054,
+      "label": "one tx: re-check rev 9, history, rev 10, operation",
+      "variant": "emphasis",
+      "note": "all or nothing; a retry finds the operation"
+    },
+    {
+      "id": "k20",
+      "from": "idb",
+      "to": "storeb",
+      "y": 1124,
+      "label": "committed",
+      "variant": "return"
+    },
+    {
+      "id": "k21",
+      "from": "storeb",
+      "to": "chan",
+      "y": 1154,
+      "label": "doc-saved rev 10",
+      "variant": "default"
+    },
+    {
+      "id": "k22",
+      "from": "locks",
+      "to": "storeb",
+      "y": 1218,
+      "label": "tab lock A granted: A is closed",
+      "variant": "dashed"
+    },
+    {
+      "id": "k23",
+      "from": "storeb",
+      "to": "tabb",
+      "y": 1248,
+      "label": "classify A's journal entries",
+      "variant": "default",
+      "note": "never by timestamp"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Correctness: IndexedDB",
+      "items": [
+        "Every write checks the database generation; body saves also check the base revision",
+        "A mismatch, a deleted record or a replaced library writes nothing, whatever messages were lost",
+        "Resolutions re-check the revision, keep the losing version in history and record their operation in the same transaction"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Freshness and liveness",
+      "items": [
+        "Notices carry ids and revision tokens, never content; receivers re-read IndexedDB",
+        "Visibility, focus and pageshow also revalidate",
+        "Web Locks show which tabs are open; only a released lock proves a tab closed"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Older builds",
+      "items": [
+        "Writes from older builds can bypass coordination. A changed timestamp with a copied revision triggers a warning."
+      ]
+    }
+  ]
+}

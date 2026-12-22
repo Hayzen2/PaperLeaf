@@ -77,8 +77,22 @@ database server, backend, API key, account, or LLM is required.
   reduced-motion support and WCAG 2.2 AA targets.
 
 Not yet implemented: a real recognition engine or model weights, true
-pagination, drawing handwriting into exports, multi-tab conflict handling and
-sync. See [architecture](docs/architecture.md) and [product requirements](docs/requirements.md).
+pagination, drawing handwriting into exports, and cross-device sync. See [architecture](docs/architecture.md) and [product requirements](docs/requirements.md).
+
+## Editing in several tabs
+
+Tabs in the same browser profile share a local library. A saved change updates
+an idle editor in place. If both tabs edit the same note or handwritten page,
+choose **Keep my version** or **Use the other version**. History keeps the
+other body under **Before conflict**. A permanent deletion offers **Save as a
+new note**. Title conflicts have their own choices.
+
+Restore defaults to keeping both differing bodies. Replacing the entire
+library asks open tabs to reload. Recovery can offer unsaved bodies and
+title drafts after a tab closes. Without Web Locks the owner may still be
+open, so check before recovering. Close older builds before editing. They
+can bypass these checks. A sudden crash can lose edits still waiting to
+save or journal. Keep regular backups.
 
 ## Commands
 

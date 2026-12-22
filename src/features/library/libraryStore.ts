@@ -1,3 +1,5 @@
+import { db } from '../../storage/db'
+import { announce } from '../documents/coordination/messages'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { readJson, writeJson } from '../../lib/persist'
@@ -9,6 +11,8 @@ import {
   duplicateItems,
   loadLibrary,
   patchItems,
+  renameChecked,
+  TitleConflict,
   type ItemOptions,
   type NewItemInput,
 } from './libraryRepository'
@@ -82,6 +86,23 @@ export const useLibraryStore = defineStore('library', () => {
     return id ? index.value.byId.get(id) : undefined
   }
 
+  async function reloadItems(ids?: string[], preserve = new Set<string>()) {
+    const rows = ids ? await db.items.bulkGet(ids) : await db.items.toArray()
+    const map = new Map(items.value.map((row) => [row.id, row]))
+    const fresh = new Map(rows.flatMap((row) => (row ? [[row.id, row] as const] : [])))
+    let changed = false
+    for (const id of ids ?? new Set([...map.keys(), ...fresh.keys()])) {
+      if (preserve.has(id)) continue
+      const next = fresh.get(id)
+      if (JSON.stringify(next) === JSON.stringify(map.get(id))) continue
+      changed = true
+      if (next) map.set(id, next)
+      else map.delete(id)
+      const draft = drafts.value.get(id)
+      if (draft?.conflict !== undefined && next) draft.conflict = next.title
+    }
+    if (changed) items.value = [...map.values()]
+  }
   function children(parentId: string | null): LibraryItem[] {
     return (index.value.children.get(parentId) ?? []).filter((item) => !item.trashedAt)
   }
@@ -103,6 +124,8 @@ export const useLibraryStore = defineStore('library', () => {
     applyLocal(patches)
     try {
       await patchItems(patches)
+      if (patches.some((p) => !p.changes.lastOpenedAt))
+        announce({ type: 'items-changed', ids: patches.map((p) => p.id) })
     } catch (cause) {
       items.value = previous
       throw cause
@@ -173,14 +196,104 @@ export const useLibraryStore = defineStore('library', () => {
       tags: options.tags,
       extra: options.extra,
     })
-    items.value = [...items.value, item]
+    items.value = [...items.value.filter((row) => row.id !== item.id), item]
+    announce({ type: 'items-changed', ids: [item.id] })
     if (parentId) setExpanded(parentId, true)
     return item
   }
 
-  async function rename(id: string, title: string) {
-    const clean = title.trim() || 'Untitled'
-    await patch([{ id, changes: { title: clean, updatedAt: Date.now() } }])
+  const drafts = ref(
+    new Map<string, { draft: string; expected: string; conflict?: string; failed?: boolean }>(),
+  )
+  const renames = new Map<string, Promise<void>>()
+  const titleTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  const titleHooks: { journal: (id: string) => void; clear: (id: string) => void } = {
+    journal: () => {},
+    clear: () => {},
+  }
+  let stopped = false
+  function stopRenames() {
+    stopped = true
+    for (const timer of titleTimers.values()) clearTimeout(timer)
+    titleTimers.clear()
+  }
+  function editTitle(id: string, draft: string, expected = get(id)?.title ?? '') {
+    const previous = drafts.value.get(id)
+    drafts.value.set(id, { ...previous, draft, expected: previous?.expected ?? expected })
+    if (stopped || previous?.conflict !== undefined) {
+      if (!titleTimers.has(id))
+        titleTimers.set(
+          id,
+          setTimeout(() => {
+            titleTimers.delete(id)
+            titleHooks.journal(id)
+          }, 1000),
+        )
+      return
+    }
+    clearTimeout(titleTimers.get(id))
+    titleTimers.set(
+      id,
+      setTimeout(() => void commitTitle(id), 400),
+    )
+  }
+  function discardTitle(id: string) {
+    clearTimeout(titleTimers.get(id))
+    titleTimers.delete(id)
+    drafts.value.delete(id)
+    titleHooks.clear(id)
+  }
+  function commitTitle(id: string): Promise<void> {
+    clearTimeout(titleTimers.get(id))
+    titleTimers.delete(id)
+    if (stopped) return Promise.resolve()
+    const active = renames.get(id)
+    if (active) return active
+    const run = async () => {
+      while (!stopped && drafts.value.has(id)) {
+        const part = drafts.value.get(id)!
+        if (part.conflict !== undefined) return
+        const title = part.draft.trim() || 'Untitled'
+        const stuck = setTimeout(() => titleHooks.journal(id), 5000)
+        try {
+          await renameChecked(id, part.expected, title)
+          applyLocal([{ id, changes: { title } }])
+          announce({ type: 'items-changed', ids: [id] })
+          const latest = drafts.value.get(id)
+          if (!latest || latest === part) {
+            discardTitle(id)
+            return
+          }
+          latest.expected = title
+          titleHooks.journal(id)
+        } catch (cause) {
+          const latest = drafts.value.get(id)
+          if (!latest) return
+          if (cause instanceof TitleConflict) {
+            latest.conflict = cause.current
+            applyLocal([{ id, changes: { title: cause.current } }])
+          } else latest.failed = true
+          titleHooks.journal(id)
+          return
+        } finally {
+          clearTimeout(stuck)
+        }
+      }
+    }
+    const task = run().finally(() => renames.delete(id))
+    renames.set(id, task)
+    return task
+  }
+  function keepTitle(id: string) {
+    const part = drafts.value.get(id)
+    if (!part || part.conflict === undefined) return
+    part.expected = part.conflict
+    delete part.conflict
+    return commitTitle(id)
+  }
+  function rename(id: string, title: string, expected?: string) {
+    editTitle(id, title, expected)
+    return commitTitle(id)
   }
 
   /**
@@ -229,6 +342,7 @@ export const useLibraryStore = defineStore('library', () => {
       tags: item.tags.filter((tag) => tag !== 'sample'),
     })
     items.value = [...items.value, ...copies]
+    announce({ type: 'items-changed', ids: copies.map((item) => item.id) })
     return copies[0]
   }
 
@@ -252,6 +366,7 @@ export const useLibraryStore = defineStore('library', () => {
   async function deleteForever(id: string) {
     const ids = [id, ...descendantIds(index.value, id)]
     await deleteItemsForever(ids)
+    announce({ type: 'items-deleted', ids: [...ids] })
     const remove = new Set(ids)
     items.value = items.value.filter((item) => !remove.has(item.id))
   }
@@ -264,6 +379,7 @@ export const useLibraryStore = defineStore('library', () => {
       for (const child of descendantIds(index.value, id)) ids.add(child)
     }
     await deleteItemsForever([...ids])
+    announce({ type: 'items-deleted', ids: [...ids] })
     items.value = items.value.filter((item) => !ids.has(item.id))
   }
 
@@ -305,6 +421,7 @@ export const useLibraryStore = defineStore('library', () => {
     query,
     load,
     reload,
+    reloadItems,
     get,
     children,
     path,
@@ -314,6 +431,13 @@ export const useLibraryStore = defineStore('library', () => {
     parentFor,
     create,
     rename,
+    drafts,
+    stopRenames,
+    editTitle,
+    commitTitle,
+    keepTitle,
+    discardTitle,
+    titleHooks,
     toggleFavorite,
     configure,
     setTags,

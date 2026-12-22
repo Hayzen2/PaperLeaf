@@ -52,6 +52,7 @@ const rows = computed<FlatRow[]>(() => {
 const focusedId = ref<string | null>(null)
 const renamingId = ref<string | null>(null)
 const renameDraft = ref('')
+let renameExpected = ''
 const contextItem = shallowRef<LibraryItem | null>(null)
 const listEl = ref<HTMLElement>()
 
@@ -168,6 +169,7 @@ function onKey(event: KeyboardEvent, row: FlatRow) {
 
 function startRename(item: LibraryItem) {
   renamingId.value = item.id
+  renameExpected = item.title
   renameDraft.value = item.title
   void nextTick(() => {
     const input = listEl.value?.querySelector<HTMLInputElement>('input[data-rename]')
@@ -181,8 +183,8 @@ async function commitRename() {
   if (!id) return
   renamingId.value = null
   const item = library.get(id)
-  if (item && renameDraft.value.trim() && renameDraft.value !== item.title) {
-    await actions.rename(id, renameDraft.value)
+  if (item && renameDraft.value.trim() && renameDraft.value !== renameExpected) {
+    await actions.rename(id, renameDraft.value, renameExpected)
   }
   void focusRow(id)
 }

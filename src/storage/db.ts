@@ -1,4 +1,6 @@
-import Dexie, { type EntityTable } from 'dexie'
+import { createId } from '../lib/id'
+import type { OperationRecord } from '../features/documents/operations'
+import Dexie, { type Transaction, type EntityTable } from 'dexie'
 import type { DocumentRecord, DocumentVersion } from '../features/documents/types'
 import type { LegacyLibraryItem, LibraryItem } from '../features/library/types'
 import { upgradeLegacyItems } from '../features/library/migrate'
@@ -9,13 +11,15 @@ export type PaperleafDb = Dexie & {
   documents: EntityTable<DocumentRecord, 'id'>
   items: EntityTable<LibraryItem, 'id'>
   versions: EntityTable<DocumentVersion, 'id'>
+  meta: EntityTable<MetaRecord, 'key'>
+  operations: EntityTable<OperationRecord, 'id'>
   models: EntityTable<InstalledModelRecord, 'id'>
 }
 
 export const db = new Dexie('paperleaf') as PaperleafDb
 
 /** The newest schema version this build declares. Raise it with each `db.version(n)`. */
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 // Version 1 (starter): a single persisted note. Never edit a released version.
 db.version(1).stores({ documents: 'id, updatedAt' })
@@ -71,6 +75,36 @@ db.version(3)
     if (changed.length) await table.bulkPut(changed as LegacyLibraryItem[])
   })
 
+export const COORDINATION_VERSION = 1
+export interface MetaRecord {
+  key: 'database'
+  generation: string
+  coordinationVersion: number
+}
+export function newDatabaseMeta(): MetaRecord {
+  return {
+    key: 'database',
+    generation: createId('library'),
+    coordinationVersion: COORDINATION_VERSION,
+  }
+}
+export async function initializeMeta(tx: Transaction) {
+  const table = tx.table<MetaRecord, string>('meta')
+  const current = await table.get('database')
+  if (current) return current
+  const meta = newDatabaseMeta()
+  await table.add(meta)
+  return meta
+}
+db.version(4)
+  .stores({ meta: 'key', operations: 'id' })
+  .upgrade(async (tx) => {
+    await initializeMeta(tx)
+  })
+db.on('populate', async (tx) => {
+  await initializeMeta(tx)
+})
+export const session = { generation: '' }
 // Another tab upgraded or deleted the database. Dexie closes this connection
 // (its default handler) so the other tab can proceed; this tab's code may now
 // be older than the data, so ask the user to reload.
@@ -88,7 +122,13 @@ db.on('blocked', () => {
 // Dexie opens a database written by a newer build too (without upgrading it).
 db.on(
   'ready',
-  () => {
+  async () => {
+    const meta = await db.transaction('rw', db.meta, initializeMeta)
+    if (!session.generation) session.generation = meta.generation
+    if (meta.coordinationVersion > COORDINATION_VERSION) {
+      storageNotice.value = 'reload-needed'
+      return
+    }
     const installed = db.backendDB()?.version ?? 0
     if (installed > SCHEMA_VERSION * 10) storageNotice.value = 'newer-version'
     else if (storageNotice.value === 'upgrade-blocked') storageNotice.value = null

@@ -1,6 +1,17 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
-import type { InkStroke } from './types'
+import type { InkStroke, EncodedStroke } from './types'
+import { encodeStroke } from './geometry'
+import { hash } from '../documents/revision'
+import { useDocumentStore } from '../documents/documentStore'
+export function digest(strokes: EncodedStroke[]) {
+  return hash([...strokes].sort((a, b) => a.i.localeCompare(b.i)))
+}
+export function matchesInput(strokes: EncodedStroke[], ids: string[], expected: string) {
+  const selected = new Set(ids)
+  const current = strokes.filter((s) => selected.has(s.i))
+  return current.length === ids.length && digest(current) === expected
+}
 import type { RecognitionResult } from '../recognition/types'
 import { recognitionService, type EngineChoice } from '../recognition/recognitionService'
 import { useModelStore } from '../recognition/modelStore'
@@ -31,8 +42,11 @@ export const useSmartPenStore = defineStore('smartPen', () => {
     return null
   }
 
-  function add(block: string, stroke: InkStroke) {
+  const documentId = ref<string | null>(null)
+  const input = ref('')
+  function add(block: string, stroke: InkStroke, owner: string | null = null) {
     if (blockId.value !== block) reset()
+    documentId.value = owner
     blockId.value = block
     strokeIds.value = [...strokeIds.value, stroke.id]
     strokes.value = [...strokes.value, stroke]
@@ -48,12 +62,17 @@ export const useSmartPenStore = defineStore('smartPen', () => {
       error.value = null
       return
     }
+    input.value = digest(strokes.value.map(encodeStroke))
     const seq = ++requestSeq
     status.value = 'recognizing'
     error.value = null
     try {
       const output = await recognitionService.recognize(engine, strokes.value)
       if (seq !== requestSeq) return
+      if (documentId.value && !useDocumentStore().get(documentId.value)) {
+        reset()
+        return
+      }
       if (!output.text) {
         status.value = 'error'
         error.value = 'No text was recognised. Try writing larger or more slowly.'
@@ -79,6 +98,7 @@ export const useSmartPenStore = defineStore('smartPen', () => {
   function reset() {
     requestSeq++
     status.value = 'idle'
+    documentId.value = null
     blockId.value = null
     strokeIds.value = []
     strokes.value = []
@@ -89,6 +109,7 @@ export const useSmartPenStore = defineStore('smartPen', () => {
 
   /** Forgets strokes that were erased or undone. */
   function retain(existing: ReadonlySet<string>) {
+    if (status.value === 'result' || status.value === 'recognizing') return
     const kept = strokes.value.filter((stroke) => existing.has(stroke.id))
     if (kept.length === strokes.value.length) return
     strokes.value = kept
@@ -97,6 +118,8 @@ export const useSmartPenStore = defineStore('smartPen', () => {
   }
 
   return {
+    documentId,
+    input,
     status,
     blockId,
     strokeIds,

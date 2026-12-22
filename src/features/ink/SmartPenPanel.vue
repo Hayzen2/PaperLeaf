@@ -14,15 +14,18 @@ import { useSettingsStore } from '../settings/settingsStore'
 import { useWorkspaceStore } from '../workspace/workspaceStore'
 import { ensureFont, fontById, fontOptions, type FontId } from '../editor/fonts'
 import { useModelStore } from '../recognition/modelStore'
-import { useSmartPenStore } from './smartPenStore'
+import { useDocumentStore } from '../documents/documentStore'
+import type { EncodedStroke } from './types'
+import { matchesInput, useSmartPenStore } from './smartPenStore'
 import { useInkStore } from './inkStore'
-import { convertInkToText, restoreConversion } from './inkCommands'
+import { findInkBlock, convertInkToText, restoreConversion } from './inkCommands'
 
 /**
  * In a typed document, converted text becomes a paragraph after the area.
  * Handwritten pages pass `convert` and `restore` to place it on the page.
  */
 const props = defineProps<{
+  pageStrokes?: (id: string) => EncodedStroke[] | undefined
   editor?: Editor | null
   convert?: (blockId: string, strokeIds: string[], text: string, font: string) => string | null
   restore?: (conversionId: string) => void
@@ -65,8 +68,19 @@ watch(
   },
 )
 
+const documents = useDocumentStore()
+const blocked = computed(() => !!smart.documentId && documents.blocked(smart.documentId))
 function confirm() {
   if (!smart.blockId || !smart.text.trim()) return
+  if (blocked.value) return
+  const current =
+    props.pageStrokes?.(smart.blockId) ??
+    (props.editor ? findInkBlock(props.editor, smart.blockId)?.node.attrs.strokes : undefined)
+  if (!current || !matchesInput(current, smart.strokeIds, smart.input)) {
+    smart.status = 'error'
+    smart.error = 'The handwriting changed after recognition. Recognize it again.'
+    return
+  }
   const stack = fontById(font.value).stack
   const id = props.convert
     ? props.convert(smart.blockId, [...smart.strokeIds], smart.text, stack)
@@ -238,7 +252,8 @@ function onKey(event: KeyboardEvent) {
           <button
             type="button"
             class="btn-primary h-7 px-2.5"
-            :disabled="!smart.text.trim()"
+            :disabled="blocked || !smart.text.trim()"
+            :title="blocked ? 'Resolve the conflict first' : undefined"
             @click="confirm"
           >
             Convert to text

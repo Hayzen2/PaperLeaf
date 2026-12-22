@@ -39,6 +39,7 @@ export function convertInkToText(
   const ids = new Set(strokeIds)
   const strokes = (target.node.attrs.strokes as EncodedStroke[]) ?? []
   const removed = strokes.filter((stroke) => ids.has(stroke.i))
+  if (!removed.length || removed.length !== ids.size) return null
   const kept = strokes.filter((stroke) => !ids.has(stroke.i))
   const conversion: InkConversion = {
     id: createId('conv'),

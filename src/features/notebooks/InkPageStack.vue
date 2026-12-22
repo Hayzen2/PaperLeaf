@@ -208,7 +208,13 @@ function syncLoaded() {
   const keepIds = new Set(slots.slice(keep.start, keep.end).map((s) => s.id))
   for (const id of [...data.value.keys()]) {
     // Never drop a page with unsaved strokes; its save is still pending.
-    if (keepIds.has(id) || documents.statusOf(id) !== 'saved') continue
+    if (
+      keepIds.has(id) ||
+      documents.statusOf(id) !== 'saved' ||
+      documents.busy.has(id) ||
+      documents.blocked(id)
+    )
+      continue
     setData(id, null)
     if (!workspace.tabs.includes(id)) documents.close(id)
   }
@@ -273,7 +279,7 @@ function convert(pageId: string, strokeIds: string[], text: string, font: string
   if (!page || !clean) return null
   const ids = new Set(strokeIds)
   const removed = page.strokes.filter((s) => ids.has(s.i))
-  if (!removed.length) return null
+  if (removed.length !== ids.size || !removed.length) return null
   const b = unionBounds(removed.map((s) => strokeBounds(decodeStroke(s))))!
   const conversion: InkConversion = {
     id: createId('conv'),
@@ -491,6 +497,7 @@ watch(
     history.forget(new Set(pages.value.map((p) => p.id).filter((id) => id !== change.id)))
     syncHistoryFlags()
   },
+  { flush: 'sync' },
 )
 onActivated(() => isActive.value && activate())
 onDeactivated(() => deactivate())
@@ -698,6 +705,7 @@ const inkActive = computed(() => isActive.value && workspace.mode === 'handwriti
 
     <SmartPenPanel
       v-if="isActive"
+      :page-strokes="(id) => data.get(id)?.strokes"
       :convert="convert"
       :restore="restoreConversion"
       class="no-print"

@@ -120,8 +120,8 @@
       "id": "dexie",
       "type": "database",
       "label": "IndexedDB (Dexie)",
-      "sublabel": "items, documents, versions",
-      "explanation": "Database 'paperleaf', schema version 2. Rich text is stored as Tiptap JSON; ink strokes are packed inside inkBlock nodes; images are data URLs inside the document.",
+      "sublabel": "library and coordination",
+      "explanation": "Database 'paperleaf', schema version 4. Rich text is stored as Tiptap JSON; ink strokes are packed inside inkBlock nodes; images are data URLs inside the document. Every Paperleaf tab of the browser profile opens this same database. schema v4 adds a meta store with a database generation and an operations store that records completed recoveries; every write transaction checks the generation and, for document bodies, the stored revision.",
       "pos": [560, 640],
       "size": [170, 64]
     },
@@ -130,7 +130,7 @@
       "type": "database",
       "label": "localStorage",
       "sublabel": "settings, layout, journal",
-      "explanation": "Small synchronous preferences read before first paint, the open-tab session, the active model id and a best-effort journal of unsaved edits.",
+      "explanation": "Small synchronous preferences read before first paint, the open-tab session, the active model id and a best-effort journal of unsaved edits (one key per tab and document, with its base revision and any unsaved title).",
       "pos": [290, 490],
       "size": [170, 64]
     },
@@ -162,6 +162,24 @@
       "explanation": "Serves the built app and the dictionary files. Approved model files would also come from here once a model is approved. It receives no document content, strokes or images.",
       "pos": [40, 40],
       "size": [170, 64]
+    },
+    {
+      "id": "coord",
+      "type": "backend",
+      "label": "Tab coordination",
+      "sublabel": "channel and locks",
+      "explanation": "guarded writes (database generation and revision checks), cross-tab notices over BroadcastChannel with a storage-event fallback, Web Locks for tab liveness and presence, an owner-aware and idempotent recovery journal, and interaction guards for the editor and canvases. Only loaded documents and pages are coordinated. Messages carry ids and revision tokens only.",
+      "pos": [290, 640],
+      "size": [170, 64]
+    },
+    {
+      "id": "tabs",
+      "type": "external",
+      "label": "Other Paperleaf tabs",
+      "sublabel": "same device and profile",
+      "explanation": "Other tabs or windows of the same browser profile, possibly running an older Paperleaf build. They share IndexedDB and localStorage with this tab. Older builds may still write unconditionally.",
+      "pos": [290, 940],
+      "size": [170, 64]
     }
   ],
   "boundaries": [
@@ -180,7 +198,8 @@
         "dexie",
         "local",
         "modelcache",
-        "sw"
+        "sw",
+        "coord"
       ],
       "pad": 26
     }
@@ -312,6 +331,30 @@
       "label": "dictionary fetch",
       "fromSide": "bottom",
       "toSide": "top"
+    },
+    {
+      "id": "stores-coord",
+      "from": "stores",
+      "to": "coord",
+      "label": "saved, refresh",
+      "fromSide": "left",
+      "toSide": "right"
+    },
+    {
+      "id": "coord-tabs",
+      "from": "coord",
+      "to": "tabs",
+      "label": "BroadcastChannel, Web Locks",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "tabs-dexie",
+      "from": "tabs",
+      "to": "dexie",
+      "label": "same database",
+      "fromSide": "right",
+      "toSide": "bottom"
     }
   ],
   "cards": [
@@ -321,7 +364,8 @@
       "items": [
         "Library, editor, code blocks, ink, Smart Pen UI, autosave, versions, recovery",
         "Spelling and autocomplete in a worker with a local dictionary",
-        "Markdown, EPUB, print-to-PDF export and JSON backup on the main thread"
+        "Markdown, EPUB, print-to-PDF export and JSON backup on the main thread",
+        "Tab coordination: revision-checked saves and cross-tab notices"
       ]
     },
     {

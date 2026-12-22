@@ -1,3 +1,5 @@
+import { guardedWrite } from '../../storage/guardedWrite'
+import { withFreshRevision } from '../documents/revision'
 import type { JSONContent } from '@tiptap/core'
 import { db } from '../../storage/db'
 import { createId } from '../../lib/id'
@@ -18,17 +20,23 @@ const SEEDED_KEY = 'paperleaf.seeded'
 export async function loadLibrary(): Promise<LibraryItem[]> {
   const stored = await db.items.toArray()
   const { items, changed } = upgradeLegacyItems(stored as LegacyLibraryItem[])
-  if (changed.length) await db.items.bulkPut(changed)
+  if (changed.length)
+    return guardedWrite([db.items], async () => {
+      const latest = upgradeLegacyItems((await db.items.toArray()) as LegacyLibraryItem[])
+      if (latest.changed.length) await db.items.bulkPut(latest.changed)
+      return latest.items
+    })
   if (items.length || hasSeeded()) return items
   // Sample content is only needed on a first run, so it loads on demand.
   const { buildSampleLibrary } = await import('./sampleLibrary')
   const sample = buildSampleLibrary()
-  await db.transaction('rw', db.items, db.documents, async () => {
-    await db.items.bulkPut(sample.items)
-    await db.documents.bulkPut(sample.documents)
+  await guardedWrite([db.items, db.documents], async () => {
+    if (await db.items.count()) return
+    await db.items.bulkAdd(sample.items)
+    await db.documents.bulkAdd(sample.documents.map(withFreshRevision))
   })
   markSeeded()
-  return sample.items
+  return db.items.toArray()
 }
 
 function hasSeeded(): boolean {
@@ -93,16 +101,18 @@ export async function createItem(input: NewItemInput): Promise<LibraryItem> {
   if (extra?.surface) item.surface = extra.surface
   if (extra?.pageOverrides && Object.keys(extra.pageOverrides).length)
     item.page = extra.pageOverrides
-  await db.transaction('rw', db.items, db.documents, async () => {
+  await guardedWrite([db.items, db.documents], async () => {
     await db.items.put(item)
     if (isDocumentKind(input.kind)) {
-      await db.documents.put({
-        id: item.id,
-        title: item.title,
-        content: input.content ?? emptyDocument(),
-        updatedAt: now,
-        page: input.page,
-      })
+      await db.documents.add(
+        withFreshRevision({
+          id: item.id,
+          title: item.title,
+          content: input.content ?? emptyDocument(),
+          updatedAt: now,
+          page: input.page,
+        }),
+      )
     }
   })
   return item
@@ -111,14 +121,30 @@ export async function createItem(input: NewItemInput): Promise<LibraryItem> {
 export async function patchItems(
   patches: { id: string; changes: Partial<LibraryItem> }[],
 ): Promise<void> {
-  await db.transaction('rw', db.items, db.documents, async () => {
+  await guardedWrite([db.items, db.documents], async () => {
     for (const { id, changes } of patches) {
+      if (changes.title !== undefined) throw Error('Use a checked rename')
       await db.items.update(id, changes)
-      if (changes.title !== undefined) await db.documents.update(id, { title: changes.title })
     }
   })
 }
 
+export class TitleConflict extends Error {
+  constructor(readonly current: string) {
+    super('Renamed in another tab')
+  }
+}
+export async function writeTitle(id: string, expected: string, title: string, database = db) {
+  const item = await database.items.get(id)
+  if (!item) throw Error('Item deleted')
+  if (item.title === title) return
+  if (item.title !== expected) throw new TitleConflict(item.title)
+  await database.items.update(id, { title, updatedAt: Date.now() })
+  await database.documents.update(id, { title })
+}
+export function renameChecked(id: string, expected: string, title: string) {
+  return guardedWrite([db.items, db.documents], () => writeTitle(id, expected, title))
+}
 /** Deep-copies items (and their documents) under new ids. */
 export async function duplicateItems(
   sources: LibraryItem[],
@@ -138,20 +164,21 @@ export async function duplicateItems(
     trashedAt: null,
     favorite: i === 0 ? false : item.favorite,
     sample: false,
+    importedFrom: undefined,
   }))
-  await db.transaction('rw', db.items, db.documents, async () => {
+  await guardedWrite([db.items, db.documents], async () => {
     const docs = await db.documents.bulkGet(sources.map((item) => item.id))
     await db.items.bulkPut(copies)
     const newDocs = docs.flatMap((record, i) =>
       record ? [{ ...record, id: copies[i]!.id, title: copies[i]!.title, updatedAt: now }] : [],
     )
-    await db.documents.bulkPut(newDocs)
+    await db.documents.bulkAdd(newDocs.map(withFreshRevision))
   })
   return copies
 }
 
 export async function deleteItemsForever(ids: string[]): Promise<void> {
-  await db.transaction('rw', db.items, db.documents, db.versions, async () => {
+  await guardedWrite([db.items, db.documents, db.versions], async () => {
     await db.items.bulkDelete(ids)
     await db.documents.bulkDelete(ids)
     await db.versions.where('documentId').anyOf(ids).delete()

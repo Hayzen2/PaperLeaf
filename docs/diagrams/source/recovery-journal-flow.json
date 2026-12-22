@@ -1,0 +1,288 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow L: recovery journal classification",
+    "locale": "en",
+    "output": "docs/diagrams/recovery-journal-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Writer"
+        },
+        "backend": {
+          "label": "Classification (main thread)"
+        },
+        "database": {
+          "label": "Local storage"
+        },
+        "security": {
+          "label": "Not a clean recovery"
+        },
+        "messagebus": {
+          "label": "Liveness (Web Locks)"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "journal",
+      "label": "Recovery journal (localStorage)"
+    },
+    {
+      "id": "tab",
+      "label": "Classification"
+    },
+    {
+      "id": "idb",
+      "label": "IndexedDB"
+    },
+    {
+      "id": "user",
+      "label": "Writer"
+    },
+    {
+      "id": "fail",
+      "label": "Other outcomes",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": ["list", "owner", "gen", "read", "base", "offer", "save", "cleanup"],
+  "nodes": [
+    {
+      "id": "list",
+      "lane": "journal",
+      "col": 0,
+      "type": "database",
+      "label": "List entries",
+      "sublabel": "bodies and title drafts; legacy key read only",
+      "explanation": "Keys paperleaf.journal.v2.<tab>.<document>, plus the pre-F001 key paperleaf.recovery, which is never written or removed. An entry holds a body part, a title part (draft and expected title) or both; each part has its own snapshot id and is classified and resolved on its own."
+    },
+    {
+      "id": "owner",
+      "lane": "tab",
+      "col": 1,
+      "type": "messagebus",
+      "label": "Owner tab alive?",
+      "sublabel": "tab lock held",
+      "explanation": "Web Locks query. A held lock means the owner is alive (even if suspended). Without Web Locks the owner is unknown, never closed."
+    },
+    {
+      "id": "gen",
+      "lane": "tab",
+      "col": 2,
+      "type": "backend",
+      "label": "Same generation?",
+      "sublabel": "library not replaced"
+    },
+    {
+      "id": "read",
+      "lane": "idb",
+      "col": 2,
+      "type": "database",
+      "label": "Read stored record",
+      "sublabel": "and operation; no write",
+      "explanation": "Reads the stored record and looks up the operation record for each part's snapshot id. Nothing is written."
+    },
+    {
+      "id": "base",
+      "lane": "tab",
+      "col": 3,
+      "type": "backend",
+      "label": "Base matches stored?",
+      "sublabel": "token, or fingerprint",
+      "explanation": "Verified base: same token on a verified record. Unverified base: same content fingerprint on an unverified record. Pre-F001 entries have an unknown base and never match. Timestamps are never used."
+    },
+    {
+      "id": "offer",
+      "lane": "user",
+      "col": 4,
+      "type": "external",
+      "label": "Clean recovery",
+      "sublabel": "Recover or Discard"
+    },
+    {
+      "id": "save",
+      "lane": "idb",
+      "col": 4,
+      "type": "database",
+      "label": "Recovery transaction",
+      "sublabel": "checks base; records operation",
+      "explanation": "The entry is first copied as this tab's own entry with a new entry id and unchanged snapshot ids (journal first). One guarded transaction re-checks the base, writes the body with a new revision and records the body snapshot id. A second tab recovering the same unchanged snapshot finds the record and adopts the outcome; once a tab edits the recovered text, it gets a new snapshot id, so different content never shares an operation."
+    },
+    {
+      "id": "cleanup",
+      "lane": "journal",
+      "col": 5,
+      "type": "database",
+      "label": "Compare-and-remove",
+      "sublabel": "per part; own or claimed",
+      "explanation": "A completed part is removed only if the entry still holds the same snapshot of it and no edit was made meanwhile; otherwise it is rewritten with the newer content. The other part stays. The key is deleted when no part is left: own entries directly, another tab's only if its owner is confirmed closed and this tab holds the claim lock; otherwise resolved markers per snapshot are written. Markers only help cleanup."
+    },
+    {
+      "id": "skip",
+      "lane": "fail",
+      "col": 1,
+      "type": "security",
+      "label": "Skip",
+      "sublabel": "owner tab still open"
+    },
+    {
+      "id": "replaced",
+      "lane": "fail",
+      "col": 2,
+      "type": "security",
+      "label": "From a replaced library",
+      "sublabel": "new note or discard"
+    },
+    {
+      "id": "silent",
+      "lane": "journal",
+      "col": 3,
+      "type": "database",
+      "label": "Already saved",
+      "sublabel": "part recorded or equal",
+      "explanation": "An operation record exists for the part's snapshot id, or the stored body (or title) already equals it, for example after a tab closed between its commit and its journal cleanup. Only that part is removed, so a repeat never writes twice and an unresolved title stays offered."
+    },
+    {
+      "id": "deleted",
+      "lane": "fail",
+      "col": 3,
+      "type": "security",
+      "label": "Deleted since",
+      "sublabel": "new note or discard"
+    },
+    {
+      "id": "conflict",
+      "lane": "fail",
+      "col": 4,
+      "type": "security",
+      "label": "Conflict recovery",
+      "sublabel": "choose a version",
+      "explanation": "Opens the document in the conflict state with the entry as my version. Both choices keep the other version in history."
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "list",
+      "to": "owner",
+      "role": "main"
+    },
+    {
+      "id": "e2",
+      "from": "owner",
+      "to": "skip",
+      "label": "alive",
+      "role": "branch"
+    },
+    {
+      "id": "e3",
+      "from": "owner",
+      "to": "gen",
+      "label": "closed or unknown",
+      "role": "main"
+    },
+    {
+      "id": "e4",
+      "from": "gen",
+      "to": "replaced",
+      "label": "differs",
+      "role": "branch"
+    },
+    {
+      "id": "e5",
+      "from": "gen",
+      "to": "read",
+      "role": "main"
+    },
+    {
+      "id": "e6",
+      "from": "read",
+      "to": "silent",
+      "label": "already done",
+      "role": "branch"
+    },
+    {
+      "id": "e7",
+      "from": "read",
+      "to": "deleted",
+      "label": "missing",
+      "role": "branch"
+    },
+    {
+      "id": "e8",
+      "from": "read",
+      "to": "base",
+      "role": "main"
+    },
+    {
+      "id": "e9",
+      "from": "base",
+      "to": "conflict",
+      "label": "no match or unknown",
+      "role": "error"
+    },
+    {
+      "id": "e10",
+      "from": "base",
+      "to": "offer",
+      "label": "match",
+      "role": "main"
+    },
+    {
+      "id": "e11",
+      "from": "offer",
+      "to": "save",
+      "label": "Recover",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "e12",
+      "from": "save",
+      "to": "cleanup",
+      "label": "committed",
+      "role": "main"
+    },
+    {
+      "id": "e13",
+      "from": "save",
+      "to": "conflict",
+      "label": "refused",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Safe by construction",
+      "items": [
+        "Never decided by timestamps or markers",
+        "Every recovery re-checks its base in one transaction; a mismatch becomes a conflict, not an overwrite",
+        "Each body or title part has its own snapshot id and operation record, so a repeat after a crash only cleans up and never completes the other part"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Ownership",
+      "items": [
+        "A tab writes and deletes only its own keys",
+        "Other tabs' entries are deleted only when the owner is confirmed closed and claimed",
+        "The pre-F001 key is read only; its entries are conflicts"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Title drafts",
+      "items": [
+        "Stored title equals the draft: already applied",
+        "Stored title equals the expected title: clean, Recover title",
+        "Anything else: title conflict, Keep mine or Use the other title"
+      ]
+    }
+  ]
+}

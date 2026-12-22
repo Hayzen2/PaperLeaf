@@ -1,3 +1,4 @@
+import { guardedWrite } from '../../storage/guardedWrite'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import { db } from '../../storage/db'
@@ -120,7 +121,7 @@ export const useModelStore = defineStore('models', () => {
         installedAt: Date.now(),
         simulated: true,
       }
-      await db.models.put(record)
+      await guardedWrite([db.models], () => db.models.put(record))
       installed.value = new Map(installed.value).set(model.id, record)
     } catch (cause) {
       if (!(cause instanceof DOMException && cause.name === 'AbortError')) {
@@ -198,7 +199,7 @@ export const useModelStore = defineStore('models', () => {
 
   async function remove(id: string) {
     if (activeId.value === id) await deactivate()
-    await db.models.delete(id)
+    await guardedWrite([db.models], () => db.models.delete(id))
     const next = new Map(installed.value)
     next.delete(id)
     installed.value = next

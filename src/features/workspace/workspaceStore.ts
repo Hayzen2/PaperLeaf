@@ -175,7 +175,15 @@ export const useWorkspaceStore = defineStore('workspace', () => {
     const library = useLibraryStore()
     for (const tab of [...tabs.value]) {
       const item = library.get(tab)
-      if (!item || !library.visibleItems.includes(item)) closeTab(tab)
+      const docs = useDocumentStore()
+      if (
+        (!item || !library.visibleItems.includes(item)) &&
+        !docs.busy.has(tab) &&
+        !docs.unsaved(tab) &&
+        !docs.blocked(tab) &&
+        !library.drafts.has(tab)
+      )
+        closeTab(tab)
     }
   }
 

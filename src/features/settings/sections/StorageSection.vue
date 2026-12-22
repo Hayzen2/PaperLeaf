@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { countCollisions, type CollisionMode } from '../../export/mergeBackup'
+import { announce, notifySaved } from '../../documents/coordination/messages'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import { AlertTriangle, Download, HardDrive, RotateCcw, ShieldCheck, Upload, X } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { Progress } from '@/components/ui/progress'
@@ -14,18 +16,17 @@ import {
 } from '../../export/exportService'
 import { useOperationsStore } from '../../export/operationsStore'
 import { useDocumentStore } from '../../documents/documentStore'
-import { useLibraryStore } from '../../library/libraryStore'
-import { useWorkspaceStore } from '../../workspace/workspaceStore'
+import RecoveryBanner from '../../workspace/RecoveryBanner.vue'
 import SettingRow from '../SettingRow.vue'
 
 const operations = useOperationsStore()
 const documents = useDocumentStore()
-const library = useLibraryStore()
-const workspace = useWorkspaceStore()
+const collisions = ref(0)
+const choice = ref<CollisionMode>('keep-both')
 
 const estimate = ref<{ usage: number; quota: number; persisted: boolean } | null>(null)
 const estimating = ref(true)
-const pendingRestore = ref<{ file: string; backup: BackupFile } | null>(null)
+const pendingRestore = shallowRef<{ file: string; backup: BackupFile } | null>(null)
 const restoreMode = ref<'merge' | 'replace'>('merge')
 const fileInput = ref<HTMLInputElement>()
 const backupOp = computed(() => operations.operations.find((op) => op.label === 'Backup'))
@@ -87,7 +88,11 @@ async function chooseRestore(event: Event) {
   ;(event.target as HTMLInputElement).value = ''
   if (!file) return
   try {
-    pendingRestore.value = { file: file.name, backup: parseBackup(await file.text()) }
+    const backup = parseBackup(await file.text())
+    collisions.value = await countCollisions(backup)
+    choice.value = 'keep-both'
+    restoreMode.value = 'merge'
+    pendingRestore.value = { file: file.name, backup }
   } catch (cause) {
     toast.error('Cannot restore this file', {
       description: cause instanceof Error ? cause.message : undefined,
@@ -110,17 +115,26 @@ async function restore() {
   const id = operations.start('Restore', () => controller.abort())
   try {
     await documents.flushAll()
-    await restoreBackup(
+    documents.journalPending()
+    const result = await restoreBackup(
       pending.backup,
       restoreMode.value,
       (done, total, detail) => {
         operations.update(id, { progress: done / total, detail: detail ?? '' })
       },
       controller.signal,
+      choice.value,
     )
     pendingRestore.value = null
-    for (const tab of [...workspace.tabs]) workspace.closeTab(tab)
-    await library.reload()
+    if (result.generation) {
+      announce({ type: 'library-replaced' })
+      documents.reloadNeeded()
+      window.location.reload()
+      return
+    }
+    announce({ type: 'items-changed', ids: result.items })
+    for (const doc of result.saved) if (doc.rev) notifySaved(doc.id, doc.rev)
+    documents.interactions.revalidate()
     operations.finish(id, 'done')
     toast.success('Backup restored')
   } catch (cause) {
@@ -275,6 +289,22 @@ async function restore() {
               Replace everything
             </label>
           </div>
+          <fieldset
+            v-if="restoreMode === 'merge' && collisions"
+            class="flex flex-wrap gap-3 text-xs"
+          >
+            <legend>
+              {{ collisions }} documents in the backup already exist with different content.
+            </legend>
+            <label
+              ><input v-model="choice" type="radio" value="keep-both" /> Keep both (add
+              copies)</label
+            >
+            <label
+              ><input v-model="choice" type="radio" value="replace" /> Replace existing documents
+              (current versions stay in History)</label
+            >
+          </fieldset>
           <div class="mt-2 flex items-center gap-2">
             <button
               type="button"
@@ -309,29 +339,7 @@ async function restore() {
       "
       stacked
     >
-      <ul v-if="documents.recoverable.length" class="space-y-1">
-        <li
-          v-for="entry in documents.recoverable"
-          :key="entry.id"
-          class="flex items-center justify-between gap-2 text-xs"
-        >
-          <span class="truncate"
-            >{{ entry.title || 'Untitled' }} · {{ formatDateTime(entry.updatedAt) }}</span
-          >
-          <span class="flex gap-1">
-            <button type="button" class="btn-quiet h-7 px-2" @click="documents.recover(entry.id)">
-              Recover
-            </button>
-            <button
-              type="button"
-              class="btn-quiet h-7 px-2"
-              @click="documents.discardRecovery(entry.id)"
-            >
-              Discard
-            </button>
-          </span>
-        </li>
-      </ul>
+      <RecoveryBanner v-if="documents.recoverable.length" />
       <p v-else class="text-xs text-muted-foreground">Nothing to recover.</p>
     </SettingRow>
   </div>

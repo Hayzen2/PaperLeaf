@@ -16,7 +16,7 @@ This document has two parts:
 
 - **Completed features** (C001 to C011): built and verified. Their former
   backlog IDs are kept for traceability.
-- **Feature backlog** (F001 to F016): unfinished features, numbered in
+- **Feature backlog** (F001 to F016): features tracked in
   dependency-aware implementation order. Dependencies or performance
   findings may justify moving a feature earlier.
 
@@ -116,12 +116,18 @@ be finished first; completed features (C-numbers) are already in place.
 
 ### Data integrity and library
 
-- [ ] **F001: Multi-tab Editing** (formerly F024)
-  - Built: coordination of schema upgrades between tabs (C001).
-  - Planned: prevent two tabs from overwriting each other's saves to the
-    same document.
+- [x] **F001: Multi-tab Editing** (formerly F024)
+  - Schema v4 adds revision checks, conflict history, owner-aware journal
+    recovery for bodies and titles, collision-safe merge and generation checks.
+    See [verification](verification.md) for browser coverage and timing limits.
   - Depends on: none. Comes first because F009 and F010 rewrite stored
     documents and need safe writes across tabs.
+  - Specification (revision 3):
+    [spec](../specs/001-multi-tab-editing/spec.md),
+    [design](../specs/001-multi-tab-editing/design.md) and
+    [implementation plan](../specs/001-multi-tab-editing/implementation-plan.md).
+    Verified on `feat/001-multi-tab-editing`. The save latency follow-up
+    is recorded under D13. Merge requires separate approval.
 
 - [ ] **F002: Library Bulk Actions** (formerly F004)
   - Built: multi-select in the library browser (checkboxes, Ctrl or
@@ -180,7 +186,7 @@ be finished first; completed features (C-numbers) are already in place.
 - [ ] **F010: Attachments Store** (formerly F022)
   - Planned: `attachments` store for image Blobs indexed by `documentId`
     and `sha256`, replacing data URLs inside documents, with a migration
-    (schema v4).
+    (schema v5; v4 is taken by F001).
   - Depends on: F001.
 
 ### Search and background work
@@ -188,7 +194,7 @@ be finished first; completed features (C-numbers) are already in place.
 - [ ] **F011: Full-text Search** (formerly F009)
   - Built: in-memory filter over title, tags (`#tag`) and excerpt.
   - Planned: full-text index built in a Web Worker.
-  - Planned: multi-entry `*tags` index on `items`, shipped in schema v4
+  - Planned: multi-entry `*tags` index on `items`, shipped in schema v5
     with F010 or in a later version.
   - Depends on: F010 (schema version order).
 
@@ -227,7 +233,7 @@ be finished first; completed features (C-numbers) are already in place.
 
 **Total: 16 backlog features; 11 completed features.**
 
-Schema changes (F009, F010, F011) must ship with a versioned, transactional,
+Schema changes (F001, F009, F010, F011) must ship with a versioned, transactional,
 idempotent migration and a matching backup upgrade. Storage errors, privacy
 and resource limits are handled with each feature, not deferred to a later
 hardening pass.
@@ -261,7 +267,7 @@ specs/
 ├── 001-multi-tab-editing/
 │   ├── spec.md
 │   ├── design.md
-│   └── tasks.md
+│   └── implementation-plan.md
 ├── 002-library-bulk-actions/
 ├── 003-ink-input-and-hardware-verification/
 ├── 004-model-management-and-integrity/
@@ -283,21 +289,24 @@ Each feature specification should define:
 - Testable acceptance criteria.
 - Out-of-scope functionality.
 
+Each directory holds `spec.md` (what and why: requirements, edge cases,
+acceptance criteria), `design.md` (how: mechanisms, data model, module
+boundaries, diagrams) and `implementation-plan.md` (small, independently
+verifiable tasks, testing strategy and targeted Playwright specs).
+
 ### Example: F001, Multi-tab Editing
 
-Example tasks for `specs/001-multi-tab-editing/tasks.md`:
+F001 is the first feature specified this way:
 
-- [ ] Decide the coordination mechanism (Web Locks or BroadcastChannel)
-      and its fallback for browsers without it.
-- [ ] Define what a tab does when another tab saves the open document.
-- [ ] Implement the coordination module as pure, unit-tested logic.
-- [ ] Connect it to the document store's save queue.
-- [ ] Show a clear notice when another tab changed the open document.
-- [ ] Keep unsaved edits in the recovery journal on every conflict.
-- [ ] Handle storage errors and a tab closing mid-save.
-- [ ] Write unit tests for the coordination logic.
-- [ ] Write a Playwright test with two pages in one browser context.
-- [ ] Update architecture docs, the Known gaps list and affected diagrams.
+- [spec.md](../specs/001-multi-tab-editing/spec.md): user stories,
+  functional and non-functional requirements, failure scenarios and
+  acceptance criteria.
+- [design.md](../specs/001-multi-tab-editing/design.md): evaluation of Web
+  Locks, BroadcastChannel and transactional revision checks in IndexedDB;
+  the chosen three-layer design and its diagrams.
+- [implementation-plan.md](../specs/001-multi-tab-editing/implementation-plan.md):
+  tasks T1 to T17, traceability to the requirements, and the two-page
+  `tests/e2e/multi-tab.spec.ts` plan (at most 2 workers).
 
 ## Shared definition of done
 

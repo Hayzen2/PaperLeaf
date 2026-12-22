@@ -120,7 +120,7 @@
       "type": "backend",
       "label": "Document engine",
       "sublabel": "autosave, versions, recovery",
-      "explanation": "documentStore.ts: per-document debounced saves on one serial queue, version snapshots (max 50 per document) and a localStorage recovery journal.",
+      "explanation": "The document store checks revisions, queues saves and keeps edits during conflicts. The coordinator rechecks loaded documents after messages, focus and page restoration.",
       "pos": [298, 320],
       "size": [165, 64]
     },

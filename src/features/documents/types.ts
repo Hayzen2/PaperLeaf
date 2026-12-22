@@ -1,7 +1,13 @@
 import type { JSONContent } from '@tiptap/core'
 import type { PageSettings } from '../paper/paper'
 
+export interface DocumentRevision {
+  n: number
+  token: string
+  at: number
+}
 export interface DocumentRecord {
+  rev?: DocumentRevision
   id: string
   title: string
   content: JSONContent
@@ -17,8 +23,10 @@ export interface DocumentVersion {
   content: JSONContent
   createdAt: number
   /** Why the snapshot was taken. */
-  reason: 'autosave' | 'manual' | 'restore' | 'conversion'
+  page?: DocumentRecord['page']
+  reason: 'conflict' | 'autosave' | 'manual' | 'restore' | 'conversion'
   words: number
 }
 
-export type SaveStatus = 'idle' | 'loading' | 'saving' | 'saved' | 'error'
+export type SaveStatus =
+  'idle' | 'loading' | 'saving' | 'saved' | 'error' | 'conflict' | 'deleted' | 'reload-needed'

@@ -56,7 +56,7 @@ describe('storage safety', () => {
     expect(storageNotice.value).toBeNull()
 
     // A newer build in another tab: Dexie closes this connection so it can proceed.
-    await rawOpen(40)
+    await rawOpen(50)
     expect(storageNotice.value).toBe('changed-elsewhere')
 
     // This build still opens the newer database, but says it is newer.

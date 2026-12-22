@@ -61,6 +61,20 @@ backend, accounts, cloud AI, LLM, Rust, or database server.
   and fix any failure before starting new work.
 - Report the CI result with the other verification results.
 
+## Code Comment Guidelines
+
+- Write clear, concise comments in simple English that are easy to understand and maintain.
+- Explain why the code exists, why a particular approach is used, or what important behavior must be preserved.
+- Do not reference specification documents, feature IDs, requirement IDs, ticket numbers, or implementation task numbers.
+- Make comments self-contained so developers can understand the code without reading external documentation.
+- Avoid unnecessarily technical language, vague explanations, and unexplained abbreviations.
+- Do not comment on obvious code or repeat what the code already expresses.
+- Explain non-obvious business rules, edge cases, workarounds, and design decisions.
+- Document important assumptions, constraints, and potential side effects where relevant.
+- Keep comments accurate and update or remove outdated comments whenever the associated code changes.
+- Prefer readable code and meaningful names over excessive comments.
+- Write comments for future maintainers who may have no knowledge of the original implementation context.
+
 ## Scope
 
 This is a starter scaffold, not a complete product. See docs/architecture.md.

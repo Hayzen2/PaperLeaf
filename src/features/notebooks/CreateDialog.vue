@@ -54,6 +54,7 @@ const isNote = computed(() => request.value?.kind === 'note')
 const editing = computed(() => library.get(request.value?.editId))
 
 const title = ref('')
+let expectedTitle = ''
 const noteMode = ref<WritingMode>('typed')
 const template = ref<NotebookTemplate>('standard')
 const chapterMode = ref<WritingMode>('typed')
@@ -108,6 +109,7 @@ watch(request, async (next) => {
   busy.value = false
   const item = next.editId ? library.get(next.editId) : null
   if (item) {
+    expectedTitle = item.title
     title.value = item.title
     template.value = templateOf(item)
     chapterMode.value = item.writing ?? 'typed'
@@ -184,7 +186,7 @@ async function saveNotebook(id: string) {
   const option = templateOption.value
   const manuscriptStructure = option.structure === 'manuscript'
   const clean = title.value.trim()
-  if (clean && clean !== editing.value?.title) await library.rename(id, clean)
+  if (clean && clean !== expectedTitle) await library.rename(id, clean, expectedTitle)
   await library.configure(id, {
     structure: manuscriptStructure ? 'manuscript' : undefined,
     manuscript: manuscriptStructure ? { ...manuscript.value } : editing.value?.manuscript,

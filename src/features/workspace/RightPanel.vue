@@ -179,7 +179,12 @@ async function restoreVersion(version: DocumentVersion) {
   )
     return
   await documents.snapshotNow(id, 'restore')
-  documents.replace({ ...current, content: toRaw(version).content, updatedAt: Date.now() })
+  documents.replace({
+    ...current,
+    content: toRaw(version).content,
+    page: 'page' in version ? toRaw(version).page : current.page,
+    updatedAt: Date.now(),
+  })
   toast.success('Version restored')
   await loadVersions()
 }
@@ -194,6 +199,7 @@ const reasonLabels: Record<DocumentVersion['reason'], string> = {
   autosave: 'Automatic',
   manual: 'Saved manually',
   restore: 'Before restore',
+  conflict: 'Before conflict',
   conversion: 'Before conversion',
 }
 

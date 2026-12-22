@@ -26,9 +26,6 @@
         },
         "security": {
           "label": "Failure or guard"
-        },
-        "cloud": {
-          "label": "Planned, not built"
         }
       }
     }
@@ -49,6 +46,10 @@
     {
       "id": "idb",
       "label": "IndexedDB"
+    },
+    {
+      "id": "coord",
+      "label": "Tab coordination"
     },
     {
       "id": "fail",
@@ -130,7 +131,9 @@
       "col": 4,
       "type": "database",
       "label": "Write document",
-      "sublabel": "serial write queue"
+      "sublabel": "serial write queue",
+      "tag": "revision check",
+      "explanation": "One readwrite transaction checks the database generation and that the stored revision still matches this tab's base, then writes content and page (never the title) with a new revision; otherwise it writes nothing."
     },
     {
       "id": "saved",
@@ -161,7 +164,7 @@
       "col": 3,
       "type": "security",
       "label": "Journal edit",
-      "sublabel": "localStorage, last 5 docs"
+      "sublabel": "per tab and document"
     },
     {
       "id": "retry",
@@ -170,6 +173,33 @@
       "type": "messagebus",
       "label": "Retry or recover",
       "sublabel": "Retry link; banner on relaunch"
+    },
+    {
+      "id": "refresh",
+      "lane": "coord",
+      "col": 1,
+      "type": "backend",
+      "label": "Clean refresh",
+      "sublabel": "not while busy",
+      "explanation": "another tab saved and this tab has no unsaved edits and no interaction in progress (IME, pen stroke, lasso). The existing editor or canvas is updated in place and undo history restarts."
+    },
+    {
+      "id": "notice",
+      "lane": "coord",
+      "col": 2,
+      "type": "frontend",
+      "label": "Conflict notice",
+      "sublabel": "keep either version",
+      "explanation": "Use the other version or Keep my version. Each is one transaction that re-checks the revision and writes the losing version to history."
+    },
+    {
+      "id": "conflict",
+      "lane": "coord",
+      "col": 3,
+      "type": "security",
+      "label": "Revision conflict",
+      "sublabel": "nothing written, journaled",
+      "explanation": "the stored revision differs from the base, the record was deleted, or the library was replaced. Nothing is written; the edit stays pending and journaled; autosave stops for this document only."
     }
   ],
   "edges": [
@@ -253,6 +283,34 @@
       "to": "retry",
       "label": "status: Error",
       "role": "branch"
+    },
+    {
+      "id": "put-conflict",
+      "from": "put",
+      "to": "conflict",
+      "label": "base differs",
+      "role": "branch"
+    },
+    {
+      "id": "conflict-notice",
+      "from": "conflict",
+      "to": "notice",
+      "label": "review",
+      "role": "branch"
+    },
+    {
+      "id": "conflict-journal",
+      "from": "conflict",
+      "to": "journal",
+      "label": "keep pending",
+      "role": "error"
+    },
+    {
+      "id": "refresh-init",
+      "from": "refresh",
+      "to": "init",
+      "label": "reload",
+      "role": "branch"
     }
   ],
   "cards": [
@@ -273,7 +331,17 @@
         "A failed write keeps the snapshot pending and journals it",
         "Unpushed editor changes keep the status at Saving, so a title save never reports Saved early",
         "pagehide, hidden tab and beforeunload also journal pending edits",
-        "On relaunch, journal entries newer than IndexedDB offer Recover or Discard"
+        "Recovery checks ownership, completed operations and the stored revision"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Editing in several tabs",
+      "items": [
+        "Saves check the database generation and the stored revision against this tab's base in one transaction",
+        "A refused save writes nothing; the edit stays pending and journaled",
+        "Body saves never write titles; the library item title is authoritative",
+        "See specs/001-multi-tab-editing and Flows K, L and M"
       ]
     }
   ]

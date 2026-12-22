@@ -1,0 +1,261 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Flow M: schema v4 and library replacement",
+    "locale": "en",
+    "output": "docs/diagrams/database-generation-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "entries": {
+        "external": {
+          "label": "Person or browser"
+        },
+        "backend": {
+          "label": "Application logic (main thread)"
+        },
+        "database": {
+          "label": "IndexedDB"
+        },
+        "messagebus": {
+          "label": "Cross-tab message"
+        },
+        "security": {
+          "label": "Guard or refusal"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "open",
+      "label": "Opening Paperleaf"
+    },
+    {
+      "id": "db",
+      "label": "Dexie / IndexedDB"
+    },
+    {
+      "id": "restore",
+      "label": "Tab A: restore backup"
+    },
+    {
+      "id": "other",
+      "label": "Tab B"
+    },
+    {
+      "id": "fail",
+      "label": "Guards",
+      "variant": "exception"
+    }
+  ],
+  "mainPath": ["choose", "flush", "tx", "msg", "stale", "refused"],
+  "nodes": [
+    {
+      "id": "launch",
+      "lane": "open",
+      "col": 0,
+      "type": "external",
+      "label": "Open an F001 build",
+      "sublabel": "database at v3"
+    },
+    {
+      "id": "upgrade",
+      "lane": "db",
+      "col": 1,
+      "type": "database",
+      "label": "v4 version-change tx",
+      "sublabel": "adds meta and operations",
+      "explanation": "Adds the meta store (database generation) and an empty operations store (completed recoveries). Items, documents and versions are untouched. Idempotent; a failure rolls back to v3. A new database gets its meta row from the populate hook."
+    },
+    {
+      "id": "metarow",
+      "lane": "db",
+      "col": 2,
+      "type": "database",
+      "label": "meta row",
+      "sublabel": "generation G1"
+    },
+    {
+      "id": "olddisc",
+      "lane": "fail",
+      "col": 1,
+      "type": "security",
+      "label": "Older tabs disconnected",
+      "sublabel": "reload notice; edits journaled"
+    },
+    {
+      "id": "readgen",
+      "lane": "other",
+      "col": 3,
+      "type": "backend",
+      "label": "B reads generation",
+      "sublabel": "G1, before its first write"
+    },
+    {
+      "id": "choose",
+      "lane": "restore",
+      "col": 2,
+      "type": "external",
+      "label": "Restore (replace)",
+      "sublabel": "writer confirms"
+    },
+    {
+      "id": "flush",
+      "lane": "restore",
+      "col": 3,
+      "type": "backend",
+      "label": "Flush, journal edits",
+      "sublabel": "tab A first"
+    },
+    {
+      "id": "tx",
+      "lane": "db",
+      "col": 4,
+      "type": "database",
+      "label": "One guarded tx",
+      "sublabel": "clear, write backup, G2",
+      "explanation": "Clears items, documents, versions and operations, writes the backup with fresh revisions and stores generation G2, all in one transaction. A merge restore never runs this path: it keeps the generation and never clears a store."
+    },
+    {
+      "id": "reloada",
+      "lane": "restore",
+      "col": 5,
+      "type": "backend",
+      "label": "Tab A reloads",
+      "sublabel": "its open state is old"
+    },
+    {
+      "id": "msg",
+      "lane": "other",
+      "col": 4,
+      "type": "messagebus",
+      "label": "library-replaced",
+      "sublabel": "may be missed"
+    },
+    {
+      "id": "stale",
+      "lane": "other",
+      "col": 5,
+      "type": "backend",
+      "label": "B writes or revalidates",
+      "sublabel": "still expects G1"
+    },
+    {
+      "id": "refused",
+      "lane": "fail",
+      "col": 5,
+      "type": "security",
+      "label": "Refused: G1 ≠ G2",
+      "sublabel": "journal; reload notice"
+    }
+  ],
+  "edges": [
+    {
+      "id": "m1",
+      "from": "launch",
+      "to": "upgrade",
+      "role": "branch"
+    },
+    {
+      "id": "m2",
+      "from": "upgrade",
+      "to": "metarow",
+      "role": "branch"
+    },
+    {
+      "id": "m3",
+      "from": "upgrade",
+      "to": "olddisc",
+      "label": "older tabs open",
+      "role": "error",
+      "variant": "security"
+    },
+    {
+      "id": "m4",
+      "from": "metarow",
+      "to": "readgen",
+      "label": "read",
+      "role": "branch"
+    },
+    {
+      "id": "m5",
+      "from": "choose",
+      "to": "flush",
+      "role": "main"
+    },
+    {
+      "id": "m6",
+      "from": "flush",
+      "to": "tx",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "id": "m7",
+      "from": "tx",
+      "to": "reloada",
+      "label": "commit",
+      "role": "branch"
+    },
+    {
+      "id": "m8",
+      "from": "tx",
+      "to": "msg",
+      "label": "announce",
+      "role": "main"
+    },
+    {
+      "id": "m9",
+      "from": "msg",
+      "to": "stale",
+      "role": "main"
+    },
+    {
+      "id": "m10",
+      "from": "readgen",
+      "to": "stale",
+      "label": "keeps G1",
+      "role": "async",
+      "variant": "dashed"
+    },
+    {
+      "id": "m11",
+      "from": "stale",
+      "to": "refused",
+      "label": "generation check",
+      "role": "main",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Why a schema version",
+      "items": [
+        "The generation must change in the same transaction as the restore",
+        "Recovery operations must be recorded in the same transaction as their effect",
+        "A meta store is invisible to older builds and to export",
+        "The upgrade itself disconnects older open tabs"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Correct without messages",
+      "items": [
+        "Every write of an F001 build checks the generation",
+        "Queued saves fail the same way; edits are journaled with the old generation",
+        "After reload, those entries are offered as from before the library was replaced"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Limits",
+      "items": [
+        "An older build restoring a backup does not change the generation",
+        "F010 and F011 schema changes move to v5 or later"
+      ]
+    }
+  ]
+}

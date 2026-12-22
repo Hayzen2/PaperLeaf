@@ -134,7 +134,7 @@ describe('IndexedDB migration v2 → v3', () => {
 
     const { db } = await import('../../src/storage/db')
     await db.open()
-    expect(db.verno).toBe(3)
+    expect(db.verno).toBe(4)
     const book = await db.items.get('book_hand')
     expect(book).toMatchObject({
       kind: 'notebook',
