@@ -1,6 +1,8 @@
 # F001: Multi-tab Editing and Conflict Resolution — Design
 
-Status: **Verified on the feature branch (revision 3).** Requirements: [spec.md](spec.md).
+Status: **Complete (revision 3). Merged into `main`** (pull request
+[#1](https://github.com/Hayzen2/PaperLeaf/pull/1), merge commit `53944c6`).
+Requirements: [spec.md](spec.md).
 Tasks and tests: [implementation-plan.md](implementation-plan.md). Baseline descriptions refer to the preceding build.
 See [verification](../../docs/verification.md) for results and performance limits.
 
@@ -1060,7 +1062,7 @@ is sent over the network; the feature works offline.
 | D12 | Presence from `locks.query()` and death watches; an unconfirmed tab is never "closed".                                                                                                                                                                                         | FR-35, FR-37                |
 | D13 | An index on the revision token is added only if NFR-3 is missed, in a later schema version.                                                                                                                                                                                    | NFR-3                       |
 | D14 | Recovery classification never uses timestamps; unknown bases are conflicts.                                                                                                                                                                                                    | FR-32, FR-33                |
-| D15 | F001 lands on `main` only when T1–T17 are done and every acceptance criterion passes (merge gate).                                                                                                                                                                             | —                           |
+| D15 | F001 lands on `main` only when T1–T17 are done and every acceptance criterion passes (merge gate). Met: merged with pull request #1.                                                                                                                                           | —                           |
 | D16 | Recovery and resolution record the snapshot id of each completed journal part (body, title) in `operations` in the same transaction; journal first; per-part compare-and-remove; records pruned only when unreferenced and their tab is closed; markers are cleanup aids only. | FR-26, FR-33, FR-46         |
 | D17 | Title drafts are journaled with a fixed expected title; remote renames never replace it.                                                                                                                                                                                       | FR-30, FR-40, FR-47         |
 | D18 | Queued snapshots carry an adoption epoch; adoption withdraws older snapshots and is allowed only when the latest body is equal or archived.                                                                                                                                    | FR-4, FR-48                 |

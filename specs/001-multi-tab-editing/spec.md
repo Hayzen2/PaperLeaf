@@ -1,6 +1,8 @@
 # F001: Multi-tab Editing and Conflict Resolution — Specification
 
-Status: **Verified on the feature branch (revision 3).** The baseline descriptions
+Status: **Complete (revision 3). Merged into `main`** (pull request
+[#1](https://github.com/Hayzen2/PaperLeaf/pull/1), merge commit `53944c6`).
+The baseline descriptions
 below refer to the preceding build. See [verification](../../docs/verification.md)
 for measured limits and the performance follow-up. Backlog entry:
 [docs/tasks.md](../../docs/tasks.md) (F001). Companion documents:

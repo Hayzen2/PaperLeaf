@@ -3,9 +3,35 @@
 Playwright uses at most two workers. Run browser tests
 only through the guarded `npm run test:e2e -- <spec>` command.
 
+## Completion records
+
+F001 and F002 are complete and merged into `main`, F001 first. GitHub Actions
+ran `npm ci`, `npm run check` and `npm run build` on Ubuntu with Node 22 for
+each pull request and again on `main` after each merge. All runs passed.
+
+| Feature                    | Pull request                                      | Merge commit                               | CI on the pull request                                                  | CI on `main` after the merge                                                                   |
+| -------------------------- | ------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| F001: Multi-tab Editing    | [#1](https://github.com/Hayzen2/PaperLeaf/pull/1) | `53944c6a2b7d499dc349e0c82eb86e761a54db9b` | [Passed](https://github.com/Hayzen2/PaperLeaf/actions/runs/50997839207) | [Passed](https://github.com/Hayzen2/PaperLeaf/actions/runs/50998099382)                        |
+| F002: Library Bulk Actions | [#2](https://github.com/Hayzen2/PaperLeaf/pull/2) | `3bf915fe3a86b3989024f5ce34bf7b54a5e9986d` | [Passed](https://github.com/Hayzen2/PaperLeaf/actions/runs/50998358560) | [Passed](https://github.com/Hayzen2/PaperLeaf/actions/runs/50998639214), 238 of 238 unit tests |
+
+CI does not run Playwright, and the full Playwright suite was not run for
+either feature. Relevant browser specs passed locally before the merges: 52 of
+52 for F001 and 72 of 72 for F002.
+
+Open after the merges:
+
+- The user approved two exceptions to the 100 ms single-item target of F002,
+  which is unchanged: the index repair after a schema v3 build wrote (210–632
+  ms) and rebalancing about 10,000 identical positions (about 0.8 s).
+- F001 missed its 20% save latency target for 1 MB documents (+30.2% at p95).
+  Remeasure after F010 and follow decision D13; see Measurements under
+  "Multi-tab editing and recovery".
+- The tree in very tall windows is tracked as F017.
+- Each section below lists its other limits under "Scope and limits".
+
 ## Library bulk actions
 
-Branch `feat/002-library-bulk-actions`, not merged. Windows 11, Node 22,
+Built on `feat/002-library-bulk-actions`, now merged. Windows 11, Node 22,
 Chromium from Playwright, two workers at most and one run at a time. The
 large-library timings ran against production builds (`vite preview` on
 port 4173, reused by Playwright) on an Intel Core i7-1260P laptop with
@@ -15,7 +41,8 @@ timings changed by up to three times between sessions.
 ### Verification results
 
 - `npm run check` passed ESLint, Prettier, strict vue-tsc and 204 of 204
-  Vitest cases across 36 files.
+  Vitest cases across 36 files. After the ordering work it passed 238 of 238
+  across 39 files.
 - `npm run build` passed. The entry chunk is 200.69 kB gzip, 2.81 kB smaller
   than the F001 build (budget: at most 3 kB larger), because the library rows
   no longer pull the shared checkbox into it. The transaction module and the
@@ -345,6 +372,7 @@ faster but could place items wrongly.
 
 ## Multi-tab editing and recovery
 
+Built on `feat/001-multi-tab-editing`, now merged.
 The test profile uses Windows, Node 22 and Chromium. The production build and
 Vitest need access to the repository's parent directory for esbuild resolution.
 The sandboxed baseline build failed there. The same command outside the

@@ -1,7 +1,8 @@
 # F002: Library Bulk Actions — Specification
 
-Status: **Implemented (revision 3) on branch `feat/002-library-bulk-actions`.
-Not merged.** Revision 3 records the decisions on the open questions (§11)
+Status: **Complete (revision 3). Merged into `main`** (pull request
+[#2](https://github.com/Hayzen2/PaperLeaf/pull/2), merge commit `3bf915f`).
+Revision 3 records the decisions on the open questions (§11)
 and the layout adjustments found during implementation; the verification
 results are in [docs/verification.md](../../docs/verification.md). Backlog
 entry: [docs/tasks.md](../../docs/tasks.md) (F002, formerly F004). Companion
@@ -33,8 +34,7 @@ writing, and every Undo refuses to overwrite changes made after the action, in
 this tab or another.
 
 F002 adds no backlog dependency. It builds on the F001 safeguards, which are
-already in this branch's history (F001 commit `b2d9bc7` is an ancestor of
-`feat/002-library-bulk-actions`): the generation-checked write transaction
+already in `main` (F001 commit `b2d9bc7`): the generation-checked write transaction
 (`guardedWrite`), content-free cross-tab announcements and revalidation, and
 the rules for documents that are open, busy, unsaved or in conflict.
 
@@ -809,11 +809,11 @@ criterion is mandatory (implementation plan §4).
 ## 10. Dependencies and module boundaries
 
 - No backlog feature is required first, and F002 adds no backlog dependency.
-  It builds on F001 code that is already in this branch's history (commit
-  `b2d9bc7`): `guardedWrite`, `announce`, the coordinator's `reloadItems`, and
-  the document store's busy, unsaved and conflict state. Because the branch
-  contains F001's commits, F002 can reach `main` only after F001 has been
-  approved for `main` (implementation plan §1).
+  It builds on F001 code that is already in `main` (commit `b2d9bc7`):
+  `guardedWrite`, `announce`, the coordinator's `reloadItems`, and
+  the document store's busy, unsaved and conflict state. F001 was merged
+  first, because the F002 branch was built on its commits (implementation
+  plan §1).
 - F015 repeats its screen-reader walkthroughs for the interface added here.
 - New code stays in `src/features/library/` (selection model and store, bulk
   planning and stored hierarchy checks, bulk transactions, the tab-wide

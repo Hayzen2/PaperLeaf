@@ -126,11 +126,12 @@ be finished first; completed features (C-numbers) are already in place.
     [spec](../specs/001-multi-tab-editing/spec.md),
     [design](../specs/001-multi-tab-editing/design.md) and
     [implementation plan](../specs/001-multi-tab-editing/implementation-plan.md).
-    Verified on `feat/001-multi-tab-editing`. The save latency follow-up
-    is recorded under D13. Merge requires separate approval.
+    Merged into `main` with pull request
+    [#1](https://github.com/Hayzen2/PaperLeaf/pull/1), merge commit `53944c6`.
+    The save latency follow-up (after F010) is recorded under D13.
 
 - [x] **F002: Library Bulk Actions** (formerly F004)
-  - Built on `feat/002-library-bulk-actions`: one selection shared by the
+  - Built: one selection shared by the
     library browser and tree, kept across folder navigation with "not shown"
     counts; Space toggles and Enter opens in the tree; selection toolbars in
     the browser (bottom bar) and sidebar footer.
@@ -152,13 +153,14 @@ be finished first; completed features (C-numbers) are already in place.
     items, at the root and in one folder. The user approved two
     exceptions: rebalancing about 10,000 identical positions (about 0.8 s),
     and the index repair after a schema v3 build wrote (210–632 ms).
-  - Depends on: none. The branch already contains F001, whose guarded
-    writes it reuses, so it can reach `main` only after F001 is approved.
+  - Depends on: none. It reuses the guarded writes of F001, which was
+    merged first.
   - Specification (revision 3):
     [spec](../specs/002-library-bulk-actions/spec.md),
     [design](../specs/002-library-bulk-actions/design.md) and
     [implementation plan](../specs/002-library-bulk-actions/implementation-plan.md).
-    Merge requires separate approval.
+    Merged into `main` with pull request
+    [#2](https://github.com/Hayzen2/PaperLeaf/pull/2), merge commit `3bf915f`.
 
 ### Handwriting and recognition
 

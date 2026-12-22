@@ -1,20 +1,21 @@
 # F001: Multi-tab Editing and Conflict Resolution — Implementation Plan
 
-Status: **Verified on the feature branch (revision 3).** Requirements: [spec.md](spec.md).
+Status: **Complete (revision 3). Merged into `main`** (pull request
+[#1](https://github.com/Hayzen2/PaperLeaf/pull/1), merge commit `53944c6`).
+Requirements: [spec.md](spec.md).
 Design: [design.md](design.md). No deadlines or time estimates.
 
 ## 1. Workflow
 
-- Work on branch **`feat/001-multi-tab-editing`**. One commit per task is allowed
-  on that branch, each with `npm run check` and `npm run build` passing.
-- **Merge gate (D15):** nothing from F001 is merged into `main` until **T1–T17
-  are all done** and **every mandatory acceptance criterion passes** (§4).
+- Work was done on branch **`feat/001-multi-tab-editing`**. One commit per task
+  was allowed on that branch, each with `npm run check` and `npm run build` passing.
+- **Merge gate (D15, met; F001 is merged):** nothing from F001 was to be merged
+  into `main` until **T1–T17 were all done** and **every mandatory acceptance criterion passed** (§4).
   Partial safeguards (for example conditional saves without the conflict
   notice, schema v4 without generation checks on every writer, or recovery
-  without operation records) stay on the branch.
-- Do not push, open a pull request or merge without the user's approval. CI runs
-  on every push (`npm ci`, `npm run check`, `npm run build`); after an approved
-  push, check it with `gh run list` / `gh run view`.
+  without operation records) had to stay on the branch.
+- The user approved the merge. CI runs on every push (`npm ci`,
+  `npm run check`, `npm run build`); after a push, check it with `gh run list` / `gh run view`.
 - Follow `AGENTS.md` and `CLAUDE.md`, including the code comment guidelines: code
   comments explain behaviour and reasons in plain English and never cite
   specification documents or requirement, task or feature IDs.
@@ -457,7 +458,7 @@ AC-1 to AC-38 are defined in [spec.md §10](spec.md#10-acceptance-criteria).
 - **Mandatory:** every criterion except AC-27 (presence, which verifies the
   SHOULD requirement FR-37). The parts of AC-10 and AC-24 that check library
   refreshes verify FR-13 (SHOULD) and may carry a recorded reason instead.
-- **Merge gate:** T1–T17 done, every mandatory criterion passing, SHOULD
+- **Merge gate (met):** T1–T17 done, every mandatory criterion passing, SHOULD
   criteria passing or recorded with a reason, T16 recorded, and the shared
   definition of done in `docs/tasks.md` holding.
 

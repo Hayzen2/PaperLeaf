@@ -1,8 +1,10 @@
 # F002: Library Bulk Actions — Implementation Plan
 
-Status: **Revision 3. T1–T16 done; performance results approved by the
-user. Not merged. Schema v5 and fractional positions keep
-single-item moves and reorders within 100 ms, with two approved exceptions (see `docs/verification.md`).** Requirements: [spec.md](spec.md).
+Status: **Revision 3. Complete: T1–T16 done, performance results
+approved by the user, merged into `main`** (pull request
+[#2](https://github.com/Hayzen2/PaperLeaf/pull/2), merge commit `3bf915f`).
+Schema v5 and fractional positions keep single-item moves and reorders within 100 ms, with two approved exceptions
+(see `docs/verification.md`). Requirements: [spec.md](spec.md).
 Design: [design.md](design.md). No deadlines or time estimates.
 
 Revision 2 adds a task for the library update queue (T6), renumbers the later
@@ -13,24 +15,24 @@ hierarchy check and the stamp audit, and adds the deterministic tests listed in
 
 ## 1. Workflow
 
-- Work on branch **`feat/002-library-bulk-actions`**, created from
+- Work was done on branch **`feat/002-library-bulk-actions`**, created from
   `feat/001-multi-tab-editing` because F002 reuses F001's guarded writes and
-  coordination. Before T1, confirm F001 is in the ancestry:
+  coordination. F001 was confirmed in the ancestry before T1:
   `git merge-base --is-ancestor b2d9bc7 HEAD` (exit code 0; checked for
-  revision 2). If F001 reaches `main` first, rebase onto `main` and repeat the
-  check against the merged commit.
-- F002 adds **no backlog dependency**. Containing F001's commits is a
-  sequencing condition: F002 cannot reach `main` before F001 has been approved
-  for `main`.
-- One commit per task is allowed on the branch, each with `npm run check` and
+  revision 2). F001 reached `main` first with a merge commit that
+  kept its commits, so no rebase was needed.
+- F002 adds **no backlog dependency**. Containing F001's commits was a
+  sequencing condition, so F001 was merged first.
+- One commit per task was allowed on the branch, each with `npm run check` and
   `npm run build` passing.
-- **Merge gate (D16):** nothing from F002 reaches `main` until F001 is approved
-  for `main`, **T1–T16 are done** and **every acceptance criterion passes**
+- **Merge gate (D16, met; F002 is merged):** nothing from F002 was to reach
+  `main` until F001 was approved for `main`, **T1–T16 were done** and **every
+  acceptance criterion passed**
   (§4). A partial state, such as bulk tags without conflict-safe Undo or a tree
-  selection without the checked move, stays on the branch.
-- Do not commit, push, open a pull request or merge without the user's
-  approval. CI runs on every push (`npm ci`, `npm run check`, `npm run build`);
-  after an approved push, check it with `gh run list` and `gh run view`.
+  selection without the checked move, had to stay on the branch.
+- The user approved the commits, pushes and the merge. CI runs on every
+  push (`npm ci`, `npm run check`, `npm run build`);
+  after a push, check it with `gh run list` and `gh run view`.
 - Follow `AGENTS.md` and `CLAUDE.md`, including the code comment guidelines:
   comments explain behaviour and reasons in plain English and never cite
   specification documents or requirement, task or feature IDs.
@@ -40,7 +42,7 @@ hierarchy check and the stamp audit, and adds the deterministic tests listed in
   user asks.
 - Focused unit runs use `npx vitest run <file>`; `npm run check` runs them all.
 - Report exact commands, pass/fail counts and anything not run.
-- Keep F002 unchecked in `docs/tasks.md` until T16 confirms the merge gate.
+- F002 was checked in `docs/tasks.md` once T16 was done.
 
 ## 2. Traceability
 
@@ -624,7 +626,7 @@ AC-1 to AC-39 are defined in [spec.md §9](spec.md#9-acceptance-criteria).
   and AC-39. A miss fails the criterion unless the user explicitly approves the recorded deviation
   (measurement, machine, cause). "Recorded with a follow-up" alone is not
   enough.
-- **Merge gate:** F001 approved for `main` and still in the ancestry
+- **Merge gate (met):** F001 approved for `main` and still in the ancestry
   (`git merge-base --is-ancestor`); T1–T16 done; every criterion passing or, for
   AC-28 and AC-39 only, an approved deviation; T15 measurements recorded; the shared
   definition of done in `docs/tasks.md` holding.
