@@ -33,11 +33,8 @@
   min-height: calc(100% - 2rem);
 }
 
-/*
- * Paper templates are repeating background patterns, so they cost no layout
- * and scale with the sheet. Ruled paper follows the text line step so typed
- * lines sit on the rules; narrow and wide use standard notebook pitches.
- */
+/* Paper lines are background patterns, so they cost no layout. Ruled paper follows the
+   line spacing, so typed text sits on the lines. */
 .sheet[data-template='ruled'],
 .sheet[data-template='narrow'],
 .sheet[data-template='wide'] {

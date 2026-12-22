@@ -45,7 +45,7 @@ async function loadCurrent() {
   loading.value = true
   const ok = await ensureLanguage(language.value)
   loading.value = false
-  // Re-apply the attribute so the highlighter recomputes with the new grammar.
+  // Set the language again, so the code is highlighted now that its definition has loaded.
   if (ok && props.editor.isEditable) props.updateAttributes({ language: language.value })
 }
 

@@ -77,7 +77,7 @@
   "cards": [
     {
       "dot": "emerald",
-      "title": "Containment rules (tree.ts)",
+      "title": "Containment rules (libraryTree.ts)",
       "items": [
         "Library root: notebook, folder, note",
         "Notebook: chapter, note, page, folder (loose or manuscript alike)",

@@ -1,16 +1,14 @@
-import type { PageSettings } from '../paper/paper'
+import type { PageSettings } from '@/features/paper/paper'
 
 /**
- * Library entities. Notes are documents, notebooks are collections (loose or
- * structured as a manuscript) and folders group items. Chapters, sections and
- * pages are documents inside notebooks or notes.
+ * Notebooks and folders hold other items. Notes, chapters, sections and pages are
+ * documents.
  */
 export type ItemKind = 'notebook' | 'folder' | 'note' | 'page' | 'chapter' | 'section'
 
 /**
- * How a document is written. `typed`: rich text with optional handwriting
- * areas. `handwritten`: full pages of notebook paper. `mixed`: typed text plus
- * full handwritten pages. On a notebook it is the default for new documents.
+ * `mixed` documents have typed text and full handwritten pages. On a notebook this is the
+ * default for new documents.
  */
 export type WritingMode = 'typed' | 'handwritten' | 'mixed'
 
@@ -38,8 +36,8 @@ export interface LibraryItem {
   /** Sort position among siblings. */
   order: number
   /**
-   * Copy of `order` on root items outside the Trash, for the root index. The
-   * storage layer sets and removes it on every write; nothing else should.
+   * Copy of `order` for visible root items. The storage layer keeps it up to date; do not
+   * set it elsewhere.
    */
   rootOrder?: number
   favorite: boolean
@@ -58,43 +56,30 @@ export interface LibraryItem {
   structure?: NotebookStructure
   /** Notebooks only: manuscript export options. */
   manuscript?: ManuscriptOptions
-  /**
-   * Notes and chapters: how this document is written. Notebooks: the default
-   * for new documents. Missing means typed.
-   */
+  /** For a notebook, the default for new documents. Missing means typed. */
   writing?: WritingMode
-  /**
-   * Notebooks, notes and chapters: paper that handwritten pages inside start
-   * from. Each level overrides the one above it.
-   */
+  /** Paper for handwritten pages inside this item. Each level overrides the one above it. */
   pageDefaults?: Partial<PageSettings>
   /** Pages only: "ink" pages are full-page handwriting instead of typed text. */
   surface?: 'ink'
   /**
-   * Handwritten pages only: settings that override inherited defaults. Kept
-   * on the item (not the document) so page sizes are known before any page
-   * loads, which keeps the page stack free of layout shifts.
+   * Paper settings of one handwritten page. They are stored on the item so page sizes are
+   * known before the page loads.
    */
   page?: Partial<PageSettings>
   /**
-   * Id of the last operation that changed each stamped field. Undo compares
-   * these with its own operation id, so it can tell whether anything changed
-   * the field since, even when the value was later changed back. New rows
-   * and rows restored from a backup carry none, so they never match an Undo.
+   * The last operation that changed each field. Undo compares it with its own id, so it
+   * notices later changes even if the value was changed back.
    */
   stamps?: Partial<Record<StampedField, string>>
 }
 
-/**
- * Fields that Undo can revert: `place` covers `parentId` and `order`, and
- * `trash` covers `trashedAt`.
- */
+/** `place` covers `parentId` and `order`; `trash` covers `trashedAt`. */
 export type StampedField = 'favorite' | 'tags' | 'place' | 'trash'
 
 /**
- * Removes the fields that only mean something in the database that wrote
- * them: Undo stamps and the root index field. For backups and for rows that
- * are created or re-created from another row.
+ * Removes fields that only make sense in the database that wrote them. Use it for backups
+ * and copied rows.
  */
 export function withoutLocalFields<T extends { stamps?: unknown; rootOrder?: unknown }>(
   row: T,
@@ -106,10 +91,7 @@ export function withoutLocalFields<T extends { stamps?: unknown; rootOrder?: unk
   return copy
 }
 
-/**
- * Item shapes written by earlier versions: a separate `book` kind with a
- * `bookMode`. Only migration code reads these.
- */
+/** Item shapes from earlier versions, read only when data is upgraded. */
 export type LegacyItemKind = ItemKind | 'book'
 export interface LegacyLibraryItem extends Omit<LibraryItem, 'kind'> {
   kind: LegacyItemKind

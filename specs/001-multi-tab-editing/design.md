@@ -121,6 +121,22 @@ src/features/workspace/
 └── StorageNotice.vue           # + 'reload-needed', 'older-build-write'
 ```
 
+The tree shows the modules as first built. A later cleanup moved some of them
+without changing the design:
+
+| As built                                  | Now                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------- |
+| `documents/operations.ts`                 | `documents/recovery/recoveryOperations.ts`                                      |
+| `coordination/channel.ts`                 | `coordination/messageChannel.ts`                                                |
+| `coordination/liveness.ts`                | `coordination/tabPresence.ts`                                                   |
+| `coordination/journal.ts`                 | `documents/recovery/recoveryJournal.ts`                                         |
+| `coordination/recovery.ts`                | `documents/recovery/recoveryStatus.ts`                                          |
+| `library/libraryRepository.ts`            | `library/persistence/libraryRepository.ts`                                      |
+| `library/libraryStore.ts`                 | `library/state/libraryStore.ts`, title drafts in `library/state/titleDrafts.ts` |
+| `export/exportService.ts` (merge restore) | `export/backup/restoreBackup.ts`, `export/backup/mergeBackup.ts`                |
+| `settings/sections/`                      | `settings/components/sections/`                                                 |
+| `workspace/*.vue`                         | `workspace/components/`                                                         |
+
 Boundaries:
 
 - **Repositories** only read and write IndexedDB, always through `guardedWrite`.

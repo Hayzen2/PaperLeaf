@@ -32,8 +32,8 @@ backend, accounts, cloud AI, LLM, Rust, or database server.
   changed feature and adjacent behavior, then run only relevant spec files or
   individual test cases. A documentation/config-only change does not require
   browser testing unless it affects browser behavior.
-- Use `npm run test:e2e -- tests/e2e/<relevant>.spec.ts` or append
-  `--grep "specific test"`. The guarded command requires explicit existing spec files.
+- Use `npm run test:e2e -- tests/e2e/<feature>/<relevant>.spec.ts` or
+  append `--grep "specific test"`. The guarded command requires explicit existing spec files.
 - Add or update targeted regression tests for changed user-facing behavior.
   Prefer focused unit tests for pure logic, and inspect test scope before running.
 - For a failing test, reproduce the specific failure and rerun only the affected
@@ -60,6 +60,79 @@ backend, accounts, cloud AI, LLM, Rust, or database server.
 - After pushing, check the workflow result (`gh run list`, `gh run view`)
   and fix any failure before starting new work.
 - Report the CI result with the other verification results.
+
+## Development Resource Management
+
+Keep the development environment resource-efficient, particularly
+on machines with limited RAM and disk space.
+
+- Periodically inspect disk usage, memory consumption and
+  background processes during development.
+- Monitor Rust compilation artifacts, Cargo target directories,
+  WASM outputs, Docker build caches and Playwright artifacts.
+- Run `cargo clean` when build artifacts become excessively
+  large or when troubleshooting stale compilation artifacts.
+- Avoid unnecessary clean builds. Reuse compilation caches
+  during normal development.
+- Remove obsolete generated files and temporary test artifacts.
+- Stop development servers, browser instances, benchmark
+  processes and containers started during verification when
+  they are no longer required.
+- Preserve Docker images and build caches that are still useful.
+- Never delete database volumes, object storage volumes,
+  saved projects, tracked files or user data during cleanup.
+- Do not change global Docker, WSL or system configurations
+  without approval.
+- Release application-owned Canvas buffers, WASM resources,
+  event listeners and temporary allocations when no longer needed.
+- Check resource usage at the end of each feature and report
+  significant cleanup actions.
+
+## Code Readability and Maintainability
+
+- Write code for human maintainers, not only for AI agents.
+- Write comments in concise, natural English. Explain why, not what.
+- Prefer one or two short sentences. Write longer comments only for complex
+  algorithms, public contracts, concurrency invariants and safety requirements.
+- Never reference feature IDs, specification numbers, acceptance criteria IDs,
+  task IDs or development conversations in source comments.
+- Use descriptive names for files, variables, functions, components and modules.
+- Keep feature directories organized by responsibility. Do not add unrelated
+  files to a crowded feature root.
+- Separate UI, state, business logic, algorithms and persistence when it
+  improves maintainability.
+- Avoid oversized files and functions, but do not split cohesive logic merely
+  to meet a line count.
+- Avoid overengineering, unnecessary abstractions, excessive nesting and
+  trivial wrapper modules.
+- Group tests by level and feature: `tests/unit`, `tests/integration` and
+  `tests/e2e`. Put new tests in the matching directory.
+- Follow the existing architecture before introducing a new pattern or
+  directory structure. See `docs/codebase-guide.md`.
+- Update the documentation and affected diagrams when module responsibilities
+  or directory structures change.
+- Preserve functionality, performance, data integrity and concurrency
+  guarantees during refactoring.
+- Before completing a task, review the modified files as a human maintainer:
+  - Can the file be found easily?
+  - Is its responsibility clear?
+  - Are the names understandable?
+  - Are the comments necessary and concise?
+  - Can the logic be followed without reading the specification?
+
+## Code Comment Guidelines
+
+- Write clear, concise comments in simple English that are easy to understand and maintain.
+- Explain why the code exists, why a particular approach is used, or what important behavior must be preserved.
+- Do not reference specification documents, feature IDs, requirement IDs, ticket numbers, or implementation task numbers.
+- Make comments self-contained so developers can understand the code without reading external documentation.
+- Avoid unnecessarily technical language, vague explanations, and unexplained abbreviations.
+- Do not comment on obvious code or repeat what the code already expresses.
+- Explain non-obvious business rules, edge cases, workarounds, and design decisions.
+- Document important assumptions, constraints, and potential side effects where relevant.
+- Keep comments accurate and update or remove outdated comments whenever the associated code changes.
+- Prefer readable code and meaningful names over excessive comments.
+- Write comments for future maintainers who may have no knowledge of the original implementation context.
 
 ## Scope
 

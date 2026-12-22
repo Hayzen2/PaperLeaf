@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { shortcutLabel } from '@/lib/platform'
 
 /**
- * Compact icon button for toolbars: always has an accessible name, a tooltip
- * with its shortcut, and exposes toggled state via aria-pressed.
+ * Icon button for toolbars. It always has an accessible name and a tooltip with its
+ * shortcut.
  */
 const props = withDefaults(
   defineProps<{

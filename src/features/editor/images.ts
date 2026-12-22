@@ -1,10 +1,7 @@
 const MAX_DIMENSION = 1800
 const MAX_INPUT_BYTES = 25 * 1024 * 1024
 
-/**
- * Reads a local image into a data URL, downscaling very large images so a
- * document stays within browser storage limits. Nothing is uploaded.
- */
+/** Reads a local image and shrinks very large ones to stay within browser storage limits. */
 export async function readImageFile(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('Choose an image file.')
   if (file.size > MAX_INPUT_BYTES) throw new Error('Images larger than 25 MB are not supported.')

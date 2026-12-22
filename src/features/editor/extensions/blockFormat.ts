@@ -13,8 +13,8 @@ declare module '@tiptap/core' {
 }
 
 /**
- * Paragraph-level indentation and line spacing, plus the attribute that marks
- * text produced by a Smart Pen conversion (so it can be undone later).
+ * Paragraph indentation and line spacing, plus a mark on text converted from handwriting
+ * so the conversion can be undone later.
  */
 export const BlockFormat = Extension.create({
   name: 'blockFormat',
@@ -59,7 +59,7 @@ export const BlockFormat = Extension.create({
       (delta: number) =>
       () =>
       ({ tr, state, dispatch }: import('@tiptap/core').CommandProps) => {
-        // Lists use sink/lift instead of indentation.
+        // Lists have their own nesting commands.
         if (state.selection.$from.node(-1)?.type.name.match(/listItem|taskItem/)) return false
         let changed = false
         state.doc.nodesBetween(state.selection.from, state.selection.to, (node, pos) => {

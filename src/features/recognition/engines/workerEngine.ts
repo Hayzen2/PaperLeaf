@@ -1,12 +1,11 @@
-import { encodeStroke } from '../../ink/geometry'
-import type { InkStroke } from '../../ink/types'
-import type { RecognitionRequest, RecognitionResponse } from '../../../workers/recognitionProtocol'
+import { encodeStroke } from '@/features/ink/drawing/geometry'
+import type { InkStroke } from '@/features/ink/types'
+import type { RecognitionRequest, RecognitionResponse } from '@/workers/recognitionProtocol'
 import type { RecognitionEngine, RecognitionResult } from '../types'
 
 /**
- * Runs recognition in a dedicated worker so pen rendering never waits on it.
- * `kind: 'preview'` is the labelled interface-preview engine; `kind: 'model'`
- * is reserved for an approved, installed model.
+ * Runs recognition in a worker so drawing never waits for it. `preview` returns labelled
+ * sample text; `model` is reserved for an approved, installed model.
  */
 export function createWorkerEngine(kind: 'preview' | 'model', modelId?: string): RecognitionEngine {
   const worker = new Worker(new URL('../../../workers/recognition.worker.ts', import.meta.url), {

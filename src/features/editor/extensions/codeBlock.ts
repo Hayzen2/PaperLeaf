@@ -9,8 +9,8 @@ export interface CodeBlockDefaults {
 }
 
 /**
- * Code block with lazy syntax highlighting, line numbers, wrapping and
- * collapse. Spellcheck and autocorrect are disabled inside code.
+ * Code block that loads syntax highlighting only when needed. Spelling and autocorrect
+ * stay off inside code.
  */
 export function createCodeBlock(defaults: CodeBlockDefaults) {
   return CodeBlockLowlight.extend({

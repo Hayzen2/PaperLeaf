@@ -16,7 +16,7 @@ This document has two parts:
 
 - **Completed features** (C001 to C011): built and verified. Their former
   backlog IDs are kept for traceability.
-- **Feature backlog** (F001 to F017): features tracked in
+- **Feature backlog** (F001 to F018): features tracked in
   dependency-aware implementation order. Dependencies or performance
   findings may justify moving a feature earlier.
 
@@ -265,7 +265,21 @@ be finished first; completed features (C-numbers) are already in place.
     changes, with a browser test in a tall window.
   - Depends on: none.
 
-**Total: 17 backlog features; 11 completed features.**
+- [ ] **F018: Rename During Library Updates**
+  - Built: a rename in the library tree stays open, with the typed name and
+    caret, when its item is moved or changed in this or another tab. See
+    [verification](verification.md#rename-interrupted-by-a-move).
+  - Problem: when another tab trashes the item, the rename ends and the typed
+    name is dropped without a message.
+  - Not verified: text being composed with an input method (IME), for example
+    Vietnamese or Japanese, may be cut short when the row moves.
+  - Not verified: permanent deletion during a rename. It uses the same code as
+    trashing, which has browser tests.
+  - Planned: tell the user when a rename is cancelled, test composition while
+    a row moves and fix it if text is lost, and test permanent deletion.
+  - Depends on: none.
+
+**Total: 18 backlog features; 11 completed features.**
 
 Schema changes (F001, F002, F009, F010, F011) must ship with a versioned, transactional,
 idempotent migration and a matching backup upgrade. Storage errors, privacy
@@ -343,7 +357,7 @@ F001 is the first feature specified this way:
   the chosen three-layer design and its diagrams.
 - [implementation-plan.md](../specs/001-multi-tab-editing/implementation-plan.md):
   tasks T1 to T17, traceability to the requirements, and the two-page
-  `tests/e2e/multi-tab.spec.ts` plan (at most 2 workers).
+  `tests/e2e/workspace/multi-tab.spec.ts` plan (at most 2 workers).
 
 ## Shared definition of done
 

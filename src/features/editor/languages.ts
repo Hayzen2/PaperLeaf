@@ -1,10 +1,7 @@
 import { createLowlight } from 'lowlight'
 import type { LanguageFn } from 'highlight.js'
 
-/**
- * Lowlight registry with on-demand language definitions. Only languages a
- * document actually uses are fetched; nothing loads at startup.
- */
+/** Highlighting definitions load only for languages a document uses. */
 export const lowlight = createLowlight()
 
 export interface LanguageOption {
@@ -87,7 +84,7 @@ export function languageLabel(id: string | null | undefined): string {
 
 const inflight = new Map<string, Promise<boolean>>()
 
-/** Registers a language with lowlight on first use. Resolves true when available. */
+/** Loads highlighting for a language on first use. Returns true when it is available. */
 export function ensureLanguage(id: string | null | undefined): Promise<boolean> {
   const name = resolveLanguage(id)
   if (lowlight.registered(name)) return Promise.resolve(true)
@@ -111,7 +108,7 @@ export function ensureLanguage(id: string | null | undefined): Promise<boolean> 
   return pending
 }
 
-/** Collects languages used by code blocks in a Tiptap JSON document. */
+/** The languages used by code blocks in a document. */
 export function languagesIn(node: {
   type?: string
   attrs?: Record<string, unknown>

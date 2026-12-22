@@ -32,8 +32,8 @@ backend, accounts, cloud AI, LLM, Rust, or database server.
   changed feature and adjacent behavior, then run only relevant spec files or
   individual test cases. A documentation/config-only change does not require
   browser testing unless it affects browser behavior.
-- Use `npm run test:e2e -- tests/e2e/<relevant>.spec.ts` or append
-  `--grep "specific test"`. The guarded command requires explicit existing spec files.
+- Use `npm run test:e2e -- tests/e2e/<feature>/<relevant>.spec.ts` or
+  append `--grep "specific test"`. The guarded command requires explicit existing spec files.
 - Add or update targeted regression tests for changed user-facing behavior.
   Prefer focused unit tests for pure logic, and inspect test scope before running.
 - For a failing test, reproduce the specific failure and rerun only the affected
@@ -87,6 +87,38 @@ on machines with limited RAM and disk space.
   event listeners and temporary allocations when no longer needed.
 - Check resource usage at the end of each feature and report
   significant cleanup actions.
+
+## Code Readability and Maintainability
+
+- Write code for human maintainers, not only for AI agents.
+- Write comments in concise, natural English. Explain why, not what.
+- Prefer one or two short sentences. Write longer comments only for complex
+  algorithms, public contracts, concurrency invariants and safety requirements.
+- Never reference feature IDs, specification numbers, acceptance criteria IDs,
+  task IDs or development conversations in source comments.
+- Use descriptive names for files, variables, functions, components and modules.
+- Keep feature directories organized by responsibility. Do not add unrelated
+  files to a crowded feature root.
+- Separate UI, state, business logic, algorithms and persistence when it
+  improves maintainability.
+- Avoid oversized files and functions, but do not split cohesive logic merely
+  to meet a line count.
+- Avoid overengineering, unnecessary abstractions, excessive nesting and
+  trivial wrapper modules.
+- Group tests by level and feature: `tests/unit`, `tests/integration` and
+  `tests/e2e`. Put new tests in the matching directory.
+- Follow the existing architecture before introducing a new pattern or
+  directory structure. See `docs/codebase-guide.md`.
+- Update the documentation and affected diagrams when module responsibilities
+  or directory structures change.
+- Preserve functionality, performance, data integrity and concurrency
+  guarantees during refactoring.
+- Before completing a task, review the modified files as a human maintainer:
+  - Can the file be found easily?
+  - Is its responsibility clear?
+  - Are the names understandable?
+  - Are the comments necessary and concise?
+  - Can the logic be followed without reading the specification?
 
 ## Code Comment Guidelines
 

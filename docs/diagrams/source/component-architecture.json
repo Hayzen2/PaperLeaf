@@ -37,7 +37,7 @@
       "type": "backend",
       "label": "Library manager",
       "sublabel": "one tree of items",
-      "explanation": "libraryStore.ts, tree.ts, libraryRepository.ts and migrate.ts. Notes, notebooks (loose collections or manuscripts), folders, chapters, sections and pages are one LibraryItem tree linked by parentId. Templates only set a notebook's structure, default writing mode and paper; the writing mode of each note or chapter decides whether it opens in the text editor or the handwritten page stack. Its update queue applies own commits and reloads from other tabs in order, re-reading IndexedDB and re-applying pending optimistic patches."
+      "explanation": "libraryStore.ts, libraryTree.ts, libraryRepository.ts and legacyItems.ts. Notes, notebooks (loose collections or manuscripts), folders, chapters, sections and pages are one LibraryItem tree linked by parentId. Templates only set a notebook's structure, default writing mode and paper; the writing mode of each note or chapter decides whether it opens in the text editor or the handwritten page stack. Its update queue applies own commits and reloads from other tabs in order, re-reading IndexedDB and re-applying pending optimistic patches."
     },
     {
       "id": "selection",
@@ -121,7 +121,7 @@
       "type": "backend",
       "label": "Export and backup manager",
       "sublabel": "MD, EPUB, PDF, JSON backup",
-      "explanation": "exportService.ts, print.ts and useExport.ts: export of any note, chapter, folder or whole notebook to Markdown (a .zip with handwriting as SVG images), EPUB and print-to-PDF; manuscripts add a cover, contents and page numbers. JSON backup, restore (merge or replace in one transaction, upgrading legacy book items) and Markdown/text/HTML import. Started from workspace menus and Settings > Data. Runs on the main thread and yields between documents."
+      "explanation": "exportService.ts, print.ts, useExport.ts and the backup folder: export of any note, chapter, folder or whole notebook to Markdown (a .zip with handwriting as SVG images), EPUB and print-to-PDF; manuscripts add a cover, contents and page numbers. JSON backup, restore (merge or replace in one transaction, upgrading legacy book items) and Markdown/text/HTML import. Started from workspace menus and Settings > Data. Runs on the main thread and yields between documents."
     },
     {
       "id": "repo",

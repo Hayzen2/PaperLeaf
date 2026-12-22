@@ -1,8 +1,8 @@
 import type { Editor } from '@tiptap/core'
 import { closeHistory } from '@tiptap/pm/history'
 import type { Node as PmNode } from '@tiptap/pm/model'
-import { createId } from '../../lib/id'
-import { defaultInkPaper, normalizeInkPaper, type InkPaper } from '../paper/guidelines'
+import { createId } from '@/lib/id'
+import { defaultInkPaper, normalizeInkPaper, type InkPaper } from '@/features/paper/guidelines'
 import type { EncodedStroke, InkConversion } from './types'
 
 export function findInkBlock(
@@ -22,9 +22,8 @@ export function findInkBlock(
 }
 
 /**
- * Converts recognised strokes into a paragraph after the ink block, in one
- * undoable transaction. The original strokes are kept in the block's
- * `conversions` attribute so the handwriting can be restored later.
+ * Replaces strokes with a paragraph in one undoable step. The strokes are kept in the
+ * block so the handwriting can be restored later.
  */
 export function convertInkToText(
   editor: Editor,
@@ -115,10 +114,7 @@ export function insertInkBlock(
   return id
 }
 
-/**
- * Changes the paper of one handwriting area as a single undoable step. Only
- * the paper attribute changes, so the strokes are untouched.
- */
+/** Changes the paper of one handwriting area without touching its strokes. */
 export function setInkPaper(editor: Editor, blockId: string, patch: Partial<InkPaper>): boolean {
   const found = findInkBlock(editor, blockId)
   if (!found) return false

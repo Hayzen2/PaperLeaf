@@ -1,74 +1,18 @@
-import { useLibraryStore } from '../library/libraryStore'
-import { useBulkStore } from '../library/bulkStore'
-import { writingOf, type LibraryItem, type WritingMode } from '../library/types'
-import { pageDimensionsPx, type PageSettings } from '../paper/paper'
-import { useSettingsStore } from '../settings/settingsStore'
-import { inkPageContent, paperLayers, resolvePageSettings } from './notebooks'
+import { useLibraryStore } from '@/features/library/state/libraryStore'
+import { useBulkStore } from '@/features/library/bulk/bulkStore'
+import { writingOf, type LibraryItem, type WritingMode } from '@/features/library/types'
+import { pageDimensionsPx, type PageSettings } from '@/features/paper/paper'
+import { useSettingsStore } from '@/features/settings/settingsStore'
+import { inkPageContent } from './pageStack/inkPageContent'
+import { paperLayers, resolvePageSettings } from './pageSettings'
+import { useNotebookLookup } from './useNotebookLookup'
 
-/**
- * Notebook and handwritten-page helpers over the library store, shared by
- * views, menus and actions. Which editor a tab uses depends only on the
- * document (or page) itself, never on the container it sits in.
- */
+/** Notebook lookups, plus paper settings and changes to handwritten pages. */
 export function useNotebooks() {
   const library = useLibraryStore()
   const settings = useSettingsStore()
-
-  /** The notebook an item belongs to (or the item itself). */
-  function notebookOf(id: string | null | undefined): LibraryItem | null {
-    if (!id) return null
-    const item = library.get(id)
-    if (item?.kind === 'notebook') return item
-    return (
-      library
-        .path(id)
-        .reverse()
-        .find((a) => a.kind === 'notebook') ?? null
-    )
-  }
-
-  function isInkPage(item: LibraryItem | null | undefined): boolean {
-    return item?.kind === 'page' && item.surface === 'ink'
-  }
-
-  /** A note or chapter written as a stack of full handwritten pages. */
-  function isHandwrittenDocument(item: LibraryItem | null | undefined): boolean {
-    return (item?.kind === 'note' || item?.kind === 'chapter') && writingOf(item) === 'handwritten'
-  }
-
-  /** The note or chapter a handwritten page belongs to, if any. */
-  function documentOf(page: LibraryItem | null | undefined): LibraryItem | null {
-    const parent = library.get(page?.parentId)
-    return parent && (parent.kind === 'note' || parent.kind === 'chapter') ? parent : null
-  }
-
-  /**
-   * Whether a tab shows handwritten pages instead of the text editor: a
-   * handwritten note or chapter, or a single handwritten page.
-   */
-  function isInkView(id: string | null | undefined): boolean {
-    const item = library.get(id)
-    return isInkPage(item) || isHandwrittenDocument(item)
-  }
-
-  /** The handwritten pages a view shows, in order. */
-  function inkPagesFor(viewId: string): LibraryItem[] {
-    const item = library.get(viewId)
-    if (!item) return []
-    if (isHandwrittenDocument(item)) return library.children(item.id).filter(isInkPage)
-    return isInkPage(item) ? [item] : []
-  }
-
-  /**
-   * Where opening a handwritten page lands: the page stack of its handwritten
-   * note or chapter, otherwise the page on its own.
-   */
-  function viewFor(pageId: string): string {
-    const item = library.get(pageId)
-    if (!isInkPage(item)) return pageId
-    const parent = documentOf(item)
-    return isHandwrittenDocument(parent) ? parent!.id : pageId
-  }
+  const lookup = useNotebookLookup()
+  const { notebookOf, documentOf, isInkPage } = lookup
 
   function pageSettings(page: LibraryItem | null | undefined): PageSettings {
     return resolvePageSettings(
@@ -83,10 +27,8 @@ export function useNotebooks() {
   }
 
   /**
-   * Adds a handwritten page to a note, chapter or other container, after
-   * `afterId` when given. The new page inherits the overrides of the page it
-   * follows; otherwise it uses the inherited defaults. Adding one to a typed
-   * note or chapter makes it mixed.
+   * Adds a handwritten page with the paper of the page before it. Adding one to a typed
+   * document makes that document mixed.
    */
   async function createInkPage(parentId: string, afterId?: string | null): Promise<LibraryItem> {
     const parent = library.get(parentId)
@@ -118,10 +60,8 @@ export function useNotebooks() {
   }
 
   /**
-   * Moves an item to a position among its visible (not trashed) siblings,
-   * through the shared checked move. The position is sent as the sibling to
-   * insert before, so the move stays correct if another tab reorders pages
-   * meanwhile; when there is none, the item goes to the end.
+   * Names the page to go before instead of a number, so the move stays correct if another
+   * tab reorders pages.
    */
   async function placeAt(id: string, parentId: string, visibleIndex: number) {
     const others = library.children(parentId).filter((item) => item.id !== id)
@@ -137,13 +77,7 @@ export function useNotebooks() {
   }
 
   return {
-    notebookOf,
-    documentOf,
-    isInkPage,
-    isHandwrittenDocument,
-    isInkView,
-    inkPagesFor,
-    viewFor,
+    ...lookup,
     pageSettings,
     defaultWriting,
     createInkPage,

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
-import { readJson, writeJson } from '../../lib/persist'
+import { readJson, writeJson } from '@/lib/persist'
 import type { InkTool, ShapeKind } from './types'
 
 const KEY = 'paperleaf.ink'

@@ -12,6 +12,9 @@ and notes on each node; the `.svg` files are static exports in the
 Aubergine & Rosewood palette. Sources and regeneration steps are in
 [docs/diagrams](diagrams/README.md).
 
+For directories, where to find things and where to add new files, see the
+[codebase guide](codebase-guide.md).
+
 ## System
 
 ![System architecture](diagrams/system-architecture.svg)
@@ -39,9 +42,10 @@ Aubergine & Rosewood palette. Sources and regeneration steps are in
 - One text editor (`DocumentEditor.vue`) and one drawing engine
   (`InkSurface.vue`) serve standalone notes, notebooks and manuscripts alike.
   Handwritten notes and chapters open in the page stack
-  (`src/features/notebooks/InkPageStack.vue`), which reuses `InkSurface`.
-- Export and backup live in one service (`src/features/export/exportService.ts`)
-  and run on the main thread, yielding between documents.
+  (`src/features/notebooks/components/InkPageStack.vue`), which reuses `InkSurface`.
+- Export and backup live in `src/features/export`: `exportService.ts` writes
+  Markdown, EPUB and PDF, and `backup/` writes, restores and merges backups.
+  They run on the main thread, yielding between documents.
 - Search is an in-memory filter over item title, tags and excerpt. There is no
   full-text index yet.
 - Only spelling (`src/workers/spell.worker.ts`) and recognition
@@ -70,7 +74,7 @@ Aubergine & Rosewood palette. Sources and regeneration steps are in
   a notebook's `structure`, default `writing`, `pageDefaults` and (for
   manuscripts) `manuscript` options: author, subtitle, cover, contents and
   page numbers. Notebook settings change them later
-  (`src/features/notebooks/CreateDialog.vue`).
+  (`src/features/notebooks/components/CreateDialog.vue`).
 
 ![IndexedDB schema](diagrams/database-relationships.svg)
 
@@ -102,7 +106,7 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   chapters. Stores and indexes are unchanged and only changed rows are
   written. The upgrade runs in Dexie's version-change transaction, so a
   failure rolls it back and leaves version 2 to retry. The same pure,
-  idempotent function (`src/features/library/migrate.ts`) upgrades older
+  idempotent function (`src/features/library/persistence/legacyItems.ts`) upgrades older
   backups when they are restored. Version 4 added the
   coordination stores and version 5 the position indexes; both leave user data
   as it was. Never edit a released `db.version(n)`.
@@ -129,7 +133,7 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
 - **Page settings inheritance.** Paper resolves from the app defaults, then
   the notebook's `pageDefaults`, then the note's or chapter's `pageDefaults`,
   then the page's own `page` overrides (`resolvePageSettings` in
-  `src/features/notebooks/notebooks.ts`). Each level can be reset so it
+  `src/features/notebooks/pageSettings.ts`). Each level can be reset so it
   inherits again. Settings sit on library items rather than in documents, so
   every page size is known before any page loads. A new page copies the
   overrides of the page it follows.
@@ -147,7 +151,7 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
 - **Export.** Any note, chapter, folder or whole notebook exports from its
   library menu, several selected items export together from the library
   browser, and Settings › Data offers the open document, its chapter and
-  its notebook. `src/features/export/print.ts` prints typed documents with
+  its notebook. `src/features/export/formats/print.ts` prints typed documents with
   the typed page setup and each handwritten page edge to edge on its own
   paper size through named CSS pages. A whole manuscript adds a cover,
   contents page and page numbers (PDF) or a cover and contents in the
@@ -219,7 +223,7 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
 - **Positions and their indexes (schema v5).** `items.order` is a number that
   may be a fraction. Placing an item between two others writes only that item;
   when no number is left between them, a few neighbours are spread out again
-  (`src/features/library/order.ts`, `placeOrders` in `bulk.ts`). Two indexes
+  (`positions.ts` and `placement.ts` in `src/features/library/ordering`). Two indexes
   find a position without reading the whole list: `[parentId+order]` in a
   container, and `rootOrder` at the root, because IndexedDB does not index a
   null parent. `rootOrder` copies `order` on root items outside the Trash and
@@ -265,7 +269,7 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
 [Interactive view](diagrams/performance-memory-architecture.html)
 
 - **Lazy loading.** The entry chunk holds only the shell; the last measured
-  build was 200.69 kB gzip. The editor, settings, command palette, side panel,
+  build was 200.01 kB gzip. The editor, settings, command palette, side panel,
   export service, sample library, code-highlighting languages and optional
   fonts load on demand.
 - **Memory.** Only documents in open tabs are held in memory: at most 6 live
@@ -300,6 +304,12 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
 
 ## Known gaps
 
+- **Stores that import each other.** `documentStore` and `workspaceStore` form
+  the last import cycle at run time. Tabs open, close and check documents; conflict and
+  recovery actions open and close tabs. The calls happen only inside functions,
+  so load order does not matter. Removing the cycle means moving the conflict
+  and recovery actions above both stores, which changes multi-tab code and
+  needs its own task.
 - **Offline spelling.** Dictionary files are excluded from the precache, so
   spelling may be unavailable offline (Flows F and H).
 - **App updates.** There is no update prompt. A new service worker waits

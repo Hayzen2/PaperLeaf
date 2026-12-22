@@ -1,14 +1,13 @@
 import { MM_TO_PX, normalizeTemplate, type PaperTemplate } from './paper'
 
 /**
- * Notebook paper for handwriting areas. Guidelines are drawn as a vector
- * pattern underneath the ink canvases and are never part of the strokes, so
- * erasing or clearing handwriting cannot remove them. Pure; unit tested.
+ * Paper guidelines are drawn below the ink and are never part of the strokes, so erasing
+ * cannot remove them.
  */
 
 export interface InkPaper {
   template: PaperTemplate
-  /** Line or dot pitch in block pixels; null uses the template's default. */
+  /** Space between lines or dots in block pixels. Null uses the template's default. */
   spacing: number | null
   /** Line thickness (dot diameter for dotted paper) in block pixels. */
   thickness: number
@@ -44,7 +43,7 @@ export const defaultInkPaper: InkPaper = {
   margin: true,
 }
 
-/** Areas saved before paper existed keep the blank look they had. */
+/** Areas from an older app version have no paper and stay blank. */
 export const legacyInkPaper: InkPaper = { ...defaultInkPaper, template: 'blank', margin: false }
 
 export const paperLineColors: { id: string; label: string; value: string | null }[] = [
@@ -111,11 +110,7 @@ export interface GuideColors {
   opacity: number
 }
 
-/**
- * Line colours for the current theme. Theme colours swap per mode; a custom
- * colour too dark to read on dark paper is lifted toward the paper's text
- * colour so the guidelines keep their contrast.
- */
+/** Lightens custom colours that would be too dark to see on dark paper. */
 export function guideColors(paper: InkPaper, dark: boolean): GuideColors {
   let line = paper.color ?? (dark ? '#c58aa6' : '#78405c')
   if (dark && paper.color && luminance(paper.color) < 0.12) line = mix(paper.color, '#eee5e8', 0.6)
@@ -175,8 +170,8 @@ export function tileMarkup(tile: GuideTile, color: string): string {
 }
 
 /**
- * Standalone guideline layer for an export of a `width` x `height` area,
- * always in light colours. Returns an empty string for blank paper.
+ * Guidelines for an export, always in light colours. Returns an empty string for blank
+ * paper.
  */
 export function guidelinesSvg(
   paper: InkPaper,

@@ -1,0 +1,43 @@
+/* Buttons and menus of the formatting toolbar, shared by its components. */
+.toolbar-select {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  height: 1.875rem;
+  padding: 0 0.4rem 0 0.55rem;
+  border-radius: calc(var(--radius) - 1px);
+  font-size: 0.8125rem;
+  color: var(--foreground);
+}
+.toolbar-select:hover:not(:disabled),
+.toolbar-icon:hover {
+  background: var(--hover);
+}
+.toolbar-select:disabled {
+  opacity: 0.45;
+}
+.toolbar-icon {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.3rem;
+  border-radius: calc(var(--radius) - 1px);
+}
+.toolbar-icon[aria-pressed='true'] {
+  background: var(--selected);
+  color: var(--primary);
+}
+@media (pointer: coarse) {
+  .toolbar-select,
+  .toolbar-icon {
+    height: 2.5rem;
+    min-width: 2.5rem;
+  }
+}

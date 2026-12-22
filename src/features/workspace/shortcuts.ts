@@ -1,4 +1,4 @@
-import { isModKey } from '../../lib/platform'
+import { isModKey } from '@/lib/platform'
 
 export interface ShortcutItem {
   label: string
@@ -119,9 +119,8 @@ function run(event: KeyboardEvent, action: () => void): true {
 }
 
 /**
- * Undo or redo for Mod+Z, Mod+Y and Mod+Shift+Z. Used when focus is outside
- * the text (for example after drawing), where the editor's own keymap
- * does not see the key.
+ * Recognizes undo and redo keys when focus is outside the text, where the editor does not
+ * see them.
  */
 export function undoRedoAction(event: KeyboardEvent): 'undo' | 'redo' | null {
   if (!isModKey(event) || event.altKey) return null

@@ -1,11 +1,10 @@
 import { Node, mergeAttributes } from '@tiptap/core'
 import { VueNodeViewRenderer } from '@tiptap/vue-3'
-import InkBlockView from '../../ink/InkBlockView.vue'
+import InkBlockView from '@/features/ink/components/InkBlockView.vue'
 
 /**
- * Handwriting area inside a document. Strokes are stored as compact editable
- * vectors in node attributes, so typed text, code, images and ink coexist and
- * undo/redo covers ink through the editor history.
+ * Handwriting area inside a document. Strokes are stored in the node, so the editor's undo
+ * and redo cover them.
  */
 export const InkBlock = Node.create({
   name: 'inkBlock',
@@ -20,10 +19,7 @@ export const InkBlock = Node.create({
       height: { default: 360 },
       strokes: { default: [] },
       conversions: { default: [] },
-      /**
-       * Notebook paper (template, spacing, line style, margin rule). Null on
-       * areas saved before paper existed, which keep their blank look.
-       */
+      /** Areas from an older app version have no paper and stay blank. */
       paper: { default: null, rendered: false },
     }
   },

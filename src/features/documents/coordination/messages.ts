@@ -6,8 +6,10 @@ export type Hint =
   | { type: 'doc-saved'; id: string; n: number; token: string }
   | { type: 'items-changed' | 'items-deleted'; ids: string[] }
 export type Message = Hint & { v: 1; seq: number; generation: string; from: string }
-const size = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
-export function valid(value: unknown): value is Message {
+
+const byteSize = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
+
+export function isMessage(value: unknown): value is Message {
   if (!value || typeof value !== 'object') return false
   const m = value as Message
   const str = (x: unknown) => typeof x === 'string' && x.length > 0
@@ -18,7 +20,7 @@ export function valid(value: unknown): value is Message {
     !str(m.generation) ||
     !Number.isSafeInteger(m.seq) ||
     m.seq < 1 ||
-    size(m) >= 1024
+    byteSize(m) >= 1024
   )
     return false
   switch (m.type) {
@@ -40,21 +42,27 @@ export function valid(value: unknown): value is Message {
       return false
   }
 }
-export function split(message: Message): Message[] {
-  if (size(message) < 1010) return [message]
+
+/** Splits long id lists, because receivers reject messages of 1 KB or more. */
+export function splitMessage(message: Message): Message[] {
+  if (byteSize(message) < 1010) return [message]
   if ('ids' in message && message.ids.length > 1) {
     const mid = message.ids.length >> 1
     return [
-      ...split({ ...message, ids: message.ids.slice(0, mid) }),
-      ...split({ ...message, ids: message.ids.slice(mid) }),
+      ...splitMessage({ ...message, ids: message.ids.slice(0, mid) }),
+      ...splitMessage({ ...message, ids: message.ids.slice(mid) }),
     ]
   }
   return []
 }
+
+/** Connected while coordination runs. Before that, announcing does nothing. */
 export const transport: { send?: (hint: Hint) => void } = {}
+
 export function announce(hint: Hint) {
   transport.send?.(hint)
 }
+
 export function notifySaved(id: string, rev: DocumentRevision) {
   announce({ type: 'doc-saved', id, n: rev.n, token: rev.token })
 }

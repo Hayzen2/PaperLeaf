@@ -2,9 +2,9 @@
 import { computed } from 'vue'
 import { SidebarProvider } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
-import { useAppearance, isDarkMode } from '../features/settings/theme'
-import { useWorkspaceStore } from '../features/workspace/workspaceStore'
-import WorkspaceShell from '../features/workspace/WorkspaceShell.vue'
+import { useAppearance, isDarkMode } from '@/features/settings/theme'
+import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
+import WorkspaceShell from '@/features/workspace/components/WorkspaceShell.vue'
 
 useAppearance()
 const workspace = useWorkspaceStore()

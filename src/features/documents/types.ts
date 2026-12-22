@@ -1,5 +1,5 @@
 import type { JSONContent } from '@tiptap/core'
-import type { PageSettings } from '../paper/paper'
+import type { PageSettings } from '@/features/paper/paper'
 
 export interface DocumentRevision {
   n: number
@@ -22,8 +22,8 @@ export interface DocumentVersion {
   title: string
   content: JSONContent
   createdAt: number
-  /** Why the snapshot was taken. */
   page?: DocumentRecord['page']
+  /** Why the version was saved. */
   reason: 'conflict' | 'autosave' | 'manual' | 'restore' | 'conversion'
   words: number
 }
