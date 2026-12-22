@@ -23,7 +23,7 @@ Aubergine & Rosewood palette. Sources and regeneration steps are in
 | Presentation | Vue workspace, library, editor, code blocks, ink, Smart Pen panel, settings, model manager                                  | None                                                    |
 | Application  | Pinia stores (documents, library, workspace, settings, ink, models), writing assistance, recognition service, export/backup | None                                                    |
 | Processing   | Spelling worker (nspell), recognition worker (line preprocessing, labelled preview)                                         | Model inference, search-index and export workers        |
-| Persistence  | IndexedDB via Dexie (schema v4), localStorage for preferences and the recovery journal                                      | Model file cache (Cache API or OPFS), attachments store |
+| Persistence  | IndexedDB via Dexie (schema v5), localStorage for preferences and the recovery journal                                      | Model file cache (Cache API or OPFS), attachments store |
 | Offline      | Workbox precache of the app shell and fonts (production builds)                                                             | Update prompt; offline dictionary                       |
 
 ## Components and threads
@@ -103,7 +103,9 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   written. The upgrade runs in Dexie's version-change transaction, so a
   failure rolls it back and leaves version 2 to retry. The same pure,
   idempotent function (`src/features/library/migrate.ts`) upgrades older
-  backups when they are restored. Never edit a released `db.version(n)`.
+  backups when they are restored. Version 4 added the
+  coordination stores and version 5 the position indexes; both leave user data
+  as it was. Never edit a released `db.version(n)`.
 - **Trash.** Moving an item to Trash sets `trashedAt`, and its descendants are
   hidden with it. Restoring falls back to the library root when the parent is
   gone. Empty Trash deletes permanently.
@@ -214,7 +216,22 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   collision archives the previous body. Replacing the entire library clears
   recovery operations and rotates the generation atomically. All tabs reload
   before further writes. Backups omit both coordination stores.
-- **Planned schema v5** (not implemented):
+- **Positions and their indexes (schema v5).** `items.order` is a number that
+  may be a fraction. Placing an item between two others writes only that item;
+  when no number is left between them, a few neighbours are spread out again
+  (`src/features/library/order.ts`, `placeOrders` in `bulk.ts`). Two indexes
+  find a position without reading the whole list: `[parentId+order]` in a
+  container, and `rootOrder` at the root, because IndexedDB does not index a
+  null parent. `rootOrder` copies `order` on root items outside the Trash and
+  is absent on all others. `src/storage/rootOrder.ts` works it out for every
+  item write, in the same transaction, so no writer sets it. Backups leave it
+  out and restores build it again.
+- **Older builds and schema v5.** The upgrade raises the coordination version
+  to 2: a schema v4 build can still open the database but refuses to write. A
+  schema v3 build has no such check and can leave wrong index entries. Loading
+  the library in a current build repairs them. If a move meets one first, that
+  move repairs the whole index and is slow; see `verification.md`.
+- **Planned schema v6 or later** (not implemented):
   - An `attachments` store holding image Blobs, indexed by `documentId` and
     `sha256`.
   - A multi-entry `*tags` index on `items`.

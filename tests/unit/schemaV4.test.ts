@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { it, expect } from 'vitest'
-import { db, initializeMeta, session } from '../../src/storage/db'
+import { COORDINATION_VERSION, db, initializeMeta, session } from '../../src/storage/db'
 import { guardedWrite } from '../../src/storage/guardedWrite'
 import { LibraryReplaced, NewerBuildActive } from '../../src/features/documents/revision'
 it('disconnects v3, rolls back failure and retries without rewriting existing data', async () => {
@@ -55,7 +55,7 @@ it('refuses stale, incompatible and missing metadata', async () => {
   }
   await db.meta.update('database', { generation: 'other' })
   await expect(write()).rejects.toBeInstanceOf(LibraryReplaced)
-  await db.meta.update('database', { ...session, coordinationVersion: 2 })
+  await db.meta.update('database', { ...session, coordinationVersion: COORDINATION_VERSION + 1 })
   await expect(write()).rejects.toBeInstanceOf(NewerBuildActive)
   await db.meta.clear()
   await expect(write()).rejects.toBeInstanceOf(LibraryReplaced)

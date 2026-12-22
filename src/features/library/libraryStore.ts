@@ -10,6 +10,7 @@ import {
   deleteItemsForever,
   duplicateItems,
   loadLibrary,
+  readAllItems,
   patchItems,
   renameChecked,
   TitleConflict,
@@ -140,7 +141,7 @@ export const useLibraryStore = defineStore('library', () => {
   ): Promise<void> {
     return enqueue(async () => {
       const before = snapshotPending(ids)
-      const rows = ids ? await db.items.bulkGet([...ids]) : await db.items.toArray()
+      const rows = ids ? await db.items.bulkGet([...ids]) : await readAllItems()
       applyStored(rows, ids, options.preserve ?? new Set(), before)
     })
   }

@@ -62,6 +62,19 @@ type ToastOptions = {
   action?: { label: string; onClick: () => void }
 }
 
+describe('moving to the library root', () => {
+  it('goes after the last root item and can be undone', async () => {
+    await useBulkActions().move(null, ['f1'])
+    expect(await row('f1')).toMatchObject({ parentId: null, order: 4096, rootOrder: 4096 })
+    const options = lastToast()[1] as ToastOptions
+    options.action!.onClick()
+    await vi.waitFor(async () =>
+      expect(await row('f1')).toMatchObject({ parentId: 'F', order: 1024 }),
+    )
+    expect(await row('f1')).not.toHaveProperty('rootOrder')
+  })
+})
+
 describe('one operation state per tab', () => {
   it('runs simultaneous actions from two instances once and shares the Undo registry', async () => {
     const one = useBulkActions()

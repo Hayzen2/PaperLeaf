@@ -140,7 +140,7 @@ describe('ordering', () => {
     expect(placeOrders(siblings, [siblings[1]!], { kind: 'end' }, 'P').orders.size).toBe(0)
   })
 
-  it('inserts into a gap without renumbering, and renumbers only changed siblings otherwise', () => {
+  it('inserts into a gap, and moves over as few siblings as possible when there is none', () => {
     const siblings = [
       item('a', 'P', 'note', { order: 1024 }),
       item('b', 'P', 'note', { order: 2048 }),
@@ -148,19 +148,30 @@ describe('ordering', () => {
     ]
     const gap = placeOrders(siblings, [item('m', 'Q')], { kind: 'before', id: 'b' }, 'P')
     expect([...gap.orders]).toEqual([['m', 1536]])
-    // Equal orders leave no gap: the destination is renumbered, sorted by title then id.
+    // Consecutive positions still have room for a fraction between them.
+    const close = siblings.map((row, i) => ({ ...row, order: 7 + i }))
+    const between = placeOrders(close, [item('m', 'Q')], { kind: 'before', id: 'b' }, 'P')
+    expect([...between.orders]).toEqual([['m', 7.5]])
+    // Equal positions leave no room. They sort by title, so only `a` is before `b`.
     const tied = [
       item('b', 'P', 'note', { order: 5 }),
       item('a', 'P', 'note', { order: 5 }),
       item('c', 'P', 'note', { order: 5 }),
     ]
-    const renumber = placeOrders(tied, [item('m', 'Q')], { kind: 'before', id: 'b' }, 'P')
-    expect([...renumber.orders]).toEqual([
-      ['a', 1024],
-      ['m', 2048],
-      ['b', 3072],
-      ['c', 4096],
+    const moved = placeOrders(tied, [item('m', 'Q')], { kind: 'before', id: 'b' }, 'P')
+    expect([...moved.orders]).toEqual([
+      ['a', -2043],
+      ['m', -1019],
     ])
+  })
+
+  it('asks for more siblings instead of guessing beyond the ones it knows', () => {
+    const tied = [1, 2, 3].map((i) => item('t' + i, 'P', 'note', { order: 5 }))
+    const part = { start: false, end: false }
+    const place = { kind: 'before', id: 't2' } as const
+    const result = placeOrders(tied, [item('m', 'Q')], place, 'P', part)
+    expect(result.incomplete).toBe(true)
+    expect(result.orders.size).toBe(0)
   })
 
   it('appends and reports a fallback when the insertion sibling is gone', () => {

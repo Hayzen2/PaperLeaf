@@ -2,7 +2,7 @@
   "schema_version": 1,
   "diagram_type": "erd",
   "meta": {
-    "title": "Paperleaf IndexedDB schema (Dexie v4 and planned v5 changes)",
+    "title": "Paperleaf IndexedDB schema (Dexie v5 and planned v6 changes)",
     "locale": "en",
     "output": "docs/diagrams/database-relationships.html",
     "quality_profile": "showcase",
@@ -27,8 +27,8 @@
         "note": "Generation checks, completed operations and document revisions."
       },
       {
-        "id": "planned-v5",
-        "label": "Planned v5",
+        "id": "planned-v6",
+        "label": "Planned v6",
         "focus": ["attachments", "documents"],
         "note": "Not in db.ts yet: images move out of document JSON into Blobs (F010)."
       }
@@ -69,7 +69,11 @@
         },
         {
           "name": "order",
-          "type": "number"
+          "type": "number, may be a fraction (index with parentId, v5)"
+        },
+        {
+          "name": "rootOrder",
+          "type": "number? (index, v5) = order; root items not in Trash"
         },
         {
           "name": "favorite",
@@ -220,7 +224,7 @@
     },
     {
       "id": "attachments",
-      "label": "attachments (planned v5)",
+      "label": "attachments (planned v6)",
       "sublabel": "not in db.ts yet",
       "tag": "content",
       "row": 2,
@@ -410,11 +414,12 @@
     },
     {
       "dot": "emerald",
-      "title": "Schema v4",
+      "title": "Schema v4 and v5",
       "items": [
         "v4 (F001): meta store holding the database generation; every write checks it, and a replace restore changes it in the same transaction.",
         "v4 (F001): operations store; a recovery or conflict resolution records the snapshot id of each completed journal part (body, title) in the same transaction as its effect, so a repeat after a crash writes nothing. Pruned only when unreferenced and its tab has closed.",
         "v4 (F001): optional rev {n, token, at} on documents, not indexed; body saves compare it with the tab's base. Optional importedFrom on items marks merge copies.",
+        "v5 (F002): items.rootOrder copies order on root items outside the Trash, because IndexedDB does not index a null parentId. The storage layer sets or removes it on every item write; backups leave it out. Coordination version 2 stops v4 builds from writing. The compound index [parentId+order] does the same job inside a container.",
         "items.stamps (optional, no index): the bulk operation that last changed each field, so Undo restores a field only if nothing changed it since. New rows and backups carry none."
       ]
     },
@@ -422,8 +427,8 @@
       "dot": "amber",
       "title": "Planned, not implemented",
       "items": [
-        "v5 (F010): attachments move embedded image data URLs out of document JSON into Blobs; sha256 is indexed so cleanup can find unreferenced bytes.",
-        "v5 or later (F011): multi-entry *tags index on items.",
+        "v6 (F010): attachments move embedded image data URLs out of document JSON into Blobs; sha256 is indexed so cleanup can find unreferenced bytes.",
+        "v6 or later (F011): multi-entry *tags index on items.",
         "Model binaries go to Cache API or OPFS keyed by sha256, never into IndexedDB rows."
       ]
     },

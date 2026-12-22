@@ -5,6 +5,7 @@ import type { DocumentRecord, DocumentVersion } from '../features/documents/type
 import type { LegacyLibraryItem, LibraryItem } from '../features/library/types'
 import { upgradeLegacyItems } from '../features/library/migrate'
 import type { InstalledModelRecord } from '../features/recognition/types'
+import { maintainRootOrder, repairRootOrder } from './rootOrder'
 import { storageNotice } from './storageStatus'
 
 export type PaperleafDb = Dexie & {
@@ -17,9 +18,10 @@ export type PaperleafDb = Dexie & {
 }
 
 export const db = new Dexie('paperleaf') as PaperleafDb
+maintainRootOrder(db)
 
 /** The newest schema version this build declares. Raise it with each `db.version(n)`. */
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 
 // Version 1 (starter): a single persisted note. Never edit a released version.
 db.version(1).stores({ documents: 'id, updatedAt' })
@@ -75,7 +77,12 @@ db.version(3)
     if (changed.length) await table.bulkPut(changed as LegacyLibraryItem[])
   })
 
-export const COORDINATION_VERSION = 1
+/**
+ * Builds refuse to write to a database with a higher number than their own.
+ * Raised to 2 with the `rootOrder` index: Dexie lets an older build open a
+ * newer database, and that build would write items without the field.
+ */
+export const COORDINATION_VERSION = 2
 export interface MetaRecord {
   key: 'database'
   generation: string
@@ -100,6 +107,23 @@ db.version(4)
   .stores({ meta: 'key', operations: 'id' })
   .upgrade(async (tx) => {
     await initializeMeta(tx)
+  })
+
+// Version 5: indexes for finding a position in a long list without reading
+// all of it: `[parentId+order]` inside a container and `rootOrder` at the
+// library root (see `rootOrder.ts`). Only the `rootOrder` field is added;
+// everything else in each row stays as it was. Like version 3, it either
+// completes or leaves the old version in place, and running it on upgraded
+// items changes nothing.
+db.version(5)
+  .stores({
+    items: 'id, parentId, kind, updatedAt, lastOpenedAt, trashedAt, rootOrder, [parentId+order]',
+  })
+  .upgrade(async (tx) => {
+    await repairRootOrder(tx.table('items') as PaperleafDb['items'])
+    const meta = await initializeMeta(tx)
+    if (meta.coordinationVersion < COORDINATION_VERSION)
+      await tx.table('meta').update('database', { coordinationVersion: COORDINATION_VERSION })
   })
 db.on('populate', async (tx) => {
   await initializeMeta(tx)
@@ -130,7 +154,8 @@ db.on(
       return
     }
     const installed = db.backendDB()?.version ?? 0
-    if (installed > SCHEMA_VERSION * 10) storageNotice.value = 'newer-version'
+    // Dexie numbers versions in tens and may add one when it adds a missing index.
+    if (installed >= (SCHEMA_VERSION + 1) * 10) storageNotice.value = 'newer-version'
     else if (storageNotice.value === 'upgrade-blocked') storageNotice.value = null
   },
   true,

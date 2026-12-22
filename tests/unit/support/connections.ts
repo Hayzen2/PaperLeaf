@@ -1,16 +1,19 @@
 import Dexie from 'dexie'
-import { db, type PaperleafDb } from '../../../src/storage/db'
+import { db, SCHEMA_VERSION, type PaperleafDb } from '../../../src/storage/db'
+import { maintainRootOrder } from '../../../src/storage/rootOrder'
 import type { LibraryItem } from '../../../src/features/library/types'
 
 /**
  * A second connection to the same database, standing for another tab. It
  * declares the same schema as this build so both connections share stores.
+ * `olderBuild` writes rows as given, like a build from before `rootOrder`.
  */
-export async function secondConnection(): Promise<PaperleafDb> {
+export async function secondConnection(olderBuild = false): Promise<PaperleafDb> {
   await db.open()
   const other = new Dexie('paperleaf') as PaperleafDb
+  if (!olderBuild) maintainRootOrder(other)
   other
-    .version(4)
+    .version(SCHEMA_VERSION)
     .stores(
       Object.fromEntries(
         db.tables.map((table) => [

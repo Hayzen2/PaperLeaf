@@ -10,7 +10,6 @@ import {
   moveError,
   normalizeQuery,
   normalizeTag,
-  reorder,
 } from '../../src/features/library/tree'
 
 function item(
@@ -74,13 +73,6 @@ describe('library containment', () => {
     expect(moveError(index, 'ch1', null)).toMatch(/cannot hold/)
     expect(moveError(index, 'nb', 'book')).toMatch(/cannot hold/)
     expect(moveError(index, 'note', null)).toBeNull()
-  })
-
-  it('reorders siblings with spaced orders', () => {
-    const index = indexItems(items)
-    const changes = reorder(index, 'ch2', 'book', 0)
-    expect(changes.get('ch2')).toBe(1024)
-    expect(changes.get('ch1')).toBe(2048)
   })
 })
 

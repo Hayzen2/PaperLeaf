@@ -9,7 +9,6 @@ import {
   favouriteChecked,
   loadChains,
   moveChecked,
-  storedChildren,
   tagsChecked,
   trashChecked,
   type CheckedResult,
@@ -186,14 +185,6 @@ describe('checked move', () => {
     expect(childOrders).toEqual([4024, 5048])
     expect(get).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
-
-    // The root loads only root records: other rows are never read, only keys.
-    const bulkGet = vi.spyOn(db.items, 'bulkGet')
-    const roots = await storedChildren(db, null)
-    expect(bulkGet).toHaveBeenCalledTimes(1)
-    expect([...bulkGet.mock.calls[0]![0]].sort()).toEqual(['A', 'C', 'f', 'm1', 'm2'])
-    expect(roots.every((r) => r.parentId === null)).toBe(true)
-    expect(roots.map((r) => r.id).sort()).toEqual(['A', 'C', 'f', 'm1', 'm2'])
   })
 
   it('places a drop at the end and says so when the insertion sibling is gone', async () => {
@@ -227,10 +218,12 @@ describe('checked move', () => {
     ])
     const result = await moveChecked('op', ['d'], 'P', { kind: 'before', id: 's2' })
     expect(result.outcome.changed).toEqual(['d'])
-    expect(result.outcome.reordered.sort()).toEqual(['s1', 's2'])
-    expect((await row('s1')).stamps).toEqual({ place: 'op' })
-    expect((await row('s2')).order).toBe(3072)
-    expect((await row('d')).order).toBe(2048)
+    // One neighbour makes room; the other is not written.
+    expect(result.outcome.reordered).toEqual(['s2'])
+    expect((await row('s2')).stamps).toEqual({ place: 'op' })
+    expect(await row('s1')).not.toHaveProperty('stamps')
+    expect((await row('d')).order).toBe(1029)
+    expect((await row('s2')).order).toBe(2053)
     // An explicit drop at the end moves an item that is already inside the destination.
     const end = await moveChecked('op2', ['s1'], 'P', { kind: 'end' })
     expect(end.outcome.changed).toEqual(['s1'])

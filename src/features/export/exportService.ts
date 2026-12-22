@@ -8,14 +8,14 @@ import type { DocumentRecord, DocumentVersion } from '../documents/types'
 import {
   isDocumentKind,
   isManuscript,
-  withoutStamps,
+  withoutLocalFields,
   writingOf,
   type LegacyLibraryItem,
   type LibraryItem,
   type ManuscriptOptions,
 } from '../library/types'
 import { upgradeLegacyItems } from '../library/migrate'
-import { indexItems } from '../library/tree'
+import { indexItems, repairOrders } from '../library/tree'
 import { normalizePageSettings, type PageSettings } from '../paper/paper'
 import { defaultManuscript, type PaperLayer } from '../notebooks/notebooks'
 import { inkBlockSvg } from '../ink/svg'
@@ -313,8 +313,8 @@ export async function createBackup(progress: Progress, signal?: AbortSignal): Pr
     format: 'paperleaf-backup',
     version: 1,
     createdAt: Date.now(),
-    // Undo stamps only mean something in the database that wrote them.
-    items: items.map(withoutStamps) as LibraryItem[],
+    // Undo stamps and the root index field only mean something in this database.
+    items: items.map(withoutLocalFields) as LibraryItem[],
     documents,
     versions,
   }
@@ -335,13 +335,16 @@ export function parseBackup(text: string): BackupFile {
   if (!Array.isArray(backup.items) || !Array.isArray(backup.documents)) {
     throw new Error('The backup is incomplete or damaged.')
   }
+  // Backups made before notebooks and books were unified hold `book` items.
+  // Restored rows are re-created, so Undo stamps and root index values in the
+  // file are dropped; storage sets the latter again.
+  const items = upgradeLegacyItems(backup.items as LegacyLibraryItem[]).items.map(
+    withoutLocalFields,
+  ) as LibraryItem[]
+  const repaired = new Map(repairOrders(items).map((item) => [item.id, item]))
   return {
     ...backup,
-    // Backups made before notebooks and books were unified hold `book` items.
-    // Restored rows are re-created, so any Undo stamps in the file are dropped.
-    items: upgradeLegacyItems(backup.items as LegacyLibraryItem[]).items.map(
-      withoutStamps,
-    ) as LibraryItem[],
+    items: items.map((item) => repaired.get(item.id) ?? item),
     versions: Array.isArray(backup.versions) ? backup.versions : [],
   } as BackupFile
 }
@@ -372,7 +375,7 @@ async function replaceLibrary(backup: BackupFile, progress: Progress, signal?: A
     await db.meta.put(meta)
     for (let i = 0; i < backup.items.length; i += 100) {
       if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError')
-      const batch = backup.items.slice(i, i + 100).map(withoutStamps) as LibraryItem[]
+      const batch = backup.items.slice(i, i + 100).map(withoutLocalFields) as LibraryItem[]
       await db.items.bulkPut(batch)
       done += batch.length
       progress(done, total, 'Restoring library')

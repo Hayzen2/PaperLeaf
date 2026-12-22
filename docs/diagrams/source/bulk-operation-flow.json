@@ -85,7 +85,7 @@
       "type": "backend",
       "label": "Plan from stored rows",
       "sublabel": "top-level, visible, cycles, order",
-      "explanation": "Top-level and visible items are recomputed from the stored chains. A move is refused if it would create a cycle or break a kind rule. Sibling order comes from the destination's stored children; a missing insertion target falls back to the end."
+      "explanation": "Top-level and visible items are recomputed from the stored chains. A move is refused if it would create a cycle or break a kind rule. The new position lies between the two stored neighbours, a fraction if needed, so usually only the moved item is written; if no number is left, a few neighbours move over. The neighbours are read through the [parentId+order] index, or the rootOrder index at the library root; a missing insertion target falls back to the end."
     },
     {
       "id": "write",
@@ -265,7 +265,7 @@
       "dot": "cyan",
       "title": "Schema",
       "items": [
-        "Schema v4 is unchanged; stamps are an optional field on items",
+        "Schema v5 adds the [parentId+order] and rootOrder indexes for finding a position; stamps are an optional field on items",
         "Backups carry no stamps; restores strip them"
       ]
     },

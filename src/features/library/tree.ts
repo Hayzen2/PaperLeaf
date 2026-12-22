@@ -1,3 +1,4 @@
+import { compareOrders, STEP, validOrder } from './order'
 import type { ItemKind, LibraryItem } from './types'
 
 /** Pure library tree operations. No storage access; unit tested. */
@@ -46,7 +47,11 @@ export function indexItems(items: readonly LibraryItem[]): LibraryIndex {
 }
 
 export function compareSiblings(a: LibraryItem, b: LibraryItem): number {
-  return a.order - b.order || a.title.localeCompare(b.title, 'en') || a.id.localeCompare(b.id)
+  return (
+    compareOrders(a.order, b.order) ||
+    a.title.localeCompare(b.title, 'en') ||
+    a.id.localeCompare(b.id)
+  )
 }
 
 /** True when the item or any ancestor is in the Trash. */
@@ -111,31 +116,30 @@ export function moveError(
 }
 
 /**
- * Orders for siblings after inserting `id` at `position` among the visible
- * children of `parentId`. Returns only the changed orders.
+ * New positions for items whose stored one cannot be used, such as text or a
+ * missing value in a damaged backup. They go after their siblings, in the
+ * order they are already shown. Returns only the changed items.
  */
-export function reorder(
-  index: LibraryIndex,
-  id: string,
-  parentId: string | null,
-  position: number,
-): Map<string, number> {
-  const siblings = (index.children.get(parentId) ?? []).filter((item) => item.id !== id)
-  const clamped = Math.max(0, Math.min(position, siblings.length))
-  const moving = index.byId.get(id)
-  const ordered = [...siblings]
-  if (moving) ordered.splice(clamped, 0, moving)
-  const changes = new Map<string, number>()
-  ordered.forEach((item, i) => {
-    const order = (i + 1) * 1024
-    if (item.order !== order || item.id === id) changes.set(item.id, order)
+export function repairOrders(items: readonly LibraryItem[]): LibraryItem[] {
+  const broken = items.filter((item) => !validOrder(item.order))
+  if (!broken.length) return []
+  const last = new Map<string | null, number>()
+  for (const { parentId, order } of items)
+    if (validOrder(order)) last.set(parentId, Math.max(order, last.get(parentId) ?? 0))
+  return broken.sort(compareSiblings).map((item) => {
+    // Next to the largest usable number there is nothing after it: share it.
+    const next = (last.get(item.parentId) ?? 0) + STEP
+    const order = validOrder(next) ? next : Number.MAX_SAFE_INTEGER
+    last.set(item.parentId, order)
+    return { ...item, order }
   })
-  return changes
 }
 
 export function nextOrder(index: LibraryIndex, parentId: string | null): number {
-  const siblings = index.children.get(parentId) ?? []
-  return siblings.length ? Math.max(...siblings.map((s) => s.order)) + 1024 : 1024
+  let last = 0
+  for (const { order } of index.children.get(parentId) ?? [])
+    if (validOrder(order) && order > last) last = order
+  return last + STEP
 }
 
 export interface FlatRow {

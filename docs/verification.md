@@ -33,18 +33,19 @@ timings changed by up to three times between sessions.
   (unit), or a second page with messages removed (browser). None rely on
   timing.
 
-| Criteria                   | Result          | Evidence                                                                                                                 |
-| -------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| AC-1 to AC-5               | Pass            | Shared selection, pointer and keyboard selection, lifecycle and ARIA states (browser)                                    |
-| AC-6, AC-21, AC-36, AC-37  | Pass            | Selection model, announcements, update queue and one operation state (unit)                                              |
-| AC-7 to AC-11, AC-34       | Pass            | Bulk and single moves, invalid and concurrent cycles, stored ordering and insertion fallback                             |
-| AC-12, AC-13, AC-14, AC-38 | Pass            | Tag summary, choices and concurrent tags; favourites with mixed state                                                    |
-| AC-15 to AC-20             | Pass            | Rollback, vanished items, metadata only, remote deletion, moves and renames, no messages                                 |
-| AC-22 to AC-25, AC-31      | Pass            | Undo after later changes, missing parents, Trash in place, Undo once, combined hierarchy                                 |
-| AC-26, AC-27               | Pass            | Export and Trash from both toolbars; regression specs above                                                              |
-| AC-29                      | Pass            | Toolbars at 320, 768 and 1280 px, no layout shift, bar never covers rows, 24 px targets, distinct row states             |
-| AC-30, AC-32, AC-33, AC-35 | Pass            | Check and build; selection filtering, stamps and backups, stored ancestors (unit)                                        |
-| AC-28                      | Pass (approved) | Final code within both budgets in 6 of 6 runs under the tested conditions; approved by the user, heavy load not verified |
+| Criteria                   | Result                         | Evidence                                                                                                                           |
+| -------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| AC-1 to AC-5               | Pass                           | Shared selection, pointer and keyboard selection, lifecycle and ARIA states (browser)                                              |
+| AC-6, AC-21, AC-36, AC-37  | Pass                           | Selection model, announcements, update queue and one operation state (unit)                                                        |
+| AC-7 to AC-11, AC-34       | Pass                           | Bulk and single moves, invalid and concurrent cycles, stored ordering and insertion fallback                                       |
+| AC-12, AC-13, AC-14, AC-38 | Pass                           | Tag summary, choices and concurrent tags; favourites with mixed state                                                              |
+| AC-15 to AC-20             | Pass                           | Rollback, vanished items, metadata only, remote deletion, moves and renames, no messages                                           |
+| AC-22 to AC-25, AC-31      | Pass                           | Undo after later changes, missing parents, Trash in place, Undo once, combined hierarchy                                           |
+| AC-26, AC-27               | Pass                           | Export and Trash from both toolbars; regression specs above                                                                        |
+| AC-29                      | Pass                           | Toolbars at 320, 768 and 1280 px, no layout shift, bar never covers rows, 24 px targets, distinct row states                       |
+| AC-30, AC-32, AC-33, AC-35 | Pass                           | Check and build; selection filtering, stamps and backups, stored ancestors (unit)                                                  |
+| AC-28                      | Pass (approved)                | Final code within both budgets in 6 of 6 runs under the tested conditions; approved by the user, heavy load not verified           |
+| AC-39                      | Pass (two approved exceptions) | Fractional positions: 0 of 690 commits over 100 ms; index repair after a v3 build and about 10,000 identical positions take longer |
 
 ### Measurements before the selection optimization
 
@@ -168,8 +169,8 @@ heavy load or low memory.
 
 ### Single-item moves
 
-NFR-3 also asks for a single-item move within 100 ms. The benchmark does not
-cover it, so it was measured once on the final build with a temporary test:
+NFR-3 also asks for a single-item move within 100 ms. The first benchmark
+did not cover it, so it was measured once on the final build with a temporary test:
 20 moves to each destination in the same 10,010-item library, 1.6 GB free
 and 4% CPU load. Commit time runs from opening the IndexedDB transaction to
 its completion.
@@ -179,19 +180,159 @@ its completion.
 | Folder       | 15 / 69             | 0 of 20     | 40 / 84                                    | 0 of 20     |
 | Library root | 67 / 172            | 5 of 20     | 93 / 188                                   | 8 of 20     |
 
-Moving one item to the root of a very large library therefore does **not**
-consistently meet the 100 ms budget. The transaction reads the keys of the
-whole library to find the root items. In three other runs (1.1–1.5 GB free),
-the time from click to visible toast was 58–118 ms with one 470 ms sample;
-6 of 30 moves took over 100 ms.
+That build listed the ids of the whole library to find the root items. In
+three other runs (1.1–1.5 GB free), the time from click to visible toast was
+58–118 ms with one 470 ms sample; 6 of 30 moves took over 100 ms.
+
+**Without a migration (earlier attempt, replaced).** The root rows known in memory are
+read again inside the transaction, and two index counts prove whether they
+are all of them. The benchmark is now a permanent test, "single-item moves in
+a large library" in `library-scale.spec.ts`, and fails if any commit takes
+over 100 ms. Cells show commit median / maximum in milliseconds and, in
+brackets, how many of 20 moves took over 100 ms. "Unseen change" means
+another tab had just added a root item that this tab had not loaded.
+
+| Run | CPU load, free RAM | Library of 10,010 items | Folder      | Root           | Root, unseen change |
+| --- | ------------------ | ----------------------- | ----------- | -------------- | ------------------- |
+| 1   | 19%, 1.8 GB        | Few root items          | 24 / 63 (0) | 27 / 87 (0)    | 81 / 99 (0)         |
+| 2   | 27%, 1.6 GB        | Few root items          | 28 / 50 (0) | 27 / 58 (0)    | 77 / 129 (2)        |
+| 3   | 20%, 1.6 GB        | Few root items          | 25 / 58 (0) | 29 / 68 (0)    | 75 / 112 (1)        |
+| 4   | 8%, 1.0 GB         | 2,008 root items        | 22 / 63 (0) | 148 / 161 (20) | 291 / 305 (20)      |
+
+- With few root items the root now meets the budget: 0 of 60 moves over.
+- **Still missed:** after an unseen change (3 of 60 over), because every id
+  must be listed again, and in a flat library (20 of 20 over, or 20 of 20
+  after an unseen change), because every root row must be read. Run 4 used a
+  temporary copy of the test with the 2,000 notes of "Big" at the root.
+- From pointer press to commit, root moves took 13–135 ms in runs 1–3.
+- The 1,000-item benchmark ran three times on this build (13–38% CPU,
+  1.8–2.0 GB free): selection medians 10–18 ms, operations at most 195 ms.
+- Another project's browser tests ran on the laptop during part of this
+  session, so it was not idle.
+- A first set of four runs is not counted: another project's server held the
+  test port, so the tests opened the wrong application.
+
+**Root order index (schema v5).** The user approved the
+migration. The benchmark now covers two libraries: "nested" (10,010 items, 10
+at the root) and "flat" (10,010 items at the root, plus 60 notes in a folder
+to move). Each run makes 20 moves per column and, in the flat library, 8
+drag-and-drop reorders at the root. Cells show commit median / maximum in
+milliseconds.
+
+| Run | Library | CPU load, free RAM | Folder  | Root    | Root, unseen change | Reorder at root |
+| --- | ------- | ------------------ | ------- | ------- | ------------------- | --------------- |
+| 1   | Nested  | 2%, 1.3 GB         | 24 / 64 | 25 / 55 | 29 / 74             | —               |
+| 1   | Flat    | 23%, 1.6 GB        | 14 / 70 | 14 / 37 | 9 / 13              | 2 / 6           |
+| 2   | Nested  | 20%, 1.7 GB        | 12 / 23 | 11 / 16 | 14 / 31             | —               |
+| 2   | Flat    | 20%, 1.8 GB        | 14 / 40 | 14 / 20 | 8 / 34              | 2 / 3           |
+| 3   | Nested  | 3%, 2.2 GB         | 12 / 23 | 12 / 25 | 14 / 28             | —               |
+| 3   | Flat    | 17%, 2.1 GB        | 14 / 42 | 13 / 35 | 8 / 13              | 2 / 4           |
+
+- The 100 ms budget is met in all 6 runs: 0 of 384 commits took longer, and
+  the slowest move to the root took 74 ms.
+- From pointer press to commit, one of 384 moves took over 100 ms (154 ms,
+  first nested run). This includes the dialog and the page's own work.
+- Bulk benchmark, 3 of 3 runs passed (4–25% CPU, 2.3–2.4 GB free): selection
+  medians 13–16 ms, 1,000-item operations at most 250 ms.
+
+At this stage a reorder between items with consecutive positions still
+renumbered the whole list: 1,215, 1,321 and 1,492 ms with 10,010 root items.
+
+**Fractional positions and the container index.** The user approved fractional
+positions. A new benchmark of a folder with 10,000 notes
+then showed a miss that earlier runs had not covered, because they moved items
+into an empty folder: moving one item **into** the large folder took 216–292 ms
+(20 of 20 over 100 ms), as every child was read. The `[parentId+order]` index,
+added to schema v5 before it was committed, removes that read. The user approved it.
+
+The final benchmark has three libraries: "nested" (10,010 items, 10 at the
+root), "flat" (10,008 notes at the root) and "folder" (10,008 notes in one
+folder). The long lists have consecutive positions as large as a timestamp,
+like imported files. Each run makes 20 moves into a folder (in "folder"
+runs, the one with 10,008 notes), 20 to the root and 20 to the root
+after an unseen change by another tab, then drag-and-drop reorders: 8 between
+consecutive positions, 16 at one spot until no number is left, and 1 among
+equal positions. Commit median / maximum in milliseconds:
+
+| Run | Library | CPU load, free RAM | Into folder | To root | Unseen change | Consecutive | Same spot | Equal |
+| --- | ------- | ------------------ | ----------- | ------- | ------------- | ----------- | --------- | ----- |
+| 1   | Folder  | 21%, 2.2 GB        | 4 / 6       | 3 / 6   | 3 / 8         | 3 / 5       | 3 / 7     | 6 / 6 |
+| 1   | Flat    | 17%, 2.2 GB        | 3 / 5       | 3 / 5   | 3 / 5         | 4 / 5       | 3 / 4     | 4 / 4 |
+| 1   | Nested  | 52%, 1.6 GB        | 3 / 5       | 3 / 4   | 3 / 4         | —           | —         | —     |
+| 2   | Folder  | 25%, 2.2 GB        | 3 / 9       | 3 / 5   | 3 / 5         | 4 / 7       | 4 / 8     | 5 / 5 |
+| 2   | Flat    | 29%, 1.6 GB        | 3 / 4       | 3 / 5   | 2 / 6         | 4 / 4       | 4 / 6     | 8 / 8 |
+| 2   | Nested  | 28%, 2.0 GB        | 3 / 6       | 3 / 5   | 3 / 6         | —           | —         | —     |
+| 3   | Folder  | 41%, 1.7 GB        | 4 / 8       | 4 / 6   | 3 / 4         | 4 / 7       | 4 / 6     | 6 / 6 |
+| 3   | Flat    | 31%, 1.3 GB        | 4 / 7       | 4 / 6   | 3 / 4         | 5 / 6       | 4 / 6     | 4 / 4 |
+| 3   | Nested  | 31%, 1.7 GB        | 3 / 5       | 3 / 6   | 3 / 8         | —           | —         | —     |
+
+- The 100 ms budget is met in all 9 runs: 0 of 690 commits over, slowest 9 ms.
+  Three single runs made while the test was being written also passed; one
+  of their moves took exactly 100 ms and the others at most 14 ms. Two more
+  flat runs stopped before the reorders, because the tree rows to drag were
+  blank (see the tall-window note below); the test now scrolls once first.
+- From pointer press to commit, moves with the dialog took at most 26 ms.
+  Reorders took 75–184 ms, which includes the drag itself while the button is
+  held down.
+- Bulk benchmark, 3 of 3 runs passed (23–34% CPU, 1.6–2.0 GB free): selection
+  medians 11–20 ms, 1,000-item operations at most 184 ms.
+- **Not within 100 ms (approved exception):** a drop in the middle of about 10,000 items that all
+  share one position. Half the list has to move over: 830 ms at the root and
+  799 ms in a folder, one sample each. The items that moved over then have
+  positions of their own.
+
+Unit tests cover 60 insertions between the same two items (at most 64
+neighbours moved over at a time, fewer than 12 times), equal and unusable
+positions, 24 drops into one gap from two connections, Undo after neighbours
+moved over, Undo when another tab moved one of them since, and 300 generated
+lists at the root and in a folder.
+
+Browser specs on the final code: library-bulk, library, multi-tab, notebooks
+and workspace, 72 of 72 passed.
+
+### Index repair after a schema v3 build wrote
+
+This is separate from normal operation and is **not within the 100 ms budget**.
+The user approved it as an exception; the target itself is unchanged.
+A build from before F001 can still write to the library without the root index.
+Loading the library in a current build repairs the index. If a move to the root
+meets a wrong entry before that, the same move repairs the whole index first.
+With 10,010 root items and a wrong entry before every move, the commit took
+218–265 ms (median 231, 20 of 20 over). An earlier build of this change took
+210–632 ms. The check that finds wrong entries is kept: skipping it would be
+faster but could place items wrongly.
+
+### Schema v5 migration and older builds
+
+- Unit tests cover the upgrade from version 4, a failure after every row was
+  rewritten (the database stays at version 4, unchanged), the retry, running
+  it twice, every item writer, Undo, rollback of a failed write, backups, and
+  12 root moves started together on two connections.
+- Placement through the index gave the same orders as reading the whole root
+  in 120 generated libraries.
+- Real builds of the previous commit (schema v4) and of `main` (schema v3)
+  were run against one database in Chromium:
+
+| Step                                                                | Result                                                                                   |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| v4 build creates the sample library, this build upgrades it         | All items, documents, versions and the generation are identical                          |
+| v4 build opens the upgraded database and moves an item to the Trash | Opens; the write is refused and it asks for a reload                                     |
+| v3 build does the same                                              | Opens with a "newer version" notice; the write succeeds and leaves one wrong index entry |
+| This build loads the library again                                  | The entry is repaired                                                                    |
+
+- If a v3 build adds an item to the root while a current build is open, that
+  item has no index entry until the current build next loads the library.
+  An item moved to the root before then may be placed above it.
 
 ### Scope and limits
 
 - The selection budget is not independently verified under heavy load or low
   memory (see the conclusion above).
-- One item moved to the library root can exceed its 100 ms budget. This was
-  measured after the approval of AC-28, which does not cover it. The spec
-  requires a fix or explicit approval before the merge.
+- Two cases take over 100 ms, both approved by the user as exceptions: a drop among thousands of items that share one
+  position, and the index repair after a schema v3 build wrote (see above).
+- In a very tall window, the tree of a library with more than 150 rows shows
+  blank space at the bottom until it is scrolled. This is older than F002 and
+  is tracked as F017.
 - New screenshot baselines of selected rows were not created; the colour
   check compares computed styles instead, and the existing visual baselines
   still pass with the new checkbox.

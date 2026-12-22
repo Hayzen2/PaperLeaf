@@ -6705,7 +6705,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li>Backup is one JSON file of items, documents and versions; restore merges or replaces and upgrades legacy book items. A merge keeps both bodies by default</li>
           <li>Import accepts Markdown, text and HTML files as new notes</li>
           <li>Merge never replaces existing documents silently; replace changes the database generation so other tabs stop writing</li>
-          <li>Backups carry no field stamps; a restore strips them and a merge stamps any stamped field it changes, so an old Undo never changes restored items</li>
+          <li>Backups carry no field stamps or root index values; a restore strips them, rebuilds the index and a merge stamps any stamped field it changes, so an old Undo never changes restored items</li>
         </ul>
       </div>
 

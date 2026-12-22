@@ -27,8 +27,8 @@ and failure phases (§11).
 | Memory sync  | One serialized library update queue. Own results and remote reloads both re-read IndexedDB inside it.                                                                                                                                     | The in-memory library never moves back to an older stored state.                                   |
 | Other tabs   | Existing `items-changed` / `items-deleted` announcements and F001 revalidation; the selection store prunes items that stop being visible.                                                                                                 | Other tabs refresh and drop vanished items from their selection; correctness never needs messages. |
 
-No schema version, store, index, dependency, worker or polling timer is
-added. The dialogs and the transaction module load on first use.
+Schema v5 adds two indexes (§14). No store, dependency, worker or
+polling timer is added. The dialogs and the transaction module load on first use.
 
 ## 2. Review of the current implementation
 
@@ -534,26 +534,51 @@ export function moveChecked(
 
 ### 7.4 Ordering from stored records
 
-`storedChildren(database, destination)` reads, inside the same transaction:
+Siblings are read inside the same transaction:
 
-- for a container: `items.where('parentId').equals(destination).toArray()`;
-- for the library root: `items.where('kind').anyOf(childKindsFor(null))`
-  filtered to `parentId === null`. Root items can only be notebooks, folders or
-  notes, so pages, chapters and sections (usually most rows) are never read.
+- For a container: through the `[parentId+order]` index (schema v5, §14).
+- For the library root: through the `rootOrder` index (schema v5, §14).
+  IndexedDB does not index a null parent, so no index on `parentId` can find
+  root items. `rootOrder` is a copy of `order` that exists only on root items
+  outside the Trash.
+
+A list can hold the whole library, so only a few rows are read: the last ones
+when appending, or the insertion sibling and the rows on both sides of it. All
+rows that share the outermost position are included, because the index does not
+sort those by title. If they leave no room, four times as many are read.
+
+**Keeping the index right.** A small Dexie middleware
+(`src/storage/rootOrder.ts`) works out `rootOrder` for every item written, in
+the same transaction as the write. No writer sets the field, and a wrong value
+passed in is corrected. Schema v3 builds can still write without it, so rows
+used for ordering are checked first; a wrong one makes the transaction repair
+the whole index and read again. Loading the library repairs it as well.
 
 Only rows that are not in Trash count as siblings. Orphans (missing parent)
 are displayed at the root but are not read here; with deterministic tie-breaking
 that only affects their relative position, never structure.
 
-`placeOrders(siblings, targets, at)` (pure):
+`placeOrders(siblings, targets, placement, destination, known)` (pure). `known`
+says whether the rows reach the start and the end of the list:
 
-- **Append** (bulk move, Move to…): `start = max(sibling.order) + 1024` (or
-  1024 when empty); targets get `start, start + 1024, …` in tree order
-  (FR-23).
-- **Insert** (`beforeId`): §7.5.
-- Display order stays `compareSiblings` (order, then title, then id), so equal
-  orders, for example after an older build's write, still sort the same way in
-  every tab.
+- **Append** (bulk move, Move to…): the last position + 1024 (or 1024 when
+  empty), then + 1024 for each further target in tree order (FR-23).
+- **Insert** (`beforeId`): evenly between the two neighbours. Whole numbers are
+  used while they fit, fractions after that. Only the targets are written.
+- **No room** (equal positions, or no number left between them): neighbours
+  are spread out together with the targets. The range starts with one
+  neighbour and doubles, first after the position, then before it, then on
+  both sides, until every gap allows about 10 more halvings (FR-68).
+- **Not enough rows**: the result is `incomplete` and nothing is decided until
+  more rows have been read.
+
+`order.ts` holds the number rules. A usable position is a number no larger
+than 2^53, so adding 1024 always changes it. Others sort last. A position near
+3,000 can be halved more than 40 times; one as large as a timestamp, which
+imported files get, about 12 times before neighbours move over.
+
+Display order stays `compareSiblings` (order, then title, then id), so equal
+orders sort the same way in every tab.
 
 No order is computed from the in-memory library; the revision 1 fallback for
 root moves is removed (FR-59). Two tabs appending to the same destination are
@@ -566,10 +591,9 @@ For drag and drop and page reordering, `beforeId` names the sibling to insert
 before:
 
 1. If `beforeId` is among the stored, non-trashed children of the destination,
-   the existing `tree.reorder` rule runs on those stored siblings (in
-   `compareSiblings` order) and renumbers only the siblings whose order
-   changes. Each renumbered sibling is written with its own `place` stamp
-   (FR-42).
+   the item gets a position just before it (§7.4). Usually no sibling is
+   written. Each neighbour that has to move over is written with the
+   operation's `place` stamp and its own Undo entry (FR-42, FR-68).
 2. If `beforeId` is missing, trashed, detached or no longer a child of the
    destination, the item is appended (§7.4) and the outcome carries
    `note: 'insertion-target-moved'`; the toast says "Placed at the end because
@@ -970,12 +994,10 @@ check inside it, and no loop of separate transactions anywhere in bulk code.
   are single elements, so only rows whose state changed are patched, and no
   computed style is read while selecting. Pruning is O(selected × depth).
 - **Transactions.** Reads: selected rows and their distinct ancestors (one
-  `bulkGet` per level), plus for moves the destination's children (`parentId`
-  index). IndexedDB does not index a null parent, so the root's children are
-  found from keys only (all ids minus the ids in the `parentId` index) and
-  then read with one `bulkGet`; an earlier scan of root kinds read every note
-  and made root moves take about 1 s. Writes are one `bulkPut` of merged rows.
-  No document body is read.
+  `bulkGet` per level), plus for moves the rows around the
+  position in the destination (§7.4), so the time does not depend on how many
+  items it holds. Writes are one `bulkPut` of merged rows. No
+  document body is read.
 - **Combined Undo check.** O(rounds × entries × depth) in memory on rows already
   loaded; rounds ≤ entries, and in practice one or two.
 - **Memory.** The selection holds ids; Undo records hold ids and field values,
@@ -1042,45 +1064,65 @@ header and rows do not move.
 
 ## 14. Data and schema
 
-**Is a migration needed?** No.
+**Is a migration needed?** Yes, for two indexes (schema v5): `rootOrder` and
+`[parentId+order]`. The user approved both: `rootOrder` after the options
+without a migration missed the 100 ms single-item budget, and
+`[parentId+order]` after moves into a large folder missed it. The upgrade fills the field in for existing root items and
+raises the coordination version to 2, in one version-change transaction. A
+failure leaves version 4 as it was, and running it again changes nothing.
 
-| Option                                   | Verdict    | Reason                                                                                     |
-| ---------------------------------------- | ---------- | ------------------------------------------------------------------------------------------ |
-| Keep schema v4; optional `items.stamps`  | Adopted    | Unindexed optional fields need no version; missing stamps match no Undo record.            |
-| Root siblings through the `kind` index   | Adopted    | Existing index; reads only kinds the root may hold; no sentinel parent value or migration. |
-| `*tags` multi-entry index                | Not needed | Tag summaries come from the selected items in memory; the index stays planned with F011.   |
-| Undo store                               | Rejected   | §9.1.                                                                                      |
-| Index on `parentId` including root items | Rejected   | Would need a sentinel parent value and a data migration.                                   |
+| Option                                   | Verdict    | Reason                                                                                                                                         |
+| ---------------------------------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Optional `items.stamps`                  | Adopted    | Unindexed optional fields need no version; missing stamps match no Undo record.                                                                |
+| Root siblings through the `kind` index   | Replaced   | Read every note in the library.                                                                                                                |
+| Root ids from memory, proven by counts   | Replaced   | Read every root row: 116–161 ms with 2,008 root items.                                                                                         |
+| `rootOrder` index on root items (v5)     | Adopted    | A few index reads at any library size (§7.4).                                                                                                  |
+| `[parentId+order]` index (v5)            | Adopted    | Without it a move into a folder read all its children: 216–292 ms with 10,000. Added before v5 was committed, so no further version is needed. |
+| Renumbering the whole list               | Replaced   | 1.2–1.5 s with 10,010 items; fractional positions write one item.                                                                              |
+| `*tags` multi-entry index                | Not needed | Tag summaries come from the selected items in memory; the index stays planned with F011.                                                       |
+| Undo store                               | Rejected   | §9.1.                                                                                                                                          |
+| Index on `parentId` including root items | Rejected   | Would need a sentinel parent value and a data migration.                                                                                       |
 
-Backups are written without `stamps` and stripped of them when parsed (§9.2).
+Backups are written without `stamps` and `rootOrder`, and both are removed when
+a file is parsed (§9.2). Restored rows get `rootOrder` from the middleware.
+
+**Older builds.** Dexie opens a newer database in an older build. A schema v4
+build then sees the higher coordination version, refuses to write and asks for
+a reload. A schema v3 build has no such check: it can write, and the next load
+in a current build repairs the index. Both were tested with real builds.
+
+A database that an unfinished v5 build upgraded without `[parentId+order]` gets
+it from Dexie on the next opening, which adds missing indexes.
 
 ## 15. Architecture decision records
 
-| ID  | Decision                                                                                                                                                                   | Requirements               |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| D1  | One selection store per tab, ids only, memory only, shared by browser and tree; pure reducer.                                                                              | FR-1, FR-3, FR-5, NFR-4    |
-| D2  | The selection survives navigation, collapse and search; items leave it only when they stop being visible. "Not shown" counts and a forced Trash confirmation keep it safe. | FR-7, FR-10, FR-11, FR-35  |
-| D3  | Selection is separate from activation: `aria-selected` means selected, `aria-current` means active; Space toggles in the tree.                                             | FR-2, FR-4, FR-8           |
-| D4  | Checkbox shares the item icon's slot; the sidebar toolbar replaces a same-height footer row; the browser toolbar is a bottom bar (revision 3).                             | FR-9, FR-14, NFR-7         |
-| D5  | Every bulk operation and Undo is one `guardedWrite` transaction over `items` only, computing writes from stored values.                                                    | FR-38, FR-39, FR-41, NFR-1 |
-| D6  | Vanished or hidden targets are skipped and reported by reason; hierarchy failures refuse the whole move.                                                                   | FR-22, FR-40, FR-57        |
-| D7  | Move and Trash act on top-level selected items; tags and favourites act on exactly the selected items.                                                                     | FR-20, FR-32, FR-35        |
-| D8  | Per-field stamps give exact, field-scoped Undo conflict detection without a schema change.                                                                                 | FR-42, FR-46               |
-| D9  | Undo is all-or-nothing first, with an explicit "Undo the others" that re-checks from scratch.                                                                              | FR-45 to FR-50             |
-| D10 | No optimistic bulk updates; memory is refreshed from IndexedDB after commit.                                                                                               | FR-43, FR-44               |
-| D11 | Single-item move, drag and drop, page reordering, tags, favourite and Trash use the same checked operations.                                                               | FR-24, FR-30, FR-33, FR-37 |
-| D12 | Existing `items-changed` announcements; no new message type; correctness never depends on messages.                                                                        | FR-52, FR-55               |
-| D13 | The picker filters itself and renders at most 100 rows; dialogs and the transaction module load on first use.                                                              | FR-25, NFR-5               |
-| D14 | Schema v4 retained.                                                                                                                                                        | Spec §7                    |
-| D15 | Drag and drop stays single-item.                                                                                                                                           | Non-goal                   |
-| D16 | F002 reaches `main` only after F001 is approved for `main`, all tasks are done and every acceptance criterion passes; budget misses need the user's explicit approval.     | NFR-2, NFR-3               |
-| D17 | Transactions receive every originally selected id and recompute top-level items and visibility from stored chains read level by level.                                     | FR-39, FR-56, FR-58        |
-| D18 | Destination ordering is read only inside the transaction; the root is found from keys (revision 3); a moved insertion sibling falls back to appending.                     | FR-23, FR-59, FR-60        |
-| D19 | Move Undo validates the combined proposed hierarchy and removes unsafe entries until a fixed point.                                                                        | FR-48, FR-63               |
-| D20 | New and re-created rows never carry stamps; backups carry none; merges stamp any stamped field they change.                                                                | FR-61, FR-62               |
-| D21 | One tab-wide Pinia store holds the running operation, the running export and the Undo registry; composables are thin.                                                      | FR-16, FR-64               |
-| D22 | One serialized library update queue re-reads IndexedDB for own results and remote reloads; pending optimistic patches are re-applied.                                      | FR-43, FR-65, NFR-13       |
-| D23 | Failure reporting is decided by whether the transaction committed; post-commit failures never say "nothing changed".                                                       | FR-66, NFR-12              |
+| ID  | Decision                                                                                                                                                                                                                              | Requirements               |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| D1  | One selection store per tab, ids only, memory only, shared by browser and tree; pure reducer.                                                                                                                                         | FR-1, FR-3, FR-5, NFR-4    |
+| D2  | The selection survives navigation, collapse and search; items leave it only when they stop being visible. "Not shown" counts and a forced Trash confirmation keep it safe.                                                            | FR-7, FR-10, FR-11, FR-35  |
+| D3  | Selection is separate from activation: `aria-selected` means selected, `aria-current` means active; Space toggles in the tree.                                                                                                        | FR-2, FR-4, FR-8           |
+| D4  | Checkbox shares the item icon's slot; the sidebar toolbar replaces a same-height footer row; the browser toolbar is a bottom bar (revision 3).                                                                                        | FR-9, FR-14, NFR-7         |
+| D5  | Every bulk operation and Undo is one `guardedWrite` transaction over `items` only, computing writes from stored values.                                                                                                               | FR-38, FR-39, FR-41, NFR-1 |
+| D6  | Vanished or hidden targets are skipped and reported by reason; hierarchy failures refuse the whole move.                                                                                                                              | FR-22, FR-40, FR-57        |
+| D7  | Move and Trash act on top-level selected items; tags and favourites act on exactly the selected items.                                                                                                                                | FR-20, FR-32, FR-35        |
+| D8  | Per-field stamps give exact, field-scoped Undo conflict detection without a schema change.                                                                                                                                            | FR-42, FR-46               |
+| D9  | Undo is all-or-nothing first, with an explicit "Undo the others" that re-checks from scratch.                                                                                                                                         | FR-45 to FR-50             |
+| D10 | No optimistic bulk updates; memory is refreshed from IndexedDB after commit.                                                                                                                                                          | FR-43, FR-44               |
+| D11 | Single-item move, drag and drop, page reordering, tags, favourite and Trash use the same checked operations.                                                                                                                          | FR-24, FR-30, FR-33, FR-37 |
+| D12 | Existing `items-changed` announcements; no new message type; correctness never depends on messages.                                                                                                                                   | FR-52, FR-55               |
+| D13 | The picker filters itself and renders at most 100 rows; dialogs and the transaction module load on first use.                                                                                                                         | FR-25, NFR-5               |
+| D14 | Schema v5 adds only the `rootOrder` and `[parentId+order]` indexes; `stamps` stays unindexed. The field is derived in one storage middleware, not by each writer.                                                                     | Spec §7                    |
+| D15 | Drag and drop stays single-item.                                                                                                                                                                                                      | Non-goal                   |
+| D16 | F002 reaches `main` only after F001 is approved for `main`, all tasks are done and every acceptance criterion passes; budget misses need the user's explicit approval.                                                                | NFR-2, NFR-3               |
+| D17 | Transactions receive every originally selected id and recompute top-level items and visibility from stored chains read level by level.                                                                                                | FR-39, FR-56, FR-58        |
+| D18 | Destination ordering is read only inside the transaction, through the `[parentId+order]` and `rootOrder` indexes; a moved insertion sibling falls back to appending.                                                                  | FR-23, FR-59, FR-60        |
+| D19 | Move Undo validates the combined proposed hierarchy and removes unsafe entries until a fixed point.                                                                                                                                   | FR-48, FR-63               |
+| D20 | New and re-created rows never carry stamps; backups carry none; merges stamp any stamped field they change.                                                                                                                           | FR-61, FR-62               |
+| D21 | One tab-wide Pinia store holds the running operation, the running export and the Undo registry; composables are thin.                                                                                                                 | FR-16, FR-64               |
+| D22 | One serialized library update queue re-reads IndexedDB for own results and remote reloads; pending optimistic patches are re-applied.                                                                                                 | FR-43, FR-65, NFR-13       |
+| D23 | Failure reporting is decided by whether the transaction committed; post-commit failures never say "nothing changed".                                                                                                                  | FR-66, NFR-12              |
+| D24 | Positions are plain numbers and may be fractions. An insertion writes one item; neighbours move over only when no number is left, as few as possible.                                                                                 | FR-68, NFR-3               |
+| D25 | The 100 ms single-item target stays. The user approved two exceptions: the index repair after a schema v3 build wrote (210–632 ms), and rebalancing about 10,000 identical positions (about 0.8 s). No safeguard is relaxed for them. | NFR-3, AC-39               |
 
 ## 16. Documentation and diagrams
 
@@ -1142,3 +1184,7 @@ in this document remain as the in-place reference.
 - **Tree focus.** The tree restores focus after the selection empties only
   when focus was inside its own bar.
 - **Performance fixes** from T15 measurements: see §12.
+- **Fractional positions.** They replace renumbering all siblings, and the
+  `[parentId+order]` index replaces reading all children of a folder (§7.4).
+- **Root order index.** Schema v5 was added after the options that kept v4
+  missed the single-item budget: see §7.4 and §14.

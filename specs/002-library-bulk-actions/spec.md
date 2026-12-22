@@ -79,7 +79,7 @@ the rules for documents that are open, busy, unsaved or in conflict.
 - One Undo per bulk change, which never silently overwrites a later change.
 - Single-item move, tags, favourite and Trash become safe in the same way,
   because they use the same operations and the same tab-wide state.
-- Keep schema v4. No new dependency, worker, polling or backend.
+- Add one index (schema v5) for ordering at the root. No new dependency, worker, polling or backend.
 
 ### Non-goals
 
@@ -389,11 +389,21 @@ everything else was added by F002.
   their distinct ancestors, loaded one level at a time.
 - **FR-59 (MUST) Ordering from stored records.** Destination ordering is
   computed only from records read inside the guarded transaction: the
-  destination's children through the `parentId` index, or, for the library
-  root, root items read through the `kind` index for the kinds the root may
-  hold. No order is computed from the tab's in-memory library. Siblings with
-  equal order keep a deterministic order by title, then id (as `compareSiblings`
-  does today).
+  destination's children through the `[parentId+order]` index, or, for the
+  library root, the `rootOrder` index. That field equals `order` on root items
+  outside the Trash and is absent on all others; it is kept in step in the same
+  transaction as every item write. An entry left wrong by an older build must
+  never decide an order. No order is computed from the tab's in-memory library.
+  Siblings with equal order keep a deterministic order by title, then id.
+- **FR-68 (MUST) Fractional positions.** An item placed between two siblings
+  gets a position between theirs, a fraction if needed, and only that item is
+  written. When the two positions are equal or no number is left between them,
+  a small range of neighbours is spread out again, never the whole list unless
+  nothing smaller has room. Neighbours that move over keep their relative
+  order, get the operation's `place` stamp and are part of its Undo. A
+  position that is not a usable number never decides an order; it is replaced
+  when the library loads, when a backup is read or when an item is dropped
+  next to it.
 - **FR-60 (MUST) Insertion targets.** Drag and drop and page reordering name
   the sibling to insert before. If at commit that sibling is no longer a
   visible child of the destination (moved, trashed, detached or deleted), the
@@ -510,24 +520,30 @@ the user explicitly approves a recorded deviation (implementation plan §4).
 | NFR-8  | Appearance       | Aubergine and Rosewood tokens and existing shadcn-vue components (Checkbox, Dialog, Command, DropdownMenu, Tooltip, Sonner) in light and dark appearance.                                                                                                                                                             |
 | NFR-9  | Privacy          | Messages carry item ids only. Nothing leaves the device.                                                                                                                                                                                                                                                              |
 | NFR-10 | Testability      | Selection, planning and hierarchy validation are pure TypeScript with unit tests; transactions are tested with `fake-indexeddb`, several connections and the F001 race helpers, never fixed delays; browser behaviour is covered by targeted Playwright specs with at most 2 workers.                                 |
-| NFR-11 | Compatibility    | Schema v4 is unchanged; databases and backups from before F002 work; current Chromium, Firefox and Safari.                                                                                                                                                                                                            |
+| NFR-11 | Compatibility    | Schema v5 upgrades older databases in one transaction without changing user data; older backups restore; current Chromium, Firefox and Safari.                                                                                                                                                                        |
 | NFR-12 | Honest messages  | Messages state exactly what changed; a partial Undo is never reported as a full one, and a committed operation is never reported as having changed nothing.                                                                                                                                                           |
 | NFR-13 | Consistency      | The in-memory library never shows an older stored state of an item after a newer one has been shown, whatever order local results and remote reloads complete in.                                                                                                                                                     |
 
 ## 7. Data and schema impact
 
-| Change                                                                | Schema version | Notes                                                                                                                          |
-| --------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `items.stamps?: { favorite?, tags?, place?, trash? }` (operation ids) | none (v4 kept) | Optional and not indexed. Missing on existing items, which therefore match no Undo record. See design §9.                      |
-| New and re-created rows carry no stamps                               | none           | Create, duplicate, import, sample seeding, recovery's Save as a new note, merge additions and copies, replace restore (FR-61). |
-| Backups                                                               | none           | Written without `stamps`; `stamps` in any backup file are removed when it is parsed. The backup format version is unchanged.   |
-| Cross-tab messages                                                    | none           | Existing `items-changed` and `items-deleted` only.                                                                             |
-| Selection, operation state and Undo records                           | none           | Memory only; nothing in IndexedDB or localStorage.                                                                             |
+| Change                                                                | Schema version | Notes                                                                                                                                      |
+| --------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `items.stamps?: { favorite?, tags?, place?, trash? }` (operation ids) | none           | Optional and not indexed. Missing on existing items, which therefore match no Undo record. See design §9.                                  |
+| New and re-created rows carry no stamps                               | none           | Create, duplicate, import, sample seeding, recovery's Save as a new note, merge additions and copies, replace restore (FR-61).             |
+| `items.rootOrder?: number`, indexed                                   | v5             | Copy of `order` on root items outside the Trash, absent elsewhere. Filled in by the upgrade, then kept by the storage layer.               |
+| Index `[parentId+order]` on `items`                                   | v5             | Finds a position in a container without reading all its children. No new field.                                                            |
+| `items.order` may be a fraction                                       | none           | Any number up to 2^53 in size. Older builds sort fractions correctly.                                                                      |
+| `meta.coordinationVersion` = 2                                        | v5             | Makes schema v4 builds refuse to write, because they do not know the new field.                                                            |
+| Backups                                                               | none           | Written without `stamps` and `rootOrder`; both are removed from any backup file when it is parsed. The backup format version is unchanged. |
+| Cross-tab messages                                                    | none           | Existing `items-changed` and `items-deleted` only.                                                                                         |
+| Selection, operation state and Undo records                           | none           | Memory only; nothing in IndexedDB or localStorage.                                                                                         |
 
-No migration is needed. Records stay valid without `stamps`, a missing stamp
-matches no Undo record, and no index or store changes, so v4 is retained and
-F010 and F011 keep the next free version. Root ordering uses the existing
-`kind` index (FR-59).
+Records stay valid without `stamps`, and a missing stamp matches no Undo
+record. The v5 upgrade adds `rootOrder` to existing root items and changes no
+other item data. It also adds the `[parentId+order]` index over existing
+fields. It is atomic and can be repeated. Whole-number positions stay as they
+are; fractions need no migration and no new backup format. F010 and F011 use v6 or
+later.
 
 Older builds that keep writing to the database update fields without updating
 stamps. Undo compares both the stamp and the value (FR-46), so a later change
@@ -594,6 +610,9 @@ detached (FR-58) but cannot repair them. Both limits match F001 §6.3.
 | E53 | Another tab changes tags while this tab's Tags dialog has choices pending.                                                    | The summary counts update; the choices stay; saving applies them to the current stored tags.                                                | FR-67         |
 | E54 | Selected items already hold duplicate tags (for example "draft" and "Draft").                                                 | An item written by the change keeps each tag once, in its first spelling; removing "draft" removes both.                                    | FR-28         |
 | E55 | The sibling named as a drag-and-drop insertion point is moved or deleted before commit.                                       | The item is placed at the end of the destination and the result says so.                                                                    | FR-60         |
+| E56 | An item is dropped between two siblings with consecutive positions.                                                           | It gets a fraction; no sibling is written.                                                                                                  | FR-68         |
+| E57 | Siblings share a position, or repeated drops at one spot use up the numbers between two items.                                | A small range of neighbours moves over; the shown order is exactly the requested one, and Undo restores every position.                     | FR-68         |
+| E58 | A stored or restored position is missing, text or not finite.                                                                 | The item is shown last among its siblings and gets a valid position after them.                                                             | FR-68         |
 
 ## 9. Acceptance criteria
 
@@ -776,6 +795,16 @@ criterion is mandatory (implementation plan §4).
   and saving applies them to the current stored tags; items holding duplicate
   tags end with one copy of each when written, and removing a tag removes every
   spelling. (FR-28, FR-67, E53, E54)
+- **AC-39** Fractional positions (unit, two connections; browser with 10,010
+  items): a drop between consecutive positions writes only the moved item;
+  repeated drops at one spot, equal positions and unusable stored positions
+  all end in the requested order, with few neighbours moved over; drops into
+  one gap from two connections get distinct positions; Undo restores every
+  position that nobody changed since; older backups restore in the same
+  order. Single-item moves and reorders commit within 100 ms. The user
+  approved two exceptions, which do not change the target: the index repair
+  after a schema v3 build wrote, and a drop that has to rebalance about 10,000
+  items with identical positions. (FR-68, NFR-3, E56, E57, E58)
 
 ## 10. Dependencies and module boundaries
 
@@ -793,7 +822,8 @@ criterion is mandatory (implementation plan §4).
   take a list of item ids. Item writers in `libraryRepository.ts`,
   `exportService.ts`, `mergeBackup.ts` and `operations.ts` follow the stamp
   rules. See [design.md §3](design.md#3-architecture).
-- No change to `src/storage/db.ts` schema versions.
+- `src/storage/db.ts` gains schema version 5 and `src/storage/rootOrder.ts`
+  maintains and repairs the `rootOrder` index.
 
 ## 11. Decisions
 

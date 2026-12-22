@@ -1,8 +1,8 @@
 # F002: Library Bulk Actions — Implementation Plan
 
 Status: **Revision 3. T1–T16 done; performance results approved by the
-user. Not merged: one item moved to the library root can exceed its 100 ms
-budget, which needs a fix or approval first (see `docs/verification.md`).** Requirements: [spec.md](spec.md).
+user. Not merged. Schema v5 and fractional positions keep
+single-item moves and reorders within 100 ms, with two approved exceptions (see `docs/verification.md`).** Requirements: [spec.md](spec.md).
 Design: [design.md](design.md). No deadlines or time estimates.
 
 Revision 2 adds a task for the library update queue (T6), renumbers the later
@@ -115,24 +115,25 @@ hierarchy check and the stamp audit, and adds the deterministic tests listed in
 | FR-65 | Library update queue                                   | §10.1             | D22         | AC-36               | T6               | libraryUpdateQueue                                                     |
 | FR-66 | Failure phases                                         | §11               | D23         | AC-36               | T6, T8           | libraryUpdateQueue, bulkActions                                        |
 | FR-67 | Tag choices survive reloads                            | §8.1              | —           | AC-38               | T2, T12          | bulkPlan · "tag choices survive a remote tag change"                   |
+| FR-68 | Fractional positions                                   | §7.4, §7.5        | D24         | AC-39               | T4, T15          | fractionalOrder · bulkPlan "inserts into a gap" · library-scale        |
 
 ### 2.2 Non-functional requirements
 
-| NFR    | Summary                                        | Design       | Verified by                                     | Tasks         |
-| ------ | ---------------------------------------------- | ------------ | ----------------------------------------------- | ------------- |
-| NFR-1  | No stale values, cycles or half operations     | §6, §7, §9   | AC-10, AC-13, AC-15, AC-20, AC-22, AC-31, AC-32 | T4, T5, T14   |
-| NFR-2  | Selection within 50 ms (mandatory budget)      | §12          | AC-28 measurement                               | T15           |
-| NFR-3  | 1,000 items within 1 s, root included (budget) | §12          | AC-28 measurement                               | T15           |
-| NFR-4  | Ids only; at most 10 Undo records              | §4, §9.3     | Unit tests (store contents, record cap)         | T7, T8        |
-| NFR-5  | Entry chunk +3 KB gzip; lazy dialogs           | §12          | AC-30 (build output)                            | T11, T12, T15 |
-| NFR-6  | Accessibility                                  | §13          | AC-3, AC-5, AC-29; F015 walkthrough follow-up   | T9, T10, T15  |
-| NFR-7  | No layout shift or flicker                     | §13.1, §13.3 | AC-29 (layout assertions)                       | T9, T10, T15  |
-| NFR-8  | Tokens, components, themes                     | §13.1        | AC-29 (light and dark screenshots)              | T10, T15      |
-| NFR-9  | Ids only in messages                           | §10.2        | AC-21                                           | T8            |
-| NFR-10 | Pure logic, deterministic tests                | §3.1         | Unit test files in §5.4                         | All           |
-| NFR-11 | Schema v4; old data and backups                | §14, §9.2    | AC-17, AC-33, existing schema and backup tests  | T3, T16       |
-| NFR-12 | Honest messages                                | §11          | AC-36; review of interface text in T8 and T16   | T8, T16       |
-| NFR-13 | Memory never moves back to an older state      | §10.1        | AC-36                                           | T6            |
+| NFR    | Summary                                        | Design       | Verified by                                                                                | Tasks         |
+| ------ | ---------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------ | ------------- |
+| NFR-1  | No stale values, cycles or half operations     | §6, §7, §9   | AC-10, AC-13, AC-15, AC-20, AC-22, AC-31, AC-32                                            | T4, T5, T14   |
+| NFR-2  | Selection within 50 ms (mandatory budget)      | §12          | AC-28 measurement                                                                          | T15           |
+| NFR-3  | 1,000 items within 1 s, root included (budget) | §12          | AC-28 measurement                                                                          | T15           |
+| NFR-4  | Ids only; at most 10 Undo records              | §4, §9.3     | Unit tests (store contents, record cap)                                                    | T7, T8        |
+| NFR-5  | Entry chunk +3 KB gzip; lazy dialogs           | §12          | AC-30 (build output)                                                                       | T11, T12, T15 |
+| NFR-6  | Accessibility                                  | §13          | AC-3, AC-5, AC-29; F015 walkthrough follow-up                                              | T9, T10, T15  |
+| NFR-7  | No layout shift or flicker                     | §13.1, §13.3 | AC-29 (layout assertions)                                                                  | T9, T10, T15  |
+| NFR-8  | Tokens, components, themes                     | §13.1        | AC-29 (light and dark screenshots)                                                         | T10, T15      |
+| NFR-9  | Ids only in messages                           | §10.2        | AC-21                                                                                      | T8            |
+| NFR-10 | Pure logic, deterministic tests                | §3.1         | Unit test files in §5.4                                                                    | All           |
+| NFR-11 | Schema v5; old data and backups                | §14, §9.2    | AC-17, AC-33, `rootOrder` and `rootOrderMigration` tests, existing schema and backup tests | T3, T16       |
+| NFR-12 | Honest messages                                | §11          | AC-36; review of interface text in T8 and T16                                              | T8, T16       |
+| NFR-13 | Memory never moves back to an older state      | §10.1        | AC-36                                                                                      | T6            |
 
 ## 3. Tasks
 
@@ -198,7 +199,7 @@ fixed delays.
     a two-item and a three-item stored cycle (the walk ends), visible at the
     root for a missing parent;
   - **ordering:** append after the maximum stored order; equal orders sorted by
-    title then id; insert before a present sibling renumbers only changed
+    title then id; insert before a present sibling moves over as few
     siblings; a missing insertion sibling appends and returns the note;
   - **tags:** summary by normalized form; `applyTagChange` keeps unrelated tags
     in order, removes every spelling of a removed tag, never adds a second
@@ -248,7 +249,7 @@ fixed delays.
 
 - **Depends on:** T2, T3.
 - **Changes:** `src/features/library/bulkRepository.ts`: `loadChains`,
-  `storedChildren` (`parentId` index; root through the `kind` index),
+  `siblingsAround` (`[parentId+order]` index; root through the `rootOrder` index, schema v5),
   `moveChecked` (all selected ids, optional `beforeId`), `tagsChecked`,
   `favouriteChecked`, `trashChecked`, each through `guardedWrite([items])`,
   returning `BulkOutcome` and Undo entries; `BulkRefused` (design §6–§8).
@@ -273,8 +274,8 @@ fixed delays.
   - **root and container ordering** (AC-34): two moves to the root and two to
     one container on two connections released by one barrier → distinct orders
     after all existing children and a deterministic final order; a spy on the
-    library store proves no in-memory read; root moves read only notebook,
-    folder and note rows; an insertion sibling moved or deleted before commit →
+    library store proves no in-memory read; root moves read only
+    the rows around the position; an insertion sibling moved or deleted before commit →
     appended with the note;
   - **stored ancestors** (AC-35): tags, favourites, move and Trash skip items
     whose container was trashed by a raw write after planning; a stored cycle →
@@ -567,8 +568,12 @@ fixed delays.
   medians 12–18 ms, operations at most 195 ms). The user approved these
   results: the budget is verified under the tested conditions, not under
   heavy load. The single-item part of NFR-3 was measured afterwards: moves
-  into a folder pass, but 5 of 20 moves to the root took over 100 ms. That
-  miss is open and blocks the merge until it is fixed or approved.
+  into a folder pass, but 5 of 20 moves to the root took over 100 ms. The
+  schema v5 root order index fixed this: 0 of 384 commits over 100 ms, with
+  10 or 10,010 root items. Fractional
+  positions and the `[parentId+order]` index then did the same for reorders and
+  for folders with 10,000 items: 0 of 690 commits over, slowest 9 ms. The user
+  approved two exceptions, recorded under D25.
 - **Done when:** NFR-2 and NFR-3 are met. A miss is fixed, or recorded with
   its measurement and cause and explicitly approved by the user as a
   deviation; without that approval the task is not done and the merge gate
@@ -611,17 +616,17 @@ T14 on T11–T13; T15 on T10–T13; T16 on everything.
 
 ## 4. Acceptance criteria and merge gate
 
-AC-1 to AC-38 are defined in [spec.md §9](spec.md#9-acceptance-criteria).
+AC-1 to AC-39 are defined in [spec.md §9](spec.md#9-acceptance-criteria).
 
 - **Mandatory:** every criterion. The part of AC-28 that checks the picker cap
   verifies FR-25 (SHOULD) and may carry a recorded reason instead.
-- **Performance:** NFR-2 and NFR-3 are mandatory budgets checked by AC-28. A
-  miss fails AC-28 unless the user explicitly approves the recorded deviation
+- **Performance:** NFR-2 and NFR-3 are mandatory budgets checked by AC-28
+  and AC-39. A miss fails the criterion unless the user explicitly approves the recorded deviation
   (measurement, machine, cause). "Recorded with a follow-up" alone is not
   enough.
 - **Merge gate:** F001 approved for `main` and still in the ancestry
   (`git merge-base --is-ancestor`); T1–T16 done; every criterion passing or, for
-  AC-28 only, an approved deviation; T15 measurements recorded; the shared
+  AC-28 and AC-39 only, an approved deviation; T15 measurements recorded; the shared
   definition of done in `docs/tasks.md` holding.
 
 ## 5. Testing strategy
@@ -701,6 +706,7 @@ uses visible state (count text, toasts, tree rows), never fixed delays.
 | `tests/unit/bulkPlan.test.ts`           | T2      | AC-9 (planning), AC-12, AC-31, AC-34, AC-35, AC-38 (logic) |
 | `tests/unit/bulkStamps.test.ts`         | T3      | AC-33                                                      |
 | `tests/unit/bulkRepository.test.ts`     | T4, T11 | AC-7 to AC-13, AC-15 to AC-17, AC-32, AC-34, AC-35, AC-38  |
+| `tests/unit/fractionalOrder.test.ts`    | T4      | AC-39                                                      |
 | `tests/unit/bulkUndo.test.ts`           | T5      | AC-15, AC-22 to AC-25, AC-31, AC-33                        |
 | `tests/unit/libraryUpdateQueue.test.ts` | T6      | AC-36                                                      |
 | `tests/unit/selectionStore.test.ts`     | T7      | AC-4 (clearing), AC-6, AC-18 (pruning)                     |
@@ -800,17 +806,17 @@ uses visible state (count text, toasts, tree rows), never fixed delays.
 
 ## 6. Risks
 
-| Risk                                                                     | Mitigation                                                                                                                                                                                       |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Space changing from "open" to "toggle" in the tree surprises users       | Enter still opens; the shortcut reference lists both; decided in spec Q1.                                                                                                                        |
-| A kept selection hides items from view and leads to unintended Trash     | "M not shown" count in both toolbars; Trash always confirms when not-shown items are included; Undo.                                                                                             |
-| Many `update` calls in one transaction exceed the 1 s budget             | Resolved: writes are one `bulkPut` of rows read and merged in the same transaction; unchanged items are skipped. 1,000-item operations took at most 195 ms on the final code.                    |
-| Reading root siblings through the `kind` index is slow in large roots    | Resolved: the `kind` scan read every note (~1 s); root children are now found from keys and read with one `bulkGet`. 1,000 items to the root: at most 188 ms. One item can exceed 100 ms (open). |
-| Reading ancestor chains level by level adds round trips for deep trees   | One `bulkGet` per level with each id read once; library depth is small; included in the T15 timings.                                                                                             |
-| Rendering every row of a large browser folder slows selection            | Found in T15: folders over 150 items render only rows near the viewport, list and grid.                                                                                                          |
-| The update queue delays a refresh behind a slow full reload              | Full reloads are rare (revalidation); the queue holds no lock on IndexedDB; measured indirectly by the selection and operation timings.                                                          |
-| The command list cannot disable its built-in filtering                   | Confirmed: it cannot. The picker uses the Reka `Listbox` parts that `Command` is built on, with its own filtering.                                                                               |
-| Stamps grow item rows                                                    | Four short ids at most per item; only on items changed by F002-era writers; backups carry none.                                                                                                  |
-| Older builds change values without stamps or write cycles                | Value comparison catches every change except writing back the exact same value; cycles make items detached and skipped, never repaired (spec §7).                                                |
-| Toolbars overflow on small screens                                       | Width-based overflow menu; AC-29 checks 320 px.                                                                                                                                                  |
-| Changing `aria-selected` semantics breaks a test or a user's expectation | Only `LibraryTree.vue` uses it for the active row; AC-5 covers the new meaning; F015 repeats walkthroughs.                                                                                       |
+| Risk                                                                     | Mitigation                                                                                                                                                                            |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Space changing from "open" to "toggle" in the tree surprises users       | Enter still opens; the shortcut reference lists both; decided in spec Q1.                                                                                                             |
+| A kept selection hides items from view and leads to unintended Trash     | "M not shown" count in both toolbars; Trash always confirms when not-shown items are included; Undo.                                                                                  |
+| Many `update` calls in one transaction exceed the 1 s budget             | Resolved: writes are one `bulkPut` of rows read and merged in the same transaction; unchanged items are skipped. 1,000-item operations took at most 195 ms on the final code.         |
+| Reading root siblings through the `kind` index is slow in large roots    | Resolved: the `kind` scan read every note (~1 s); the `rootOrder` index (schema v5) reads only the rows around the position. One item: at most 74 ms with 10,010 root items or fewer. |
+| Reading ancestor chains level by level adds round trips for deep trees   | One `bulkGet` per level with each id read once; library depth is small; included in the T15 timings.                                                                                  |
+| Rendering every row of a large browser folder slows selection            | Found in T15: folders over 150 items render only rows near the viewport, list and grid.                                                                                               |
+| The update queue delays a refresh behind a slow full reload              | Full reloads are rare (revalidation); the queue holds no lock on IndexedDB; measured indirectly by the selection and operation timings.                                               |
+| The command list cannot disable its built-in filtering                   | Confirmed: it cannot. The picker uses the Reka `Listbox` parts that `Command` is built on, with its own filtering.                                                                    |
+| Stamps grow item rows                                                    | Four short ids at most per item; only on items changed by F002-era writers; backups carry none.                                                                                       |
+| Older builds change values without stamps or write cycles                | Value comparison catches every change except writing back the exact same value; cycles make items detached and skipped, never repaired (spec §7).                                     |
+| Toolbars overflow on small screens                                       | Width-based overflow menu; AC-29 checks 320 px.                                                                                                                                       |
+| Changing `aria-selected` semantics breaks a test or a user's expectation | Only `LibraryTree.vue` uses it for the active row; AC-5 covers the new meaning; F015 repeats walkthroughs.                                                                            |

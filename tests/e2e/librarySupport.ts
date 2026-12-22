@@ -82,12 +82,15 @@ export async function seed(
       rows.forEach((row, index) => {
         const kind = row.kind ?? 'note'
         const title = row.title ?? row.id
+        const order = row.order ?? (index + 1) * 1024
         tx.objectStore('items').put({
           id: row.id,
           title,
           kind,
           parentId: row.parentId ?? null,
-          order: row.order ?? (index + 1) * 1024,
+          order,
+          // The app sets this on its own writes; these rows bypass it.
+          ...(row.parentId ? {} : { rootOrder: order }),
           favorite: !!row.favorite,
           tags: row.tags ?? [],
           createdAt: 1,

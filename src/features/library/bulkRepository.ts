@@ -1,5 +1,6 @@
 import { db, session, type PaperleafDb } from '../../storage/db'
 import { guardedWrite } from '../../storage/guardedWrite'
+import { hasStaleRootOrder, repairRootOrder } from '../../storage/rootOrder'
 import {
   applyTagChange,
   classify,
@@ -19,7 +20,8 @@ import {
   type TagChange,
   type UndoEntry,
 } from './bulk'
-import { childKindsFor } from './tree'
+import { validOrder } from './order'
+import { repairPositions } from './libraryRepository'
 import type { LibraryItem, StampedField } from './types'
 
 /**
@@ -112,37 +114,90 @@ export async function loadChains(
   return rows
 }
 
-/**
- * Stored children of a destination that are not in the Trash. Root items
- * have no indexed parent, so they are found another way (see `rootRows`).
- */
-export async function storedChildren(
-  database: PaperleafDb,
-  destination: string | null,
-): Promise<LibraryItem[]> {
-  const rows = destination
-    ? await database.items.where('parentId').equals(destination).toArray()
-    : await rootRows(database)
-  return rows.filter((row) => !row.trashedAt)
+/** Stored children of `parentId` between two positions, in index order. */
+function childrenBetween(database: PaperleafDb, parentId: string | null, from: number, to: number) {
+  // Bounds are left out, so infinite ones cover every position.
+  return parentId === null
+    ? database.items.where('rootOrder').between(from, to, false, false)
+    : database.items
+        .where('[parentId+order]')
+        .between([parentId, from], [parentId, to], false, false)
+}
+
+function childrenAt(database: PaperleafDb, parentId: string | null, order: number) {
+  return parentId === null
+    ? database.items.where('rootOrder').equals(order)
+    : database.items.where('[parentId+order]').equals([parentId, order])
 }
 
 /**
- * Items at the library root. IndexedDB does not index a null parent, so the
- * root cannot be queried directly. Reading only keys (every id, and the ids
- * that have a parent) and then the root rows avoids loading every record of
- * a large library, which a scan of root-capable kinds would do.
+ * The siblings around a position: at least `size` on each side, or all there
+ * are. A container can hold the whole library, so it is not read in full.
+ * Without an `anchor` the position is the end of the list.
  */
-async function rootRows(database: PaperleafDb): Promise<LibraryItem[]> {
-  const [all, parented] = await Promise.all([
-    database.items.toCollection().primaryKeys(),
-    database.items.orderBy('parentId').primaryKeys(),
+async function siblingsAround(
+  database: PaperleafDb,
+  parentId: string | null,
+  anchor: number | null,
+  size: number,
+) {
+  const visible = (row: LibraryItem) => !row.trashedAt
+  const side = async (after: boolean) => {
+    const range = after
+      ? childrenBetween(database, parentId, anchor!, Infinity)
+      : childrenBetween(database, parentId, -Infinity, anchor ?? Infinity).reverse()
+    const rows = await range.filter(visible).limit(size).toArray()
+    if (rows.length < size) return { rows, complete: true }
+    // The index does not sort equal positions by title, so read all of them.
+    const equal = await childrenAt(database, parentId, rows.at(-1)!.order).toArray()
+    return { rows: [...rows, ...equal.filter(visible)], complete: false }
+  }
+  const [before, level, after] = await Promise.all([
+    side(false),
+    anchor === null ? [] : childrenAt(database, parentId, anchor).filter(visible).toArray(),
+    anchor === null ? { rows: [], complete: true } : side(true),
   ])
-  const withParent = new Set(parented)
-  const rows = await database.items.bulkGet(all.filter((id) => !withParent.has(id)))
-  const rootKinds = childKindsFor(null)
-  return rows.filter(
-    (row): row is LibraryItem => !!row && row.parentId === null && rootKinds.includes(row.kind),
-  )
+  const rows = [...before.rows, ...level, ...after.rows]
+  return {
+    siblings: [...new Map(rows.map((row) => [row.id, row])).values()],
+    known: { start: before.complete, end: after.complete },
+  }
+}
+
+/** Works out the orders of `targets` at the destination, from stored rows only. */
+async function placeStored(
+  database: PaperleafDb,
+  destination: string | null,
+  targets: readonly LibraryItem[],
+  placement: Placement,
+) {
+  let anchor: LibraryItem | undefined
+  const readAnchor = async () => {
+    if (placement.kind !== 'before') return
+    const row = await database.items.get(placement.id)
+    anchor = row && row.parentId === destination && !row.trashedAt ? row : undefined
+  }
+  await readAnchor()
+  // A position the index cannot hold; give every such item a valid one first.
+  if (anchor && !validOrder(anchor.order)) {
+    await repairPositions(database.items)
+    await readAnchor()
+  }
+  // Moved items are read too but do not count, so allow for them.
+  for (let size = Math.min(targets.length, 64) + 2; ; size *= 4) {
+    const read = () => siblingsAround(database, destination, anchor?.order ?? null, size)
+    let { siblings, known } = await read()
+    // An older build wrote one of these without updating its index entry.
+    if (
+      destination === null &&
+      [...siblings, ...(anchor ? [anchor] : [])].some(hasStaleRootOrder)
+    ) {
+      await repairRootOrder(database.items)
+      ;({ siblings, known } = await read())
+    }
+    const placed = placeOrders(siblings, targets, placement, destination, known)
+    if (!placed.incomplete) return { siblings, ...placed }
+  }
 }
 
 function emptyOutcome(): BulkOutcome {
@@ -194,9 +249,13 @@ export function moveChecked(
         const reason = moveRuleStored(view, id, destination)
         if (reason) throw new BulkRefused(reason)
       }
-      const siblings = await storedChildren(database, destination)
       const topRows = tops.map((id) => rows.get(id)!)
-      const { orders, fallback } = placeOrders(siblings, topRows, placement, destination)
+      const { siblings, orders, fallback } = await placeStored(
+        database,
+        destination,
+        topRows,
+        placement,
+      )
       const outcome = { ...emptyOutcome(), carried, skipped: skippedOf(classified) }
       if (fallback) outcome.note = 'insertion-target-moved' as const
       const writes: LibraryItem[] = []

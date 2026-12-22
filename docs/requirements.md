@@ -12,7 +12,7 @@ Each requirement is marked:
 - **Partly implemented**: some of it is built; the rest is planned.
 - **Planned**: not built yet.
 
-[tasks.md](tasks.md) tracks the status of features F001 to F016 and earlier completed work.
+[tasks.md](tasks.md) tracks the status of features F001 to F017 and earlier completed work.
 [architecture.md](architecture.md) describes how the implemented parts work.
 
 ## Core features
