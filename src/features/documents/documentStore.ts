@@ -1,16 +1,22 @@
 import type { DocumentRevision } from './types'
-import type { applyOperation, OperationRecord } from './operations'
-import { useOffers } from './coordination/offers'
-import { writeEntry, removePart, key, type Part, type Entry } from './coordination/journal'
+import type { applyOperation, OperationRecord } from './recovery/recoveryOperations'
+import { useRecoveryOffers } from './recovery/recoveryOffers'
+import {
+  writeEntry,
+  removePart,
+  journalKey,
+  type Part,
+  type Entry,
+} from './recovery/recoveryJournal'
 import { tabId } from './coordination/tabIdentity'
-import { useWorkspaceStore } from '../workspace/workspaceStore'
+import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import { notifySaved, announce } from './coordination/messages'
 import { defineStore } from 'pinia'
 import { ref, shallowRef, shallowReactive, triggerRef } from 'vue'
-import { storageNotice } from '../../storage/storageStatus'
-import { transition, status, type State, type Removal } from './sessionState'
+import { storageNotice } from '@/storage/storageStatus'
+import { transition, saveStatusOf, type State, type Removal } from './sessionState'
 import {
-  describe,
+  baseOf,
   isVerified,
   matchesBase,
   LibraryReplaced,
@@ -19,15 +25,18 @@ import {
 } from './revision'
 import type { JSONContent } from '@tiptap/core'
 import type { DocumentRecord, SaveStatus } from './types'
-import { addVersion, latestVersion, loadDocument, saveBodyChecked } from './documentRepository'
-import { countWords, excerptOf, plainText } from './text'
-import { useLibraryStore } from '../library/libraryStore'
-import { useSettingsStore } from '../settings/settingsStore'
+import { loadDocument, saveBodyChecked } from './documentRepository'
+import { countWords, excerptOf, plainText } from './documentText'
+import { createVersionSnapshots } from './versionSnapshots'
+import { useLibraryStore } from '@/features/library/state/libraryStore'
+import { useSettingsStore } from '@/features/settings/settingsStore'
 
 interface Session {
   base: Base
+  /** Counts edits; `committed` is the last one that was saved. */
   seq: number
   committed: number
+  /** Changes when another stored body is adopted, so a running save knows it is outdated. */
   epoch: number
   state: State
   stuck?: ReturnType<typeof setTimeout>
@@ -39,8 +48,8 @@ export interface DocumentPatch {
 }
 
 /**
- * Open documents, autosave and recovery. Each document saves on its own
- * debounce; writes are serialised so a failed write never blocks later ones.
+ * Open documents, autosave and recovery. Writes run one after another, and a failed write
+ * never blocks later ones.
  */
 export const useDocumentStore = defineStore('documents', () => {
   const records = shallowRef(new Map<string, DocumentRecord>())
@@ -59,21 +68,23 @@ export const useDocumentStore = defineStore('documents', () => {
   const stopped = ref(false)
   const journalWarning = ref(false)
   const apply: typeof applyOperation = async (...args) =>
-    (await import('./operations')).applyOperation(...args)
+    (await import('./recovery/recoveryOperations')).applyOperation(...args)
   const repository = { save: saveBodyChecked, apply }
   const warn = () => {
     journalWarning.value = true
   }
-  const { recoverable, checkRecovery, discardRecovery, finish } = useOffers(warn, (id) =>
+  const { recoverable, checkRecovery, discardRecovery, finish } = useRecoveryOffers(warn, (id) =>
     conflicts.has(id),
   )
+
   function hasJournal(id: string) {
     try {
-      return !!localStorage.getItem(key(id))
+      return !!localStorage.getItem(journalKey(id))
     } catch {
       return false
     }
   }
+
   function clearPart(id: string, part: Part, snap?: string) {
     try {
       removePart(id, part, snap)
@@ -81,6 +92,8 @@ export const useDocumentStore = defineStore('documents', () => {
       warn()
     }
   }
+
+  /** Copies unsaved work to localStorage, so it can be recovered after a crash. */
   function journal(id: string, reason: Entry['reason']) {
     const record = pending.get(id),
       current = sessions.get(id)
@@ -104,6 +117,7 @@ export const useDocumentStore = defineStore('documents', () => {
     if (record) persistence.set(id, failed ? 'pending' : 'journaled')
     return entry
   }
+
   library.titleHooks.journal = (id) => {
     journal(id, 'failed')
   }
@@ -113,22 +127,27 @@ export const useDocumentStore = defineStore('documents', () => {
     const current = sessions.get(id)
     if (!current) return
     current.state = transition(current.state, event, unsaved(id), removal)
-    setStatus(id, status(current.state))
+    setStatus(id, saveStatusOf(current.state))
   }
+
   function unsaved(id: string) {
     return pending.has(id) || dirty.has(id)
   }
+
+  /** True while saving must wait for a reload, a conflict decision or a running recovery. */
   function blocked(id: string) {
     return stopped.value || conflicts.has(id) || deferred.has(id) || resolving.has(id)
   }
+
   function older(record: DocumentRecord) {
     if (record.rev && !isVerified(record) && !stopped.value)
       storageNotice.value = 'older-build-write'
   }
+
   function start(id: string, record: DocumentRecord) {
     older(record)
     sessions.set(id, {
-      base: describe(record),
+      base: baseOf(record),
       epoch: 0,
       seq: 0,
       committed: 0,
@@ -137,16 +156,16 @@ export const useDocumentStore = defineStore('documents', () => {
     persistence.set(id, 'committed')
   }
 
-  /** The last record replaced wholesale (a restored version), for views that cache content. */
+  /** The last document replaced as a whole, so views that cache its content can reload it. */
   const replaced = shallowRef<{ id: string; at: number } | null>(null)
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
   const pending = new Map<string, DocumentRecord>()
   /**
-   * Documents whose editor holds edits it has not pushed yet. A save that
-   * finishes meanwhile (a title change, say) must not report them as saved.
+   * Documents with edits their editor has not pushed yet. A save that finishes meanwhile
+   * must not report them as saved.
    */
   const dirty = new Set<string>()
-  const lastVersionAt = new Map<string, number>()
+  const versions = createVersionSnapshots()
   let queue: Promise<void> = Promise.resolve()
   /** Editors register a function that pushes their latest JSON into the store. */
   const flushers = new Map<string, () => void>()
@@ -192,11 +211,12 @@ export const useDocumentStore = defineStore('documents', () => {
     if (unsaved(id) || blocked(id) || busy.has(id)) return
     records.value.delete(id)
     sessions.delete(id)
-    lastVersionAt.delete(id)
+    versions.forget(id)
     statuses.value.delete(id)
     persistence.delete(id)
     triggerRef(records)
   }
+
   function close(id: string) {
     flushers.get(id)?.()
     if (unsaved(id)) {
@@ -206,6 +226,7 @@ export const useDocumentStore = defineStore('documents', () => {
       })
     } else release(id)
   }
+
   function edited(id: string) {
     const current = sessions.get(id)
     if (!current) return
@@ -225,6 +246,7 @@ export const useDocumentStore = defineStore('documents', () => {
         journal(id, 'stuck')
       }, 5000)
   }
+
   function update(id: string, patch: DocumentPatch) {
     const current = get(id)
     if (!current) return
@@ -246,6 +268,8 @@ export const useDocumentStore = defineStore('documents', () => {
         setTimeout(() => void flush(id), useSettingsStore().settings.autosaveDelayMs),
       )
   }
+
+  /** Everything of this document is saved, so its timers and journal entry can go. */
   function settled(id: string) {
     const current = sessions.get(id)!
     clearTimeout(timers.get(id))
@@ -261,11 +285,13 @@ export const useDocumentStore = defineStore('documents', () => {
     clearPart(id, 'body')
     change(id, 'adopt')
   }
+
+  /** Shows the version another tab saved. */
   function adopt(record: DocumentRecord) {
     const id = record.id
     const current = sessions.get(id)!
     current.epoch++
-    current.base = describe(record)
+    current.base = baseOf(record)
     current.committed = current.seq
     records.value.set(id, record)
     settled(id)
@@ -273,6 +299,11 @@ export const useDocumentStore = defineStore('documents', () => {
     replaced.value = { id, at: Date.now() }
     announcement.value = 'Updated from another tab'
   }
+
+  /**
+   * Handles a stored document that this tab did not expect. It is adopted when nothing
+   * is unsaved here; otherwise the user decides.
+   */
   function compare(id: string, record?: DocumentRecord) {
     const current = sessions.get(id)
     if (!current || stopped.value) return
@@ -303,18 +334,19 @@ export const useDocumentStore = defineStore('documents', () => {
       adopt(record)
       return
     }
-    conflicts.set(id, { theirs: record ? describe(record) : undefined })
+    conflicts.set(id, { theirs: record ? baseOf(record) : undefined })
     pending.set(id, local)
     change(id, record ? 'changed' : 'missing')
     journal(id, 'conflict')
   }
+
   function flush(id: string): Promise<void> {
     clearTimeout(timers.get(id))
     timers.delete(id)
     const snapshot = pending.get(id)
     const current = sessions.get(id)
     if (!snapshot || !current || blocked(id) || busy.has(id)) return queue
-    // Local commits advance the base, but adopting another body invalidates this epoch.
+    // Saves in this tab move the base forward, but adopting another body cancels this save.
     const { epoch, seq } = current
     queue = queue.then(async () => {
       if (
@@ -340,14 +372,13 @@ export const useDocumentStore = defineStore('documents', () => {
         }
         lastSavedAt.value = Date.now()
         lastError.value = null
-        const text = plainText(snapshot.content, false)
         library.syncDocumentMeta(id, {
           excerpt: excerptOf(snapshot.content),
-          words: countWords(text),
+          words: countWords(plainText(snapshot.content, false)),
           updatedAt: snapshot.updatedAt,
         })
         notifySaved(id, rev)
-        await maybeSnapshot(snapshot, text)
+        await versions.addIfDue(snapshot)
       } catch (cause) {
         if (cause instanceof RevisionConflict) {
           compare(id, cause.stored)
@@ -368,48 +399,20 @@ export const useDocumentStore = defineStore('documents', () => {
     })
     return queue
   }
+
   async function flushAll() {
     for (const push of flushers.values()) push()
     await Promise.all([...pending.keys()].map((id) => flush(id)))
     await queue
   }
-  async function maybeSnapshot(record: DocumentRecord, text: string) {
-    const intervalMs = useSettingsStore().settings.versionIntervalMinutes * 60_000
-    let last = lastVersionAt.get(record.id)
-    if (last === undefined) {
-      last = (await latestVersion(record.id).catch(() => undefined))?.createdAt ?? 0
-      lastVersionAt.set(record.id, last)
-    }
-    if (record.updatedAt - last < intervalMs) return
-    lastVersionAt.set(record.id, record.updatedAt)
-    await addVersion({
-      documentId: record.id,
-      title: library.get(record.id)?.title ?? record.title,
-      page: record.page,
-      content: record.content,
-      createdAt: record.updatedAt,
-      reason: 'autosave',
-      words: countWords(text),
-    }).catch(() => undefined)
-  }
-
   async function snapshotNow(id: string, reason: 'manual' | 'restore' | 'conversion' = 'manual') {
     const record = records.value.get(id)
     if (!record) return
     await flush(id)
-    lastVersionAt.set(id, Date.now())
-    await addVersion({
-      documentId: id,
-      title: library.get(record.id)?.title ?? record.title,
-      page: record.page,
-      content: record.content,
-      createdAt: Date.now(),
-      reason,
-      words: countWords(plainText(record.content, false)),
-    })
+    await versions.add(record, reason, Date.now())
   }
 
-  /** Replaces the cached record (after a restore) so open editors pick it up. */
+  /** Shows and saves a restored version, also in open editors. */
   function replace(record: DocumentRecord) {
     if (!sessions.has(record.id)) start(record.id, record)
     records.value.set(record.id, record)
@@ -419,9 +422,11 @@ export const useDocumentStore = defineStore('documents', () => {
     replaced.value = { id: record.id, at: Date.now() }
     void flush(record.id)
   }
+
   function hasPending() {
     return pending.size > 0 || dirty.size > 0 || library.drafts.size > 0 || conflicts.size > 0
   }
+
   function markDirty(id: string) {
     dirty.add(id)
     edited(id)
@@ -446,10 +451,13 @@ export const useDocumentStore = defineStore('documents', () => {
     }
     journalPending()
   }
+
+  /** Waits with a change until the current pointer or typing interaction ends. */
   function defer(id: string, removal?: Removal) {
     deferred.set(id, removal ?? deferred.get(id) ?? 'changed')
     change(id, 'defer', removal)
   }
+
   const interactions = { revalidate: () => {} }
   function interact(id: string, active: boolean) {
     if (active) {
@@ -466,6 +474,8 @@ export const useDocumentStore = defineStore('documents', () => {
       interactions.revalidate()
     } else if (unsaved(id) && !timers.has(id)) void flush(id)
   }
+
+  /** Applies the user's decision about a conflict. */
   async function resolve(id: string, kind: OperationRecord['kind']) {
     if (resolving.has(id) || busy.has(id) || stopped.value) return
     flushers.get(id)?.()
@@ -493,7 +503,7 @@ export const useDocumentStore = defineStore('documents', () => {
         flushers.get(id)?.()
         if (!latest) throw new RevisionConflict('deleted')
         if (current.seq !== seq || busy.has(id)) {
-          conflicts.set(id, { theirs: describe(latest) })
+          conflicts.set(id, { theirs: baseOf(latest) })
           change(id, 'changed')
           journal(id, 'conflict')
         } else adopt(latest)
@@ -517,6 +527,7 @@ export const useDocumentStore = defineStore('documents', () => {
     interactions.revalidate()
     await checkRecovery()
   }
+
   function commitOperation(id: string, seq: number, rev: DocumentRevision) {
     const current = sessions.get(id)!
     current.base = { kind: 'verified', token: rev.token, n: rev.n }
@@ -530,6 +541,8 @@ export const useDocumentStore = defineStore('documents', () => {
     }
     notifySaved(id, rev)
   }
+
+  /** Opens the new note made from a conflict and moves edits typed meanwhile into it. */
   async function openCopy(newId: string, id: string, seq: number, entry: Entry) {
     await library.reloadItems([newId])
     announce({ type: 'items-changed', ids: [newId] })
@@ -559,6 +572,7 @@ export const useDocumentStore = defineStore('documents', () => {
       release(id)
     }
   }
+
   function discard(id: string) {
     if (!confirm('Discard your unsaved changes?')) return
     library.discardTitle(id)
@@ -567,6 +581,8 @@ export const useDocumentStore = defineStore('documents', () => {
     release(id)
     interactions.revalidate()
   }
+
+  /** Recovers unsaved work that another tab left behind. */
   async function recover(offerId: string, part: Part = 'body', choice?: OperationRecord['kind']) {
     const offer = recoverable.value.find((row) => row.id === offerId)
     if (!offer || !offer.state[part]) return
@@ -576,7 +592,7 @@ export const useDocumentStore = defineStore('documents', () => {
     flushers.get(id)?.()
     if (unsaved(id) || library.drafts.has(id)) {
       await flush(id)
-      // Reclassify against the committed edit before offering any write.
+      // This tab's edits were saved first, so compare the recovered work with them again.
       await library.commitTitle(id)
       await checkRecovery()
       return
@@ -615,7 +631,7 @@ export const useDocumentStore = defineStore('documents', () => {
         triggerRef(records)
         replaced.value = { id, at: Date.now() }
         compare(id, stored)
-        // Keep both copies until a decision commits. A shared marker here would hide both after a crash.
+        // Keep both copies until the user decides, so a crash cannot lose either of them.
       } else {
         const result = await repository.apply(
           entry,
@@ -654,12 +670,14 @@ export const useDocumentStore = defineStore('documents', () => {
     }
     if (unsaved(id) && !blocked(id)) await flush(id)
   }
+
   function journalPending() {
     for (const push of flushers.values()) push()
     for (const id of new Set([...pending.keys(), ...library.drafts.keys()]))
       journal(id, stopped.value ? 'reload-needed' : 'hidden')
     if (!stopped.value) void flushAll()
   }
+
   return {
     waitForWrites: () => queue,
     sessions,

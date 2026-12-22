@@ -1,12 +1,11 @@
 /// <reference lib="webworker" />
 import nspell from 'nspell'
-import { normalizeApostrophe, rankCompletions, shouldCheck } from '../features/writing/wordRules'
+import { normalizeApostrophe, rankCompletions, shouldCheck } from '@/features/writing/wordRules'
 import type { SpellRequest, SpellResponse } from './spellProtocol'
 
 /**
- * Spelling and autocomplete off the UI thread. The Hunspell dictionary
- * (SCOWL-derived, MIT/BSD) is a local static asset fetched from this origin
- * on first use; document text never leaves the device.
+ * Spelling and completion run here with a local dictionary, so document text never leaves
+ * the device.
  */
 
 type Spell = ReturnType<typeof nspell>

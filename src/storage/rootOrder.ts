@@ -1,15 +1,11 @@
 import type Dexie from 'dexie'
 import type { EntityTable } from 'dexie'
-import { validOrder } from '../features/library/order'
-import type { LibraryItem } from '../features/library/types'
+import { validOrder } from '@/features/library/ordering/positions'
+import type { LibraryItem } from '@/features/library/types'
 
 /**
- * `rootOrder` makes the library root searchable. IndexedDB leaves items with
- * no parent out of the `parentId` index, so without it the last position at
- * the root could only be found by reading every root item.
- *
- * It is a copy of `order` that exists only on items at the root and outside
- * the Trash. Rows without the field are left out of its index.
+ * IndexedDB cannot index items without a parent. `rootOrder` copies `order` for visible
+ * root items, so their positions can be searched too.
  */
 export function rootOrderOf(
   row: Pick<LibraryItem, 'order' | 'trashedAt'> & { parentId?: string | null },
@@ -32,10 +28,8 @@ function withRootOrder(row: LibraryItem): LibraryItem {
 }
 
 /**
- * Works out `rootOrder` for every item this connection writes, in the same
- * transaction as the write. Dexie sends all writes through `mutate` with
- * complete rows, including partial updates, so no writer has to remember the
- * field and a value passed in by mistake is corrected.
+ * Sets `rootOrder` in the same transaction as every write, so no other code has to
+ * remember it.
  */
 export function maintainRootOrder(database: Dexie) {
   database.use({
@@ -61,10 +55,8 @@ export function maintainRootOrder(database: Dexie) {
 }
 
 /**
- * Corrects rows whose `rootOrder` is missing or out of date and returns how
- * many there were. Running it again changes nothing. Older builds can write
- * to an upgraded database without knowing the field. Call it inside a
- * read/write transaction on a connection that maintains the field.
+ * Corrects `rootOrder` in rows that an older app version wrote. Call it inside a
+ * read/write transaction. Returns how many rows changed.
  */
 export async function repairRootOrder(items: EntityTable<LibraryItem, 'id'>): Promise<number> {
   const stale = (await items.toArray()).filter(hasStaleRootOrder)

@@ -1,10 +1,9 @@
-import type { InkStroke } from '../../ink/types'
+import type { InkStroke } from '@/features/ink/types'
 import type { RecognitionEngine, RecognitionResult } from '../types'
 
 /**
- * Adapter for the browser Handwriting Recognition API, which recognises on the
- * device where the platform provides it (currently limited to some Chromium
- * platforms). Nothing is sent over the network by this adapter.
+ * Uses the browser's own handwriting recognition, which runs on the device and is
+ * available only in some browsers.
  */
 
 interface HwPoint {

@@ -1,12 +1,9 @@
-import type { SpellRequest, SpellResponse } from '../../workers/spellProtocol'
+import type { SpellRequest, SpellResponse } from '@/workers/spellProtocol'
 
 type Pending = (response: SpellResponse) => void
 type WithoutId<T> = T extends unknown ? Omit<T, 'requestId'> : never
 
-/**
- * Promise wrapper around the spelling worker. The worker (and its dictionary)
- * is created only when a writing-assistance feature is first used.
- */
+/** Starts the spelling worker and its dictionary only when a writing feature is first used. */
 class SpellClient {
   private worker: Worker | null = null
   private nextId = 1
@@ -25,7 +22,7 @@ class SpellClient {
       this.pending.delete(event.data.requestId)
       resolve?.(event.data)
     }
-    // Settings arrays are reactive proxies, which postMessage cannot clone.
+    // Vue's reactive arrays cannot be sent to a worker, so send plain copies.
     this.ready = this.send({ type: 'init', customWords: [...customWords] }).then((response) => {
       if (response.type === 'error') {
         this.failed = response.message

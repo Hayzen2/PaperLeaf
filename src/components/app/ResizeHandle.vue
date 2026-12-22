@@ -2,8 +2,8 @@
 import { ref } from 'vue'
 
 /**
- * Keyboard- and pointer-operable splitter. `edge` is the side of the panel
- * the handle sits on, so dragging away from the panel grows it.
+ * Resizes a panel by pointer or keyboard. `edge` is the panel side the handle sits on, so
+ * dragging away from the panel makes it larger.
  */
 const props = defineProps<{
   label: string

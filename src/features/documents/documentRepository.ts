@@ -1,4 +1,4 @@
-import { guardedWrite } from '../../storage/guardedWrite'
+import { guardedWrite } from '@/storage/guardedWrite'
 import {
   matchesBase,
   nextRevision,
@@ -6,14 +6,14 @@ import {
   withFreshRevision,
   type Base,
 } from './revision'
-import { db, session } from '../../storage/db'
+import { db, session } from '@/storage/db'
 import type { DocumentRecord, DocumentVersion } from './types'
-import { emptyDocument } from './text'
+import { emptyDocument } from './documentText'
 
 export const starterDocumentId = 'starter-note'
 const MAX_VERSIONS_PER_DOCUMENT = 50
 
-/** Kept for compatibility with starter data: the original single note. */
+/** The first version of the app stored a single note under this fixed id. */
 export async function loadStarterDocument(): Promise<DocumentRecord> {
   return guardedWrite([db.documents], async () => {
     const existing = await db.documents.get(starterDocumentId)
@@ -34,6 +34,7 @@ export async function loadDocument(id: string): Promise<DocumentRecord | undefin
   return db.documents.get(id)
 }
 
+/** Saves a document only if the stored one is still the version this tab started from. */
 export async function saveBodyChecked(
   body: Omit<DocumentRecord, 'title'>,
   base: Base,
@@ -69,12 +70,13 @@ export async function addVersion(version: Omit<DocumentVersion, 'id'>): Promise<
   })
 }
 
-/** Called inside the same transaction that archives a body. */
+/** Call it in the transaction that adds the version. */
 export async function pruneVersions(id: string, database = db) {
   const ids = await database.versions.where('documentId').equals(id).primaryKeys()
   if (ids.length > MAX_VERSIONS_PER_DOCUMENT)
     await database.versions.bulkDelete(ids.slice(0, -MAX_VERSIONS_PER_DOCUMENT))
 }
+
 export async function listVersions(documentId: string): Promise<DocumentVersion[]> {
   const versions = await db.versions.where('documentId').equals(documentId).toArray()
   return versions.sort((a, b) => b.createdAt - a.createdAt)

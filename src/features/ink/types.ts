@@ -13,7 +13,7 @@ export interface InkStroke {
   color: string
   width: number
   points: StrokePoint[]
-  /** Defaults to "pen" for strokes saved before tools existed. */
+  /** Missing on strokes from an older app version, which are pen strokes. */
   tool?: StrokeTool
   shape?: ShapeKind
   /** Whether width follows pressure. */
@@ -22,10 +22,7 @@ export interface InkStroke {
 
 export type InkTool = 'pen' | 'pencil' | 'highlighter' | 'eraser' | 'lasso' | 'shape' | 'smart'
 
-/**
- * Compact stroke encoding stored in the document: flat rounded numbers
- * [x, y, pressure*100, dt] per point. Strokes remain editable vectors.
- */
+/** Stored form of a stroke: rounded [x, y, pressure*100, dt] numbers per point. */
 export interface EncodedStroke {
   i: string
   c: string

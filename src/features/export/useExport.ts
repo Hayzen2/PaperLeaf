@@ -1,7 +1,8 @@
 import { toast } from 'vue-sonner'
-import { useDocumentStore } from '../documents/documentStore'
-import { useSettingsStore } from '../settings/settingsStore'
-import { exportEpub, exportMarkdown, exportPdf, type ExportTarget } from './exportService'
+import { useDocumentStore } from '@/features/documents/documentStore'
+import { useSettingsStore } from '@/features/settings/settingsStore'
+import { exportEpub, exportMarkdown, exportPdf } from './exportService'
+import type { ExportTarget } from './collectDocuments'
 import { useOperationsStore } from './operationsStore'
 
 export type ExportFormat = 'markdown' | 'pdf' | 'epub'

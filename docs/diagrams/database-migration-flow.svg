@@ -1028,7 +1028,7 @@ svg[data-theme][data-preset], svg[data-theme] { --bg: #F6F1EF !important; --grid
         <text x="54" y="198" class="t-muted" font-size="10" font-weight="600">02 / Dexie / IndexedDB</text>
 
         <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-2" x="40" y="300" width="808" height="104" rx="10" class="c-lane" stroke-width="1"/>
-        <text x="54" y="322" class="t-muted" font-size="10" font-weight="600">03 / migrate.ts (pure)</text>
+        <text x="54" y="322" class="t-muted" font-size="10" font-weight="600">03 / legacyItems.ts (pure)</text>
 
         <rect data-graph-role="structural-frame" data-composition-frame-kind="lane" data-composition-frame-id="lane-3" x="40" y="424" width="808" height="104" rx="10" class="c-lane" stroke-width="1"/>
         <text x="54" y="446" class="t-muted" font-size="10" font-weight="600">04 / Backup restore</text>
@@ -1110,8 +1110,8 @@ svg[data-theme][data-preset], svg[data-theme] { --bg: #F6F1EF !important; --grid
           <text x="654" y="263.3" class="t-muted" font-size="8" text-anchor="middle">same ids, same parents</text>
         </g>
 
-        <g id="node-upgrade" data-node-id="upgrade" data-node-label="upgradeLegacyItems" tabindex="0" role="button" aria-label="Focus upgradeLegacyItems, book → manuscript notebook, migrate.ts (pure)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="book → manuscript notebook" data-node-context="migrate.ts (pure)">
-          <title>upgradeLegacyItems · book → manuscript notebook · migrate.ts (pure)</title>
+        <g id="node-upgrade" data-node-id="upgrade" data-node-label="upgradeLegacyItems" tabindex="0" role="button" aria-label="Focus upgradeLegacyItems, book → manuscript notebook, legacyItems.ts (pure)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="book → manuscript notebook" data-node-context="legacyItems.ts (pure)">
+          <title>upgradeLegacyItems · book → manuscript notebook · legacyItems.ts (pure)</title>
           <rect x="474" y="341" width="120" height="52" rx="8" class="c-mask"/>
           <rect x="474" y="341" width="120" height="52" rx="8" class="c-backend" data-animate="node" style="--step: 3; --flow-node-name: archify-relay-node-4;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(480 347) scale(0.6875)">
@@ -1121,8 +1121,8 @@ svg[data-theme][data-preset], svg[data-theme] { --bg: #F6F1EF !important; --grid
           <text x="534" y="386.1" class="t-muted" font-size="7.1" text-anchor="middle">book → manuscript notebook</text>
         </g>
 
-        <g id="node-rollback" data-node-id="rollback" data-node-label="Any error rolls back" tabindex="0" role="button" aria-label="Focus Any error rolls back, stays at v2; retried next launch, migrate.ts (pure)" aria-pressed="false" data-node-kind="security" data-node-sublabel="stays at v2; retried next launch" data-node-context="migrate.ts (pure)">
-          <title>Any error rolls back · stays at v2; retried next launch · migrate.ts (pure)</title>
+        <g id="node-rollback" data-node-id="rollback" data-node-label="Any error rolls back" tabindex="0" role="button" aria-label="Focus Any error rolls back, stays at v2; retried next launch, legacyItems.ts (pure)" aria-pressed="false" data-node-kind="security" data-node-sublabel="stays at v2; retried next launch" data-node-context="legacyItems.ts (pure)">
+          <title>Any error rolls back · stays at v2; retried next launch · legacyItems.ts (pure)</title>
           <rect x="708" y="341" width="132" height="52" rx="8" class="c-mask"/>
           <rect x="708" y="341" width="132" height="52" rx="8" class="c-security" data-animate="node" style="--step: 12; --flow-node-name: archify-relay-node-6;" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(714 347) scale(0.6875)">

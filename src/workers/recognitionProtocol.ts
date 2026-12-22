@@ -1,4 +1,4 @@
-import type { EncodedStroke } from '../features/ink/types'
+import type { EncodedStroke } from '@/features/ink/types'
 
 /** Messages between the UI thread and the recognition worker. */
 export type RecognitionRequest =

@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/core'
-import { useSettingsStore } from '../settings/settingsStore'
+import { useSettingsStore } from '@/features/settings/settingsStore'
 import { useAssistStore } from './assistStore'
 import { spellClient } from './spellClient'
 import { editDistance, matchCase } from './wordRules'
@@ -89,7 +89,7 @@ export function createAssistOptions(): WritingAssistOptions {
       const completions = await spellClient
         .complete(target.prefix, vocabularyOf(editor), custom())
         .catch(() => [])
-      // Discard stale answers if the writer kept typing or moved.
+      // The user may have typed or moved meanwhile, so this answer no longer fits.
       const { from } = editor.state.selection
       if (from !== target.to || assist.mode === 'spell') return
       if (!completions.length) {

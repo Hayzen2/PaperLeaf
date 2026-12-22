@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { clamp, readJson, writeJson } from '../../lib/persist'
-import { useDocumentStore } from '../documents/documentStore'
-import { useLibraryStore } from '../library/libraryStore'
-import { isDocumentKind } from '../library/types'
-import { useNotebooks } from '../notebooks/useNotebooks'
+import { readJson, writeJson } from '@/lib/persist'
+import { useDocumentStore } from '@/features/documents/documentStore'
+import { useLibraryStore } from '@/features/library/state/libraryStore'
+import { isDocumentKind } from '@/features/library/types'
+import { useNotebookLookup } from '@/features/notebooks/useNotebookLookup'
 
 const LAYOUT_KEY = 'paperleaf.layout'
 const SESSION_KEY = 'paperleaf.session'
@@ -53,6 +53,10 @@ export interface CreateRequest {
   template?: 'standard' | 'handwritten' | 'manuscript' | 'mixed'
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
 export const useWorkspaceStore = defineStore('workspace', () => {
   const layout = ref<LayoutState>(
     readJson<LayoutState>(LAYOUT_KEY, {
@@ -73,20 +77,20 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   const commandOpen = ref(false)
   const settingsOpen = ref(false)
   /**
-   * The New Note / New Notebook dialog, or the settings of an existing
-   * notebook (`editId`). `contextId` is where a new item goes.
+   * `editId` opens the settings of an existing notebook. `contextId` is where a new item
+   * goes.
    */
   const createDialog = shallowRef<CreateRequest | null>(null)
   const settingsSection = ref<SettingsSection>('general')
   const findOpen = ref(false)
   const mobileLibraryOpen = ref(false)
   const mobilePanelOpen = ref(false)
-  /** Count of in-flight foreground operations driving the app loading bar. */
+  /** How many operations are running; the loading bar shows while there are any. */
   const busy = ref(0)
   const zoom = ref(1)
   /** A pending "scroll to this handwritten page" request for a page-stack view. */
   const pageJump = shallowRef<{ viewId: string; pageId: string; at: number } | null>(null)
-  /** Map of document id to a pending "jump to heading" request. */
+  /** A request to scroll to a heading, handled by the editor of that document. */
   const jumpRequest = shallowRef<{ id: string; headingIndex: number; at: number } | null>(null)
 
   watch(layout, (value) => writeJson(LAYOUT_KEY, value), { deep: true })
@@ -113,7 +117,7 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   async function openDocument(id: string, options: { background?: boolean } = {}) {
     const library = useLibraryStore()
     // Pages of a handwritten note or chapter open in its page stack.
-    const viewId = useNotebooks().viewFor(id)
+    const viewId = useNotebookLookup().viewFor(id)
     if (viewId !== id) {
       pageJump.value = { viewId, pageId: id, at: Date.now() }
       await openDocument(viewId, options)

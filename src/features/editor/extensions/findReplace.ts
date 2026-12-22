@@ -48,7 +48,7 @@ export function buildPattern(query: string, options: FindOptions): RegExp | stri
   }
 }
 
-/** Finds matches within each text block of a document. Pure; unit tested. */
+/** Finds matches within each text block of a document. */
 export function findMatches(
   doc: PmNode,
   query: string,
@@ -60,7 +60,7 @@ export function findMatches(
   const out: FindRange[] = []
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return true
-    // Map flat block text back to document positions, skipping non-text leaves.
+    // Matches are found in plain text, so remember where each piece sits in the document.
     let text = ''
     const offsets: number[] = []
     node.forEach((child, offset) => {

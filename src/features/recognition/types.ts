@@ -1,10 +1,4 @@
-import type { InkStroke } from '../ink/types'
-
-export interface RecognitionCandidate {
-  text: string
-  /** Engine-reported confidence 0..1, when the engine provides one. */
-  confidence?: number
-}
+import type { InkStroke } from '@/features/ink/types'
 
 export interface RecognitionResult {
   text: string

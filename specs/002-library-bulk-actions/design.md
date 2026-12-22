@@ -154,6 +154,25 @@ src/features/workspace/WorkspaceShell.vue   # hosts the dialogs and the selectio
 src/features/documents/coordinator.ts       # reloads through the library update queue
 ```
 
+The tree shows the modules as first built. A later cleanup moved some of them
+without changing the design. Paths are inside `src/features/`:
+
+| As built                                          | Now                                                                                                                                             |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `library/*.vue`                                   | `library/components/`                                                                                                                           |
+| `library/selection.ts`, `selectionStore.ts`       | `library/selection/selectionModel.ts`, `selectionStore.ts`                                                                                      |
+| `library/bulk.ts`                                 | `library/bulk/` (`storedHierarchy`, `destinations`, `tagChanges`, `undoFields`, `undoMoves`) and `library/ordering/` (`treeOrder`, `placement`) |
+| `library/order.ts`                                | `library/ordering/positions.ts`                                                                                                                 |
+| `library/bulkRepository.ts` and other `bulk*`     | `library/bulk/`, with stored placement in `library/ordering/storedPlacement.ts`                                                                 |
+| `combinedCheck`                                   | `validateCombinedUndoMoves` in `library/bulk/undoMoves.ts`                                                                                      |
+| `library/itemActions.ts`                          | `library/composables/useItemActions.ts`                                                                                                         |
+| `library/useLibraryActions.ts`, `useRowWindow.ts` | `library/composables/`                                                                                                                          |
+| `library/libraryRepository.ts`                    | `library/persistence/libraryRepository.ts`                                                                                                      |
+| `library/libraryStore.ts`                         | `library/state/libraryStore.ts`, pending patches in `library/state/pendingPatches.ts`                                                           |
+| `library/tree.ts`                                 | `library/libraryTree.ts`                                                                                                                        |
+| `export/exportService.ts` (backups, import)       | `export/backup/`, `export/importNotes.ts`                                                                                                       |
+| `workspace/*.vue`                                 | `workspace/components/`                                                                                                                         |
+
 Boundaries:
 
 - **Pure modules** (`selection.ts`, `bulk.ts`, `tree.ts`) have no Vue, Pinia or

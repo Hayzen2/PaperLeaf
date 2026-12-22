@@ -13,7 +13,7 @@ export interface WritingAssistOptions {
     editor: Editor,
     target: { prefix: string; from: number; to: number } | null,
   ) => void
-  /** Returns true when the popover consumed the key. */
+  /** Returns true when the suggestion list used the key. */
   onKey: (editor: Editor, key: 'ArrowUp' | 'ArrowDown' | 'Tab' | 'Enter' | 'Escape') => boolean
   onAutocorrect: (editor: Editor, word: string, from: number, to: number) => void
 }

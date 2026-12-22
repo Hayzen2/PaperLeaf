@@ -3,6 +3,92 @@
 Playwright uses at most two workers. Run browser tests
 only through the guarded `npm run test:e2e -- <spec>` command.
 
+Test files moved in the codebase cleanup below. Older sections keep the paths
+that were used when their results were recorded. The current layout is in the
+[codebase guide](codebase-guide.md).
+
+## Codebase cleanup
+
+Branch `refactor/codebase-organization`: source and tests were reorganized,
+large modules split and comments shortened. No intended change to behaviour,
+stored data or backup formats. This is not a feature.
+
+| Check                                             | Result                                                                                                            |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `npm run check`                                   | Passed, 238 of 238 Vitest tests in 39 files                                                                       |
+| `npm run build`                                   | Passed, entry 200.01 kB gzip (201.68 kB before)                                                                   |
+| Workspace and multi-tab specs                     | 34 of 34                                                                                                          |
+| Library, library-bulk and tree-rename specs       | 36 of 36                                                                                                          |
+| Notebooks, handwriting and visual specs           | 15 of 15, visual baselines unchanged                                                                              |
+| Responsive, note-editor and writing specs         | 11 of 11                                                                                                          |
+| Performance: library-scale and save-latency specs | 4 of 4 and 1 of 1                                                                                                 |
+| 27 screens, old build against new build           | Same accessible content. Up to 24 pixels differ by at most 2 of 255, as they do between two runs of the old build |
+
+The specs ran in separate targeted runs, not as one full Playwright run. After the
+rename fix below, only the checks, the build and the library and multi-tab specs
+ran again.
+Playwright finds the 91 earlier tests and 10 new ones, in 13 files. The save
+timing test has its own file.
+
+One test changed besides its imports:
+
+- The long random ordering test has a 20 second limit instead of 5. It does 150
+  rounds of real transactions, which takes 1 to 2.5 seconds alone but more than 5
+  seconds when other test files ran at the same time, also before the cleanup.
+  The workload and assertions did not change, and old and new code take the
+  same time.
+
+### Rename interrupted by a move
+
+"Remote moves and renames keep the selection" failed during the cleanup. The
+test was right: it found a fault in the app that was there before.
+
+- **Cause.** When an update changes the order of the tree, the row's element
+  moves and the browser takes focus away from it. The name field treated this
+  as leaving the field, so it closed and saved the half-typed name. A focused
+  row lost focus the same way, so F2 did nothing.
+- **Effect of the cleanup.** The rename code did not change, and the three main tests
+  also fail on the original code. The production build takes as long as before
+  to draw the first move (median 20 ms, 10 samples each). The development server,
+  which the tests use, went from 20 to 27 ms, because the bulk code is now in
+  more files (28 requests instead of 21). That made the test lose the race
+  in 6 of 6 runs instead of 1 of 6.
+- **Fix.** The tree keeps focus, the typed name and the caret through an update.
+  It opens a closed folder, scrolls, or keeps a search result when needed to
+  show the item. If the item is deleted or in the Trash, the rename ends and
+  nothing is saved. Finishing a rename still uses the checked save, so a name
+  changed in another tab is not overwritten.
+- **Tests.** `tree-rename.spec.ts` has 10 tests. Before the fix, 8 of the first 9
+  failed; the ninth checks normal use. The tenth, about search, was added with
+  the fix. Six race tests, including the original one without any added wait,
+  passed 10 times in a row (60 of 60).
+- **Limits.** If the item is trashed in another tab, the typed name is dropped
+  without a message. An unfinished input method composition may end when the row
+  moves; this was not tested. Both are tracked as F018.
+
+### Bundle and save timing
+
+Lazy chunks changed by less than 1 kB gzip, except Settings (13.93 to 16.20 kB)
+because each section is now its own component. Startup loads the same files.
+
+The 1 MB save still misses its target of at most 20% extra at p95, as it did
+before the cleanup. The follow-up after F010 is unchanged.
+
+Timings are median / maximum in ms, from one run before and one after against
+the development server. Differences are within the variation between runs, so
+they do not show that the code became faster.
+
+| Measurement                         | Before    | After     |
+| ----------------------------------- | --------- | --------- |
+| Toggle one item                     | 52 / 56   | 30 / 54   |
+| Select all in the tree              | 36 / 57   | 28 / 42   |
+| Tags on 1,000 notes                 | 510 / 616 | 290 / 307 |
+| Move 1,000 notes into a folder      | 441 / 623 | 279 / 296 |
+| Move one note, flat library, folder | 5 / 324   | 4 / 5     |
+
+Before the cleanup, library-scale failed 2 of 4 tests on this computer: the
+toggle median was over 50 ms and one folder move took 324 ms.
+
 ## Completion records
 
 F001 and F002 are complete and merged into `main`, F001 first. GitHub Actions

@@ -1,4 +1,5 @@
 import type { SaveStatus } from './types'
+
 export type Phase =
   | 'loading'
   | 'clean'
@@ -12,11 +13,14 @@ export type Phase =
   | 'reload-needed'
   | 'error'
   | 'closed'
+
 export type Removal = 'trashed' | 'deleted' | 'replaced'
+
 export interface State {
   phase: Phase
   removal?: Removal
 }
+
 type Action =
   | 'edit'
   | 'commit'
@@ -32,6 +36,8 @@ type Action =
   | 'defer'
   | 'finish'
   | 'refresh'
+
+/** The save state of an open document after an event. */
 export function transition(state: State, event: Action, dirty = false, removal?: Removal): State {
   switch (event) {
     case 'reload':
@@ -69,7 +75,8 @@ export function transition(state: State, event: Action, dirty = false, removal?:
       }
   }
 }
-export function status(state: State): SaveStatus {
+
+export function saveStatusOf(state: State): SaveStatus {
   switch (state.phase) {
     case 'clean':
     case 'refreshing':

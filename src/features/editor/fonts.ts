@@ -1,7 +1,6 @@
 /**
- * Document fonts. System stacks cost nothing; bundled faces are self-hosted
- * (SIL Open Font License) and loaded only when a document or the user selects
- * them, so no font request ever leaves the device.
+ * Bundled fonts come with the app and load only when used, so opening a document never
+ * contacts a font service.
  */
 export type FontId = 'literata' | 'system-serif' | 'system-sans' | 'atkinson' | 'caveat' | 'mono'
 
@@ -9,7 +8,7 @@ export interface FontOption {
   id: FontId
   label: string
   stack: string
-  /** Lazy loader for self-hosted faces. */
+  /** Loads the bundled font files. System fonts have none. */
   load?: () => Promise<unknown>
   note?: string
 }
@@ -68,7 +67,7 @@ export function fontByStack(stack: string | null | undefined): FontOption | unde
   return fontOptions.find((font) => font.stack === stack)
 }
 
-/** Ensures a bundled face is loaded; resolves immediately for system stacks. */
+/** Loads a bundled font. System fonts are ready at once. */
 export function ensureFont(id: FontId): Promise<void> {
   const font = fontById(id)
   if (!font.load) return Promise.resolve()

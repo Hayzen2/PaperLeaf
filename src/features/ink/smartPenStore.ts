@@ -1,28 +1,29 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { InkStroke, EncodedStroke } from './types'
-import { encodeStroke } from './geometry'
-import { hash } from '../documents/revision'
-import { useDocumentStore } from '../documents/documentStore'
+import { encodeStroke } from './drawing/geometry'
+import { hash } from '@/features/documents/revision'
+import { useDocumentStore } from '@/features/documents/documentStore'
+import type { RecognitionResult } from '@/features/recognition/types'
+import { recognitionService, type EngineChoice } from '@/features/recognition/recognitionService'
+import { useModelStore } from '@/features/recognition/models/modelStore'
+import { useSettingsStore } from '@/features/settings/settingsStore'
+
 export function digest(strokes: EncodedStroke[]) {
   return hash([...strokes].sort((a, b) => a.i.localeCompare(b.i)))
 }
+
 export function matchesInput(strokes: EncodedStroke[], ids: string[], expected: string) {
   const selected = new Set(ids)
   const current = strokes.filter((s) => selected.has(s.i))
   return current.length === ids.length && digest(current) === expected
 }
-import type { RecognitionResult } from '../recognition/types'
-import { recognitionService, type EngineChoice } from '../recognition/recognitionService'
-import { useModelStore } from '../recognition/modelStore'
-import { useSettingsStore } from '../settings/settingsStore'
 
 export type SmartPenStatus = 'idle' | 'recognizing' | 'result' | 'error' | 'unavailable'
 
 /**
- * Smart Pen session: collects strokes written in Smart Pen mode, recognises
- * them off the UI thread and holds the candidate text until the writer
- * confirms. Strokes stay in the document until conversion is confirmed.
+ * Recognizes Smart Pen strokes and holds the suggested text. The strokes stay in the
+ * document until the user confirms.
  */
 export const useSmartPenStore = defineStore('smartPen', () => {
   const status = ref<SmartPenStatus>('idle')

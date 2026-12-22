@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { createId } from '../../lib/id'
+import { createId } from '@/lib/id'
 
 export interface Operation {
   id: string
@@ -13,7 +13,7 @@ export interface Operation {
   cancel?: () => void
 }
 
-/** Background operations (import, export, backup, restore) with honest progress. */
+/** Running imports, exports, backups and restores, shown with their progress. */
 export const useOperationsStore = defineStore('operations', () => {
   const operations = ref<Operation[]>([])
   const running = computed(() => operations.value.filter((op) => op.status === 'running'))

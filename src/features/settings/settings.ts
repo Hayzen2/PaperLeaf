@@ -1,21 +1,24 @@
-import { defaultPageSettings, normalizePageSettings, type PageSettings } from '../paper/paper'
-import type { FontId } from '../editor/fonts'
+import {
+  defaultPageSettings,
+  normalizePageSettings,
+  type PageSettings,
+} from '@/features/paper/paper'
+import type { FontId } from '@/features/editor/fonts'
 
 export type ThemePreference = 'light' | 'dark' | 'system'
 export type ToolbarDock = 'top' | 'bottom' | 'left' | 'right'
 
 export interface AppSettings {
-  // General
   theme: ThemePreference
   restoreSession: boolean
   confirmTrash: boolean
-  // Appearance & accessibility
+
   uiScale: 90 | 100 | 110 | 125
   reduceMotion: boolean
   strongFocus: boolean
   underlineLinks: boolean
   largeTargets: boolean
-  // Editor
+
   defaultFont: FontId
   defaultFontSize: number
   defaultLineHeight: number
@@ -23,19 +26,19 @@ export interface AppSettings {
   codeWrap: boolean
   autosaveDelayMs: number
   versionIntervalMinutes: number
-  // Paper
+
   defaultPage: PageSettings
-  // Handwriting
+
   penPressure: boolean
   stylusOnly: boolean
   inkToolbarDock: ToolbarDock
   smartPenFont: FontId
   smartPenPauseMs: number
-  // Export
+
   exportGuidelines: boolean
-  // Recognition
+
   allowSimulation: boolean
-  // Writing assistance
+
   spelling: boolean
   autocomplete: boolean
   autocorrect: boolean

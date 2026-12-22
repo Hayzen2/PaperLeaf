@@ -1,8 +1,7 @@
-/** Pure word helpers shared by the spelling worker and the editor; unit tested. */
-
-export const WORD_PATTERN = /[A-Za-z][A-Za-z'’]*[A-Za-z]|[A-Za-z]/g
-
-/** Words that should never be flagged: acronyms, words with digits, URLs fragments. */
+/**
+ * Words that are never marked as misspelled: acronyms, words with digits and parts of web
+ * addresses.
+ */
 export function shouldCheck(word: string): boolean {
   if (word.length < 2 || word.length > 40) return false
   if (/\d/.test(word)) return false
@@ -40,7 +39,7 @@ export const commonTypos: Record<string, string> = {
   i: 'I',
 }
 
-/** Preserves the capitalisation pattern of the original word. */
+/** Gives a correction the same capital letters as the original word. */
 export function matchCase(original: string, replacement: string): string {
   if (original.length > 1 && original === original.toUpperCase()) return replacement.toUpperCase()
   if (original[0] && original[0] === original[0].toUpperCase()) {
@@ -49,7 +48,10 @@ export function matchCase(original: string, replacement: string): string {
   return replacement
 }
 
-/** Damerau–Levenshtein distance with an early exit above `max`. */
+/**
+ * Counts the typing slips between two words and stops early above `max`
+ * (Damerau–Levenshtein distance).
+ */
 export function editDistance(a: string, b: string, max = 3): number {
   if (Math.abs(a.length - b.length) > max) return max + 1
   const rows = a.length + 1
@@ -76,7 +78,10 @@ export function editDistance(a: string, b: string, max = 3): number {
   return d[a.length]![b.length]!
 }
 
-/** Binary search for the first index whose word starts with or follows `prefix`. */
+/**
+ * Finds the first word that starts with `prefix`, or would come after it, in a sorted
+ * list.
+ */
 export function lowerBound(sorted: readonly string[], prefix: string): number {
   let low = 0
   let high = sorted.length
@@ -88,10 +93,7 @@ export function lowerBound(sorted: readonly string[], prefix: string): number {
   return low
 }
 
-/**
- * Ranks completions: words already used in the document first (by frequency),
- * then dictionary words by length. Excludes the prefix itself.
- */
+/** Puts words already used in the document first, then shorter dictionary words. */
 export function rankCompletions(
   prefix: string,
   dictionary: readonly string[],

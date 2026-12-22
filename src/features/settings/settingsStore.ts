@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
-import { readJson, writeJson } from '../../lib/persist'
+import { readJson, writeJson } from '@/lib/persist'
 import { defaultSettings, normalizeSettings, SETTINGS_KEY, type AppSettings } from './settings'
 
 export const useSettingsStore = defineStore('settings', () => {
-  // Read synchronously so the first render matches what index.html applied.
+  // Read before the first render, so it uses the same theme as index.html.
   const settings = ref<AppSettings>(normalizeSettings(readJson(SETTINGS_KEY, defaultSettings)))
   const persistFailed = ref(false)
 

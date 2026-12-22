@@ -80,7 +80,13 @@ database server, backend, API key, account, or LLM is required.
   reduced-motion support and WCAG 2.2 AA targets.
 
 Not yet implemented: a real recognition engine or model weights, true
-pagination, drawing handwriting into exports, and cross-device sync. See [architecture](docs/architecture.md) and [product requirements](docs/requirements.md).
+pagination, and cross-device sync. See [architecture](docs/architecture.md) and [product requirements](docs/requirements.md).
+
+## Finding your way in the code
+
+Code is grouped by feature in `src/features`, and tests by level and feature
+in `tests`. The [codebase guide](docs/codebase-guide.md) shows where things
+live and where new files go.
 
 ## Editing in several tabs
 
@@ -99,20 +105,20 @@ save or journal. Keep regular backups.
 
 ## Commands
 
-| Command                                                                 | Purpose                                        |
-| ----------------------------------------------------------------------- | ---------------------------------------------- |
-| `npm run dev`                                                           | Local development                              |
-| `npm run build`                                                         | Type-check and generate static assets          |
-| `npm run preview`                                                       | Preview production build                       |
-| `npm run check`                                                         | Lint, format check, type-check, and unit tests |
-| `npm run lint:fix`                                                      | Fix supported lint errors                      |
-| `npm run format`                                                        | Format source and docs                         |
-| `npm run test`                                                          | Unit tests                                     |
-| `npm run test:e2e:install`                                              | Install Chromium for Playwright                |
-| `npm run test:e2e -- tests/e2e/note-editor.spec.ts`                     | Relevant editor E2E tests (max 2 workers)      |
-| `npm run test:e2e -- tests/e2e/note-editor.spec.ts --grep "typed note"` | One relevant E2E test                          |
-| `npm run test:e2e -- tests/e2e/visual.spec.ts --update-snapshots`       | Refresh visual baselines (still max 2 workers) |
-| `npm run test:e2e:all`                                                  | Explicitly authorized full suite only          |
+| Command                                                                        | Purpose                                          |
+| ------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `npm run dev`                                                                  | Local development                                |
+| `npm run build`                                                                | Type-check and generate static assets            |
+| `npm run preview`                                                              | Preview production build                         |
+| `npm run check`                                                                | Lint, format check, type-check, and Vitest tests |
+| `npm run lint:fix`                                                             | Fix supported lint errors                        |
+| `npm run format`                                                               | Format source and docs                           |
+| `npm run test`                                                                 | Unit and integration tests (Vitest)              |
+| `npm run test:e2e:install`                                                     | Install Chromium for Playwright                  |
+| `npm run test:e2e -- tests/e2e/editor/note-editor.spec.ts`                     | Relevant editor E2E tests (max 2 workers)        |
+| `npm run test:e2e -- tests/e2e/editor/note-editor.spec.ts --grep "typed note"` | One relevant E2E test                            |
+| `npm run test:e2e -- tests/e2e/visual/visual.spec.ts --update-snapshots`       | Refresh visual baselines (still max 2 workers)   |
+| `npm run test:e2e:all`                                                         | Explicitly authorized full suite only            |
 
 **Playwright never runs in the pre-commit hook or normal check script.**
 The guarded E2E command rejects missing spec files, directories and worker

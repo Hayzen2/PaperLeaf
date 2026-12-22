@@ -1,18 +1,23 @@
 import { watch } from 'vue'
-import { db, session } from '../../../storage/db'
-import { checkGeneration } from '../../../storage/guardedWrite'
-import { useLibraryStore } from '../../library/libraryStore'
-import { useWorkspaceStore } from '../../workspace/workspaceStore'
+import { db, session } from '@/storage/db'
+import { checkGeneration } from '@/storage/guardedWrite'
+import { useLibraryStore } from '@/features/library/state/libraryStore'
+import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import { useDocumentStore } from '../documentStore'
 import { LibraryReplaced } from '../revision'
-import { channel } from './channel'
+import { openMessageChannel } from './messageChannel'
 import { transport, type Message } from './messages'
-import { presence } from './liveness'
-export function coordinate() {
+import { trackTabPresence } from './tabPresence'
+
+/**
+ * Keeps this tab up to date with other tabs. Messages only say what to check;
+ * the stored data decides what changed.
+ */
+export function startCoordination() {
   const documents = useDocumentStore(),
     library = useLibraryStore(),
     workspace = useWorkspaceStore()
-  const live = presence(documents)
+  const live = trackTabPresence(documents)
   let all = false,
     running = false
   const queued = new Set<string>()
@@ -27,7 +32,7 @@ export function coordinate() {
         if (documents.stopped) return
         await documents.waitForWrites()
         const affected = new Set(ids)
-        // Trash and deletion can target a container while a child page is being edited.
+        // A change to a folder also affects the open documents inside it.
         const loaded = [...documents.records.keys()].filter(
           (id) =>
             !documents.resolving.has(id) &&
@@ -43,9 +48,11 @@ export function coordinate() {
         const rows = await db.items.bulkGet(itemIds)
         const byId = new Map(rows.map((item) => [item?.id, item]))
         await checkGeneration()
+        // Items with a decision still to make stay in the library until it is made.
         const preserve = new Set<string>()
         for (const [j, id] of loaded.entries()) {
           if (!documents.records.has(id) || documents.resolving.has(id)) continue
+          // A save finished during the read, so check this document again.
           if (documents.sessions.get(id)?.base !== bases[j]) {
             queued.add(id)
             continue
@@ -114,7 +121,7 @@ export function coordinate() {
       void live.refresh()
     }
   }
-  const bus = channel(onMessage)
+  const bus = openMessageChannel(onMessage)
   transport.send = bus.send
   documents.interactions.revalidate = () => enqueue()
   const stop = watch(

@@ -1,14 +1,10 @@
 /// <reference lib="webworker" />
-import { decodeStroke, strokeBounds, unionBounds } from '../features/ink/geometry'
+import { decodeStroke, strokeBounds, unionBounds } from '@/features/ink/drawing/geometry'
 import type { RecognitionRequest, RecognitionResponse } from './recognitionProtocol'
 
 /**
- * Recognition worker. It owns line preprocessing (vector ink rendered to a
- * normalised greyscale image off the UI thread) and is where an approved model
- * session would run. No model is bundled or downloaded, so "model" requests
- * report that no model is installed. The "preview" engine returns fixed,
- * clearly labelled sample text so the interface can be evaluated; it never
- * claims to have read the handwriting.
+ * Prepares handwriting for recognition. No model is included yet, so `model` requests
+ * report that none is installed and `preview` returns labelled sample text.
  */
 
 const TARGET_HEIGHT = 64

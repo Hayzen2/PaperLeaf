@@ -9,7 +9,7 @@ export interface AssistAnchor {
   bottom: number
 }
 
-/** UI state for the suggestion popover shared by the editor plugin and the popover. */
+/** State of the suggestion list, shared by the editor and the popover that shows it. */
 export const useAssistStore = defineStore('assist', () => {
   const mode = ref<AssistMode>('none')
   const items = shallowRef<string[]>([])

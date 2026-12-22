@@ -1,4 +1,4 @@
-import type { InkStroke } from '../ink/types'
+import type { InkStroke } from '@/features/ink/types'
 import type { RecognitionEngine, RecognitionResult } from './types'
 import { createNativeEngine, isNativeRecognitionAvailable } from './engines/nativeEngine'
 import { createWorkerEngine } from './engines/workerEngine'
@@ -8,8 +8,8 @@ export type EngineChoice = 'native' | 'preview' | { modelId: string }
 const IDLE_RELEASE_MS = 60_000
 
 /**
- * Owns the single recognition session. Switching engines disposes the
- * previous one first, so two models are never resident at the same time.
+ * Keeps one recognition session. The previous engine is closed first, so two models are
+ * never in memory together.
  */
 class RecognitionService {
   private engine: RecognitionEngine | null = null
@@ -46,7 +46,7 @@ class RecognitionService {
     return engine
   }
 
-  /** Recognises strokes, cancelling any older request still in flight. */
+  /** Recognizes strokes. A new request cancels the one still running. */
   async recognize(choice: EngineChoice, strokes: readonly InkStroke[]): Promise<RecognitionResult> {
     this.current?.abort()
     const controller = new AbortController()

@@ -2,7 +2,7 @@ import { usePreferredDark } from '@vueuse/core'
 import { computed, ref, watchEffect } from 'vue'
 import { useSettingsStore } from './settingsStore'
 
-/** Shared dark-mode flag for canvas renderers that cannot read CSS variables cheaply. */
+/** Whether dark mode is on, for canvas drawing, which cannot use CSS colours. */
 export const isDarkMode = ref(
   typeof document !== 'undefined' && document.documentElement.classList.contains('dark'),
 )

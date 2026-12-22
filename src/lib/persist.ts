@@ -1,6 +1,6 @@
 /**
- * Small synchronous localStorage helpers for preferences that must be known
- * before the first render (theme, panel sizes). Documents never go here.
+ * Stores preferences that are needed before the first render, such as the theme. Documents
+ * never go here.
  */
 export function readJson<T extends object>(key: string, fallback: T): T {
   try {
@@ -22,8 +22,4 @@ export function writeJson(key: string, value: unknown): boolean {
   } catch {
     return false
   }
-}
-
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value))
 }

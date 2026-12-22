@@ -1,5 +1,3 @@
-/** Paper sizes, templates and page geometry. Pure functions; unit tested. */
-
 export type PaperSizeId = 'A3' | 'A4' | 'A5' | 'B5' | 'Letter' | 'Legal' | 'custom'
 export type PaperTemplate = 'blank' | 'ruled' | 'narrow' | 'wide' | 'dotted' | 'grid'
 export type Orientation = 'portrait' | 'landscape'
@@ -47,9 +45,8 @@ export const paperTemplates: { id: PaperTemplate; label: string; description: st
 const templateIds = new Set<string>(paperTemplates.map((t) => t.id))
 
 /**
- * Maps stored template ids to the current set. "lined" was renamed to
- * "ruled"; the removed Cornell layout falls back to ruled paper. Document
- * content is never touched, only the page background changes.
+ * Converts template names from earlier versions. Only the page background changes, never
+ * the content.
  */
 export function normalizeTemplate(
   value: unknown,
@@ -108,10 +105,7 @@ export function pageDimensionsPx(settings: PageSettings): { w: number; h: number
   return { w: mmToPx(mm.w), h: mmToPx(mm.h) }
 }
 
-/**
- * Number of pages needed for content of a given rendered height, where every
- * page holds `pageHeight` px including its own margins.
- */
+/** `pageHeightPx` includes the page margins. */
 export function pageCount(contentHeightPx: number, pageHeightPx: number): number {
   if (!(pageHeightPx > 0) || !(contentHeightPx > 0)) return 1
   return Math.max(1, Math.ceil(contentHeightPx / pageHeightPx - 0.001))
