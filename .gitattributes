@@ -1,0 +1,25 @@
+# Text files use LF on every system. Without this, Git for Windows can check
+# them out with CRLF, and the Prettier check then fails on unchanged files.
+* text=auto eol=lf
+
+# Windows command scripts need CRLF to run reliably.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Never change the bytes of these files.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.epub binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.wasm binary
+*.onnx binary
