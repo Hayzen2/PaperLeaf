@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { readJson, writeJson } from '@/lib/persist'
 import { useDocumentStore } from '@/features/documents/documentStore'
+import { useInkStore } from '@/features/ink/inkStore'
 import { useLibraryStore } from '@/features/library/state/libraryStore'
 import { isDocumentKind } from '@/features/library/types'
 import { useNotebookLookup } from '@/features/notebooks/useNotebookLookup'
@@ -149,6 +150,8 @@ export const useWorkspaceStore = defineStore('workspace', () => {
   function closeTab(id: string) {
     const index = tabs.value.indexOf(id)
     if (index < 0) return
+    // A stroke in progress must reach the store before the document closes.
+    if (activeId.value === id) useInkStore().gesture.interrupt()
     tabs.value.splice(index, 1)
     useDocumentStore().close(id)
     if (activeId.value === id) {

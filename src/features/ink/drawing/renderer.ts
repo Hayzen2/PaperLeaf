@@ -1,4 +1,4 @@
-import { widthAt } from './geometry'
+import { dotPressure, widthAt } from './geometry'
 import type { InkStroke } from '../types'
 
 /** Kept free of Vue, because it runs for every pointer event. */
@@ -27,16 +27,12 @@ export function drawStroke(ctx: CanvasRenderingContext2D, stroke: InkStroke, dar
     ctx.globalAlpha = 0.82
   }
 
-  if (pts.length === 1) {
+  // Browsers draw nothing for a line without length.
+  const pressure = dotPressure(pts)
+  if (pressure !== null) {
     const p = pts[0]!
     ctx.beginPath()
-    ctx.arc(
-      p.x,
-      p.y,
-      widthAt(stroke.width, p.pressure, Boolean(stroke.pressure)) / 2,
-      0,
-      Math.PI * 2,
-    )
+    ctx.arc(p.x, p.y, widthAt(stroke.width, pressure, Boolean(stroke.pressure)) / 2, 0, Math.PI * 2)
     ctx.fill()
     ctx.restore()
     return

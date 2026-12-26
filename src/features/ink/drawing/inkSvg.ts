@@ -1,5 +1,5 @@
 import { guidelinesSvg, normalizeInkPaper, type InkPaper } from '@/features/paper/guidelines'
-import { decodeStroke, widthAt } from './geometry'
+import { decodeStroke, dotPressure, widthAt } from './geometry'
 import { resolveInkColor } from './renderer'
 import type { EncodedStroke, InkConversion, InkStroke } from '../types'
 
@@ -38,9 +38,10 @@ function strokeMarkup(stroke: InkStroke): string {
   const tool = stroke.tool ?? 'pen'
   const alpha = tool === 'highlighter' ? 0.32 : tool === 'pencil' ? 0.82 : 1
   const opacity = alpha < 1 ? ` opacity="${alpha}"` : ''
-  const avgPressure = pts.reduce((sum, p) => sum + p.pressure, 0) / pts.length
-  const width = widthAt(stroke.width, avgPressure, Boolean(stroke.pressure) && tool !== 'shape')
-  if (pts.length === 1) {
+  const dot = dotPressure(pts)
+  const pressure = dot ?? pts.reduce((sum, p) => sum + p.pressure, 0) / pts.length
+  const width = widthAt(stroke.width, pressure, Boolean(stroke.pressure) && tool !== 'shape')
+  if (dot !== null) {
     return `<circle cx="${r(pts[0]!.x)}" cy="${r(pts[0]!.y)}" r="${r(width / 2)}" fill="${color}"${opacity}/>`
   }
   const cap = tool === 'highlighter' ? 'square' : 'round'

@@ -3,7 +3,7 @@ import { useDocumentStore } from '@/features/documents/documentStore'
 import type { HistoryTarget } from '@/features/editor/editorBridgeStore'
 import { useInkStore } from '@/features/ink/inkStore'
 import type { LibraryItem } from '@/features/library/types'
-import { InkHistory } from './inkHistory'
+import type { InkHistory } from './inkHistory'
 import { type InkPageData, readInkPage } from './inkPageContent'
 import type { InkPageRecords } from './useInkPageRecords'
 
@@ -12,10 +12,10 @@ export function useInkPageHistory(
   records: InkPageRecords,
   pages: Ref<LibraryItem[]>,
   reveal: (pageId: string) => void,
+  history: InkHistory,
 ) {
   const documents = useDocumentStore()
   const ink = useInkStore()
-  const history = new InkHistory()
   const historyTarget: { -readonly [K in keyof HistoryTarget]: HistoryTarget[K] } = reactive({
     canUndo: false,
     canRedo: false,

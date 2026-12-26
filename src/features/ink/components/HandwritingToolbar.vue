@@ -14,6 +14,7 @@ import {
   PanelTop,
   Pen,
   Pencil,
+  PointerOff,
   Redo2,
   Shapes,
   Sparkles,
@@ -275,6 +276,15 @@ const dockOptions: { id: ToolbarDock; label: string; icon: unknown }[] = [
           </label>
         </PopoverContent>
       </Popover>
+
+      <ToolButton
+        label="Stylus only"
+        :side="tooltipSide"
+        :pressed="settings.settings.stylusOnly"
+        @click="settings.settings.stylusOnly = !settings.settings.stylusOnly"
+      >
+        <PointerOff aria-hidden="true" />
+      </ToolButton>
 
       <PaperPopover v-if="editor" :editor="editor" :side="tooltipSide" :compact="vertical" />
       <slot name="page" :side="tooltipSide" :vertical="vertical" />

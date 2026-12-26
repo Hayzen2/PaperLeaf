@@ -52,6 +52,37 @@ export function decodeStroke(encoded: EncodedStroke): InkStroke {
   }
 }
 
+/**
+ * A new list in which unchanged strokes keep their objects, so that each Undo step needs little
+ * memory. `changed` has the new version of a stroke by id, or null to remove it.
+ */
+export function replaceStrokes(
+  current: readonly EncodedStroke[],
+  changed: ReadonlyMap<string, InkStroke | null>,
+  added: readonly InkStroke[] = [],
+): EncodedStroke[] {
+  const next: EncodedStroke[] = []
+  for (const stroke of current) {
+    const change = changed.get(stroke.i)
+    if (change === undefined) next.push(stroke)
+    else if (change) next.push(encodeStroke(change))
+  }
+  for (const stroke of added) next.push(encodeStroke(stroke))
+  return next
+}
+
+/** The strongest pressure if all points are in one place, otherwise null. */
+export function dotPressure(points: readonly StrokePoint[]): number | null {
+  const first = points[0]
+  if (!first) return null
+  let pressure = first.pressure
+  for (const point of points) {
+    if (point.x !== first.x || point.y !== first.y) return null
+    pressure = Math.max(pressure, point.pressure)
+  }
+  return pressure
+}
+
 export function strokeBounds(stroke: InkStroke): Bounds {
   let minX = Infinity
   let minY = Infinity
