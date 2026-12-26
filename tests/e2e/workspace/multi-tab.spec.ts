@@ -15,6 +15,8 @@ import {
   title,
   writeText,
 } from '../support/documentTabs'
+import { area, line, onSurface, openInk, penLine, penMove } from '../support/ink'
+import { pointerInput, storedStrokes } from '../support/pointer'
 
 test('library from an earlier version opens and saves', async ({ page }) => {
   await seedDocument(page)
@@ -583,3 +585,149 @@ for (const action of ['trash', 'replace'] as const) {
     }
   })
 }
+
+/** Another tab saves `strokes` on page 1. This one is told only when it checks. */
+async function remoteStrokes(page: Page, strokes: object[]) {
+  await page.evaluate(
+    (strokes) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open('paperleaf')
+        request.onsuccess = () => {
+          const tx = request.result.transaction('documents', 'readwrite')
+          const documents = tx.objectStore('documents')
+          const read = documents.get('p1')
+          read.onsuccess = () => {
+            const record = read.result
+            record.content.content[0].attrs.strokes = strokes
+            record.updatedAt++
+            record.rev = { n: (record.rev?.n ?? 0) + 1, token: 'remote', hash: undefined }
+            documents.put(record)
+          }
+          tx.oncomplete = () => resolve()
+          tx.onabort = () => reject(tx.error)
+          request.result.close()
+        }
+      }),
+    strokes,
+  )
+  await returnToTab(page)
+}
+const waiting = (page: Page) => page.getByText(/when you finish|Finish what you are doing/)
+
+test('a palm that lifts does not end protection', async ({ page }) => {
+  const surface = await openInk(page)
+  const input = await pointerInput(page)
+  const { at, finger } = await onSurface(surface)
+  await input.pen('down', ...at(100, 100))
+  await penMove(input, at(100, 100), at(150, 100))
+  await remoteStrokes(page, [line('remote', 100, 300, 200, 300)])
+  await expect(waiting(page)).toBeVisible()
+  await input.touch('start', [finger(1, 400, 400)])
+  await input.touch('end', [])
+  await penMove(input, at(150, 100), at(200, 100))
+  await expect(waiting(page)).toBeVisible()
+  await expect(conflict(page)).toHaveCount(0)
+  await input.pen('up', ...at(200, 100))
+  await expect(conflict(page)).toBeVisible()
+})
+
+test('a remote change during an interrupted stroke gives a conflict with both versions', async ({
+  page,
+}) => {
+  const surface = await openInk(page, { pages: 6 })
+  const input = await pointerInput(page)
+  const { at } = await onSurface(surface)
+  await input.pen('down', ...at(100, 100))
+  await penMove(input, at(100, 100), at(200, 100))
+  await remoteStrokes(page, [line('remote', 100, 300, 200, 300)])
+  await expect(waiting(page)).toBeVisible()
+  await page.locator('[data-scroll-root]').evaluate((el) => (el.scrollTop = el.scrollHeight))
+  await expect(surface).toHaveCount(0)
+  await input.pen('up', ...at(200, 100))
+  await expect(conflict(page).or(page.getByRole('alert')).first()).toBeVisible()
+  expect(await storedStrokes(page, 'p1')).toEqual([line('remote', 100, 300, 200, 300)])
+  expect(
+    await page.evaluate(() =>
+      Object.entries(localStorage)
+        .filter(([key]) => key.endsWith('.p1'))
+        .map(([, value]) => value)
+        .join(''),
+    ),
+  ).toContain('"p":[100,100')
+})
+
+test('a remote change during a discarded move simply refreshes the page', async ({ page }) => {
+  const surface = await openInk(page, { strokes: [line('a', 100, 80, 200, 120)] })
+  const input = await pointerInput(page)
+  const { at, finger } = await onSurface(surface)
+  await page.keyboard.press('l')
+  await input.pen('down', ...at(80, 60))
+  for (const to of [at(220, 60), at(220, 140), at(80, 140)]) await input.pen('move', ...to)
+  await input.pen('up', ...at(80, 140))
+  await input.touch('start', [finger(1, 150, 100)])
+  await input.touch('move', [finger(1, 150, 200)])
+  const remote = [line('a', 100, 80, 200, 120), line('b', 100, 300, 200, 300)]
+  await remoteStrokes(page, remote)
+  await expect(waiting(page)).toBeVisible()
+  await input.touch('cancel', [])
+  await expect(surface).toHaveAttribute('aria-label', /with 2 strokes/)
+  await expect(conflict(page)).toHaveCount(0)
+  expect(await storedStrokes(page, 'p1')).toEqual(remote)
+})
+
+test('a remote deletion during an interrupted stroke offers to keep it', async ({ page }) => {
+  const surface = await openInk(page, { pages: 6 })
+  const input = await pointerInput(page)
+  const { at } = await onSurface(surface)
+  await input.pen('down', ...at(100, 100))
+  await penMove(input, at(100, 100), at(200, 100))
+  await changeStored(page, 'delete', 'p1')
+  await returnToTab(page)
+  await expect(waiting(page)).toBeVisible()
+  await page.locator('[data-scroll-root]').evaluate((el) => (el.scrollTop = el.scrollHeight))
+  await input.pen('up', ...at(200, 100))
+  await expect(page.getByRole('button', { name: /Save as a new/i })).toBeVisible()
+})
+
+/** Puts the text cursor below the handwriting area, which composing would replace otherwise. */
+const placeCursor = (page: Page) => editor(page).press('Control+End')
+
+/** Starts or ends composing text, as an input method does. */
+const compose = (page: Page, type: 'compositionstart' | 'compositionend') =>
+  editor(page).evaluate((el, type) => {
+    el.dispatchEvent(new CompositionEvent(type, { bubbles: true }))
+  }, type)
+
+test('a stroke during text composition keeps the text protected', async ({ page }) => {
+  await openInk(page, { pages: 0 })
+  await placeCursor(page)
+  await area(page).evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  const input = await pointerInput(page)
+  const { at } = await onSurface(area(page))
+  await compose(page, 'compositionstart')
+  await penLine(input, at(100, 100), at(200, 100))
+  await expect(area(page)).toHaveAttribute('aria-label', /with 1 stroke\b/)
+  await changeStored(page, 'older')
+  await returnToTab(page)
+  await expect(waiting(page)).toBeVisible()
+  await expect(conflict(page)).toHaveCount(0)
+  await compose(page, 'compositionend')
+  await expect(conflict(page)).toBeVisible()
+})
+
+test('closing the editor during composition does not leave the note protected', async ({
+  page,
+}) => {
+  await openInk(page, { pages: 0 })
+  await placeCursor(page)
+  await compose(page, 'compositionstart')
+  await page
+    .locator('[role="tab"][data-tab-id="note"] .tab-close')
+    .evaluate((el: HTMLElement) => el.click())
+  await page.getByRole('treeitem', { name: /^Shared,/ }).click()
+  await expect(editor(page)).toBeVisible()
+  await changeStored(page, 'older')
+  await returnToTab(page)
+  await expect(editor(page)).toHaveText('older')
+  await expect(waiting(page)).toHaveCount(0)
+})
