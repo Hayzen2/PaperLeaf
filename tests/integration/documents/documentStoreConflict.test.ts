@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, afterEach, it, expect, vi } from 'vitest'
+import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { db } from '@/storage/db'
 import { useDocumentStore } from '@/features/documents/documentStore'
@@ -156,4 +156,57 @@ it('keeps a deferred deletion until the last edit has been captured', async () =
   expect(localStorage.getItem(journalKey(id))).toContain('composition')
   await docs.flushAll()
   expect(await db.documents.get(id)).toBeUndefined()
+})
+
+describe('handwriting and text composition in one document', () => {
+  /** Both sources are active, the note is edited here and then saved by another tab. */
+  async function overlapping() {
+    const { docs, id, doc } = await setup()
+    docs.interact(id, true, 'pointer')
+    docs.interact(id, true, 'composition')
+    docs.update(id, { content: { text: 'mine' } })
+    const theirs = { ...doc, content: { text: 'theirs' } }
+    const rev = await saveBodyChecked(theirs, baseOf(doc))
+    docs.compare(id, { ...theirs, rev })
+    expect(docs.deferred.get(id)).toBe('changed')
+    return { docs, id, theirs: { ...theirs, rev } }
+  }
+  for (const [first, second] of [
+    ['pointer', 'composition'],
+    ['composition', 'pointer'],
+  ] as const)
+    it(`waits for the ${second} when the ${first} ends first`, async () => {
+      const { docs, id, theirs } = await overlapping()
+      docs.interact(id, false, first)
+      expect(docs.busy.has(id)).toBe(true)
+      expect(docs.deferred.has(id)).toBe(true)
+      expect(docs.conflicts.has(id)).toBe(false)
+      docs.interact(id, false, second)
+      expect(docs.busy.has(id)).toBe(false)
+      docs.compare(id, theirs)
+      expect(docs.conflicts.has(id)).toBe(true)
+      expect(localStorage.getItem(journalKey(id))).toContain('mine')
+      expect((await db.documents.get(id))?.content.text).toBe('theirs')
+    })
+
+  it('ending or starting one source twice does not release the other', async () => {
+    const { docs, id } = await setup()
+    docs.interact(id, true, 'pointer')
+    docs.interact(id, true, 'pointer')
+    docs.interact(id, true, 'composition')
+    docs.interact(id, false, 'pointer')
+    docs.interact(id, false, 'pointer')
+    expect(docs.busy.has(id)).toBe(true)
+    docs.interact(id, false, 'composition')
+    expect(docs.busy.has(id)).toBe(false)
+  })
+
+  it('pushes the finished change of one source while the other goes on', async () => {
+    const { docs, id } = await setup()
+    docs.registerFlusher(id, () => docs.update(id, { content: { text: 'pushed' } }))
+    docs.interact(id, true)
+    docs.interact(id, true, 'composition')
+    docs.interact(id, false)
+    expect(docs.get(id)?.content.text).toBe('pushed')
+  })
 })
