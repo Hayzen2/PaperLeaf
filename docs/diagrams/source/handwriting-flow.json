@@ -67,8 +67,9 @@
       "lane": "view",
       "col": 1,
       "type": "frontend",
-      "label": "Capture pointer",
-      "sublabel": "pointer capture, coalesced"
+      "label": "Own the gesture",
+      "sublabel": "one per window, pen first",
+      "explanation": "gestures.ts lets one pointer act in the whole window. A pen or mouse replaces a finger, and touches during a pen stroke are ignored, so a resting hand cannot change the page. An interrupted pen stroke is kept; an interrupted eraser, move or shape is taken back."
     },
     {
       "id": "process",
@@ -76,7 +77,8 @@
       "col": 2,
       "type": "backend",
       "label": "Process points",
-      "sublabel": "pressure width, simplify"
+      "sublabel": "pressure width, simplify",
+      "explanation": "pointerInput.ts turns pointer positions into paper positions at every zoom and applies the pressure rules. Combined events of fast pointers are all used."
     },
     {
       "id": "live",
@@ -91,8 +93,9 @@
       "lane": "view",
       "col": 4,
       "type": "frontend",
-      "label": "Commit on pointer up",
-      "sublabel": "encode packed stroke"
+      "label": "Finish the stroke",
+      "sublabel": "encode only new strokes",
+      "explanation": "Only the new stroke is encoded and drawn over the finished ones. Unchanged strokes keep their data, so Undo steps share it. The page is drawn completely only after erasing, moving, Undo, remote changes or a change of size, zoom or theme."
     },
     {
       "id": "attrs",
@@ -141,6 +144,15 @@
       "type": "database",
       "label": "Undo and redo",
       "sublabel": "editor or page-stack history"
+    },
+    {
+      "id": "pinch",
+      "lane": "view",
+      "col": 2,
+      "type": "frontend",
+      "label": "Two fingers",
+      "sublabel": "pan and zoom, no mark",
+      "explanation": "Two fingers pan and zoom around the point between them, also across pages. The finished strokes are stretched meanwhile and drawn sharply at the end."
     }
   ],
   "edges": [
@@ -215,6 +227,13 @@
       "to": "attrs",
       "label": "restore attrs",
       "role": "branch"
+    },
+    {
+      "id": "capture-pinch",
+      "from": "capture",
+      "to": "pinch",
+      "label": "second finger",
+      "role": "branch"
     }
   ],
   "cards": [
@@ -223,6 +242,7 @@
       "title": "Implemented",
       "items": [
         "Strokes stay editable vectors: [x, y, pressure, dt] packed into flat number arrays",
+        "One gesture per window; closing or hiding a page, note or tab ends the stroke first and keeps it",
         "Shapes, highlighter, lasso move/delete, zoom and block resize",
         "Undo/redo use the editor history in typed documents and a bounded page-stack history on handwritten pages",
         "Full-page handwriting is available to any note or chapter (standalone, in a notebook or in a manuscript)",

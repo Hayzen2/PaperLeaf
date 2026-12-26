@@ -32,8 +32,8 @@
       "id": "entry",
       "type": "frontend",
       "label": "Entry chunk",
-      "sublabel": "shell only, ~180 KB gzip",
-      "explanation": "Last measured build: 560 KB entry chunk, 179.55 KB gzip. Sample content, editor, settings, palette and export code are separate chunks.",
+      "sublabel": "shell only, ~201 KB gzip",
+      "explanation": "Last measured build: 610 KB entry chunk, 200.87 KB gzip. Sample content, editor, settings, palette and export code are separate chunks.",
       "pos": [556, 40],
       "size": [180, 64]
     },
@@ -78,7 +78,7 @@
       "type": "backend",
       "label": "Ink canvases",
       "sublabel": "pages near the view",
-      "explanation": "Packed strokes are decoded when an ink block or handwritten page renders; a base canvas holds committed strokes and a live canvas the active one. Handwritten page stacks mount canvases only within one screen of the view, release page data beyond five screens, and give only the active page a live canvas (8 MP cap per canvas).",
+      "explanation": "A base canvas holds finished strokes and a live canvas the active one. A new stroke is drawn over the base canvas; it is drawn completely only when strokes or the view change. Decoded strokes are kept for the strokes on screen only, and Undo steps share the packed data of unchanged strokes. Handwritten page stacks mount canvases only within one screen of the view, release page data beyond five screens, and give only the active page a live canvas (8 MP cap per canvas).",
       "pos": [556, 460],
       "size": [180, 64]
     },
@@ -260,7 +260,7 @@
         "Lazy-loaded editor, settings, palette, export, languages and fonts",
         "Incremental per-document autosave; opening a document never writes it",
         "Spelling and recognition workers start on first use; recognition is released when idle",
-        "Packed vector strokes inside the document JSON"
+        "Packed vector strokes inside the document JSON; Undo steps share unchanged strokes"
       ]
     },
     {

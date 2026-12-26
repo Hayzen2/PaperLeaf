@@ -16,7 +16,7 @@ This document has two parts:
 
 - **Completed features** (C001 to C011): built and verified. Their former
   backlog IDs are kept for traceability.
-- **Feature backlog** (F001 to F018): features tracked in
+- **Feature backlog** (F001 to F021): features tracked in
   dependency-aware implementation order. Dependencies or performance
   findings may justify moving a feature earlier.
 
@@ -167,7 +167,20 @@ be finished first; completed features (C-numbers) are already in place.
 - [ ] **F003: Ink Input and Hardware Verification** (formerly F011)
   - Built: pen, pencil, highlighter, eraser, lasso, shapes, pressure,
     stylus-only mode, pan and zoom, dockable toolbar, notebook paper layer.
-  - Pending: verification on real stylus, Wacom and touch hardware.
+  - Software part done, not merged: one gesture per window with palm
+    rejection, two-finger pan and pinch, exact position at every zoom,
+    pressure rules, shared Undo data and drawing only what changed. Checked
+    with simulated input; see [verification.md](verification.md).
+  - Pending: every physical device. Simulated input does not count.
+    - R1, mouse in Chrome: required before the software part is complete and
+      before a merge as Path B.
+    - R3 phone or tablet, R4 active stylus with pressure, R5 Wacom tablet:
+      required before this feature is complete.
+    - Also not measured: the delay from pen to screen.
+  - Specification (revision 4):
+    [spec](../specs/003-ink-input-hardware-verification/spec.md),
+    [design](../specs/003-ink-input-hardware-verification/design.md) and
+    [implementation plan](../specs/003-ink-input-hardware-verification/implementation-plan.md).
   - Depends on: none.
 
 - [ ] **F004: Model Management and Integrity** (formerly F015)
@@ -188,7 +201,8 @@ be finished first; completed features (C-numbers) are already in place.
   - Built: native OS handwriting input path and a clearly labelled preview
     mode.
   - Planned: conversion through an approved on-device model (F005).
-  - Depends on: F005; real-device checks from F003.
+  - Depends on: F005; the software part of F003. Its claims are limited to
+    devices tested in F003.
 
 ### Offline
 
@@ -279,7 +293,32 @@ be finished first; completed features (C-numbers) are already in place.
     a row moves and fix it if text is lost, and test permanent deletion.
   - Depends on: none.
 
-**Total: 18 backlog features; 11 completed features.**
+- [ ] **F019: Restored Tabs Open Their Documents**
+  - Problem: after a reload, only the active tab loads its document. Choosing
+    another restored tab, by click, keyboard or closing the active one, shows
+    a loading placeholder that never ends. Opening the same note from the
+    library works. The fault is older than F003 and also on `main`.
+  - Planned: load a document when its tab becomes active, without loading
+    all tabs at startup, with browser tests for each way to change tabs.
+  - Depends on: none.
+
+- [ ] **F020: Faster Redraw of Full Pages**
+  - Problem: erasing, moving, Undo, Redo, a change from another tab and the end
+    of a zoom draw every stroke of the page again. With 500 strokes the screen
+    can pause while that happens. Writing and pinching are not affected.
+  - Planned: measure these actions on a full page, agree on a target, then draw
+    only what changed where the result stays identical.
+  - Depends on: none. The targets for handwriting in F003 stay as they are.
+
+- [ ] **F021: Space Scrolls While Panning**
+  - Problem: holding Space to pan a handwriting area also scrolls the page when
+    nothing in the page has focus. The fault is older than F003 and also on
+    `main`.
+  - Planned: stop the browser's own scrolling only while Space pans an area, so
+    that Space still works in text, buttons and for reading, with a browser test.
+  - Depends on: none.
+
+**Total: 21 backlog features; 11 completed features.**
 
 Schema changes (F001, F002, F009, F010, F011) must ship with a versioned, transactional,
 idempotent migration and a matching backup upgrade. Storage errors, privacy

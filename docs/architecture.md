@@ -143,6 +143,15 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   viewport, records load within two screens and are released beyond five
   (never while a save is pending), and only the active page allocates a live
   canvas. Canvas backing stores are capped at 8 million pixels.
+- **Handwriting input.** One gesture runs per window (`src/features/ink/gestures.ts`). A pen or mouse
+  replaces a finger, and touches during a pen stroke are ignored, also on other pages. Two fingers pan
+  and zoom around the point between them. An action that is interrupted ends in one place: writing is
+  kept, and erasing, moving or a shape is taken back. It ends before its page, editor or tab is
+  released, and before the document accepts a change from another tab.
+- **Drawing.** Finished strokes and the stroke in progress have separate canvases. A new stroke is drawn
+  over the finished ones (`drawing/basePainter.ts`). The page is drawn completely only after erasing,
+  moving, Undo, Redo, remote changes and changes of size, zoom, theme or pixel ratio. During a pinch
+  the existing picture is stretched and drawn sharply at the end.
 - **Undo and redo.** Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z go through the editor
   history. When focus is on a canvas or the page instead of the text, the
   workspace forwards them to the active editor. Handwritten pages have no
@@ -269,7 +278,7 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
 [Interactive view](diagrams/performance-memory-architecture.html)
 
 - **Lazy loading.** The entry chunk holds only the shell; the last measured
-  build was 200.01 kB gzip. The editor, settings, command palette, side panel,
+  build was 200.87 kB gzip. The editor, settings, command palette, side panel,
   export service, sample library, code-highlighting languages and optional
   fonts load on demand.
 - **Memory.** Only documents in open tabs are held in memory: at most 6 live
@@ -279,7 +288,9 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   request and before switching engines, so at most one engine (and, later,
   one model session) is resident.
 - **Handwritten pages.** Only pages near the viewport hold canvases and
-  decoded strokes; see Page stack above.
+  decoded strokes; see Page stack above. Undo steps share the data of
+  unchanged strokes, also after a page was released and loaded again, so
+  stroke data is never changed in place.
 - **Large folders.** Library browser folders with more than 150 items
   render only the rows near the viewport. The tree is virtual. Tree positions
   for ordering a selection are computed once per library change, and rows use

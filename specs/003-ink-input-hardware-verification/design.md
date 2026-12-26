@@ -1,6 +1,6 @@
 # F003: Ink Input and Hardware Verification — Design
 
-Status: **Revision 3. Approved for T1.** Requirements:
+Status: **Revision 4. Approved for the software tasks.** Requirements:
 [spec.md](spec.md). Tasks: [implementation-plan.md](implementation-plan.md).
 The changes in each revision are listed at the start of the specification.
 
@@ -70,6 +70,9 @@ added.
 | D16 | Document protection records who holds it: the pointer or text composition                                                                          | FR-30          | One flag, as today: the first to end releases both. A plain counter: a repeated start or end would leave it wrong                                        |
 | D17 | Unwrap the list and every reused stroke before storing, in one place                                                                               | FR-37          | Unwrap the list only: strokes inside can still be proxies. Copy with JSON: loses sharing and costs time                                                  |
 
+| D18 | Add a finished stroke to the base canvas when everything already painted there is unchanged. Otherwise redraw all | K16 | One more canvas per page as a cache: doubles the canvas memory. Fewer drawing calls per stroke: changes how pressure strokes look |
+| D19 | During a pinch, let CSS scale the base canvas, and redraw once at the end | K17 | Redraw at most every few frames: each redraw still freezes the screen |
+
 ### 2.1 The gesture module
 
 It is one file with no Vue or browser dependency, so its rules can be unit tested.
@@ -89,6 +92,8 @@ export interface ActiveGesture {
   device: Device
   /** One pointer, or two while pinching. */
   pointers: readonly number[]
+  /** Last known position of each pointer in the window. */
+  positions: ReadonlyMap<number, { x: number; y: number }>
   /** Set for actions that can change a document. */
   documentId: string | null
 }
@@ -102,7 +107,7 @@ export interface GestureHandlers {
 /** The FR-10 table. */
 export function resultOf(kind: ActionKind, device: Device, reason: EndReason): 'save' | 'discard'
 
-/** Whether a pointer down can start an action, and with what. */
+/** In `pointerInput.ts`. Whether a pointer down can start an action, and with what. */
 export function contactOf(event: {
   pointerType: string
   button: number
@@ -111,6 +116,8 @@ export function contactOf(event: {
 
 export interface Contact {
   pointerId: number
+  x: number
+  y: number
   /** True for the first touch when no other touch is active. */
   isPrimary: boolean
   surfaceId: string
@@ -138,6 +145,8 @@ export interface GestureOwner {
 
 export function createGestureOwner(
   protect: (documentId: string, active: boolean) => void,
+  /** Called when `active` changes, so that the store can follow it. */
+  changed?: (active: ActiveGesture | null) => void,
 ): GestureOwner
 ```
 
@@ -352,6 +361,9 @@ page. With D8 a step keeps a list plus the strokes that changed.
   the rounding, field names and left-out default fields stay exactly as they are today.
 - **IndexedDB, versions and backups** copy the data when they write it, so sharing exists
   only in memory. The written data is identical.
+- **Pages that are loaded again.** A page far from the view, or in a hidden tab, is released and read
+  from IndexedDB again later. Its strokes are then new objects. `InkHistory.share` gives it back the
+  objects of its last step where the content is equal, so Undo never holds a copy per load.
 - **Decoded strokes.** Each mounted surface keeps a map from encoded to decoded strokes
   for its current list only, and drops it on unmount. Undo steps hold no decoded data.
 
@@ -362,6 +374,32 @@ page. With D8 a step keeps a list plus the strokes that changed.
   the gap.
 - **Pencil (K14).** Overlapping pieces look darker. Deferred until judged on physical
   hardware.
+
+### 6.3 Drawing only what changed
+
+The surface remembers what its base canvas shows: size, zoom, pan offset, theme and the list of
+decoded strokes. Unchanged strokes keep their objects (§6.1), so comparing references is enough.
+
+| Situation                                                                       | Base canvas                            |
+| ------------------------------------------------------------------------------- | -------------------------------------- |
+| Same view, and the new list is the painted list plus strokes at the end         | Draws only the added strokes, in order |
+| Same view and the same list                                                     | Nothing                                |
+| Anything else, such as erasing, Undo, a new size, a resized or recreated canvas | Complete redraw                        |
+| A pinch is active                                                               | Scaled with CSS, no drawing            |
+
+- **Same pixels.** A complete redraw paints the strokes one after another on the same canvas. Adding
+  the last one later is the same operation, also for the highlighter, which blends with the ink below.
+- **Handover.** The base canvas receives the stroke and the live canvas is cleared before the browser
+  produces the next frame. A stroke is therefore never missing or shown twice.
+- **Pinch.** On pages the canvas already stretches with its page. In a handwriting area a CSS transform
+  moves and scales it. Only the base canvas is transformed, because positions are measured on the live
+  canvas. When the gesture ends, each surface whose view changed redraws once. If a pen replaces
+  the pinch, the redraw waits for the end of that action, because it could freeze the first strokes.
+- **Erasing** redraws at most once per frame.
+- Areas more than 600 px outside the view release the pixels of both canvases, as was intended. Before,
+  the canvas of finished strokes kept them.
+- If the browser reports that it restored a lost canvas, everything is drawn again.
+- No canvas, buffer or dependency is added.
 
 ## 7. Canvas lifecycle and memory
 
@@ -742,8 +780,9 @@ be produced reliably this way, so unit tests of the gesture module cover them.
 The baseline and the final measurement use the same steps, so that they can be compared:
 
 - Production builds: `npm run build`, then
-  `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort`. Check that this server
-  answers on port 4173 before the run, because Playwright reuses whatever is there.
+  `npm run preview -- --host 127.0.0.1 --port 4173 --strictPort`. Playwright reuses
+  whatever answers on that port, so the performance spec first checks that it is Paperleaf. Set
+  `PLAYWRIGHT_PORT` if another program uses the port.
 - Keep a copy of the baseline build outside the repository. For the final measurement, run
   old and new builds alternately, three times each, one run at a time, on the reference
   computer.
@@ -757,17 +796,18 @@ The baseline and the final measurement use the same steps, so that they can be c
 
 ### 12.2 What is measured
 
-| Value                      | Requirement  | Method                                                                                                                                                                               | Limits                                                                                                         |
-| -------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| Script time per frame      | NFR-1, NFR-4 | Chromium performance trace (`Tracing` protocol). Add the time of pointer event handlers and animation frame callbacks in each frame, over 10 seconds of writing, panning or pinching | Does not include painting or the graphics card. Tracing adds a little time, equally in both builds             |
-| Rendered frames            | NFR-13       | Frame events in the same trace. As a check, time between `requestAnimationFrame` calls                                                                                               | Shows when the browser produced a frame, not when light left the screen. Limited by the refresh rate           |
-| Pointer up to final stroke | NFR-2        | In the trace, from the `pointerup` event to the end of the first frame after the base canvas was redrawn. At least 50 strokes                                                        | Same as above                                                                                                  |
-| Long tasks                 | NFR-3        | `PerformanceObserver` with `longtask` for 60 seconds. The trace shows which task it was, so saving can be listed separately                                                          | Reports only tasks over 50 ms. Chromium only                                                                   |
-| JavaScript memory          | NFR-6, NFR-7 | `HeapProfiler.collectGarbage` twice, then `Runtime.getHeapUsage`, before and after. Includes encoded and decoded strokes and Undo                                                    | Does not include canvas pixels. Small changes are noise, so three runs are needed                              |
-| Undo sharing               | NFR-6, FR-37 | Unit test: an unchanged stroke is the same object in every step. Heap snapshot count of point lists as a check                                                                       | —                                                                                                              |
-| Canvas memory              | NFR-5        | Add width × height × 4 bytes for all canvases. `Runtime.queryObjects` also finds canvases that left the page                                                                         | A calculation. The browser may keep extra copies on the graphics card                                          |
-| Other resources            | NFR-7        | `Memory.getDOMCounters`: documents, nodes and event listeners after 5 and after 55 rounds                                                                                            | Counts only                                                                                                    |
-| Pen to screen              | None         | A person's judgement in M1. A 240 fps phone video if available                                                                                                                       | A video is accurate to about 4 ms per frame, plus the screen's own delay. Never compared with the values above |
+| Value                   | Requirement  | Method                                                                                                                                                                               | Limits                                                                                                         |
+| ----------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Script time per frame   | NFR-1, NFR-4 | Chromium performance trace (`Tracing` protocol). Add the time of pointer event handlers and animation frame callbacks in each frame, over 10 seconds of writing, panning or pinching | Does not include painting or the graphics card. Tracing adds a little time, equally in both builds             |
+| Rendered frames         | NFR-13       | Frame events in the same trace. As a check, time between `requestAnimationFrame` calls                                                                                               | Shows when the browser produced a frame, not when light left the screen. Limited by the refresh rate           |
+| Pointer up to drawn     | NFR-2        | In the trace, from the `pointerup` event to the first page frame after it, followed by its frame number until it is drawn. At least 50 strokes                                       | The graphics card may still be busy with that frame                                                            |
+| Pointer up to presented | NFR-2        | The same page frame, followed by its animation frame number to the presentation event. Strokes without a match are counted and reported                                              | Reported by the browser. Not the physical delay of the display                                                 |
+| Long tasks              | NFR-3        | `PerformanceObserver` with `longtask` for 60 seconds. The trace shows which task it was, so saving can be listed separately                                                          | Reports only tasks over 50 ms. Chromium only                                                                   |
+| JavaScript memory       | NFR-6, NFR-7 | `HeapProfiler.collectGarbage` twice, then `Runtime.getHeapUsage`, before and after. Includes encoded and decoded strokes and Undo                                                    | Does not include canvas pixels. Small changes are noise, so three runs are needed                              |
+| Undo sharing            | NFR-6, FR-37 | Unit test: an unchanged stroke is the same object in every step. Heap snapshot count of point lists as a check                                                                       | —                                                                                                              |
+| Canvas memory           | NFR-5        | Add width × height × 4 bytes for all canvases. `Runtime.queryObjects` also finds canvases that left the page                                                                         | A calculation. The browser may keep extra copies on the graphics card                                          |
+| Other resources         | NFR-7        | `Memory.getDOMCounters`: documents, nodes and event listeners after 5 and after 55 rounds                                                                                            | Counts only                                                                                                    |
+| Pen to screen           | None         | A person's judgement in M1. A 240 fps phone video if available                                                                                                                       | A video is accurate to about 4 ms per frame, plus the screen's own delay. Never compared with the values above |
 
 Not used: the Event Timing API, because it does not report pointer movement, and
 `performance.measureUserAgentSpecificMemory`, because it needs special server headers.

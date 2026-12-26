@@ -24,7 +24,7 @@ works, read [architecture.md](architecture.md).
 | `documents`   | Loading, saving, conflicts between tabs and recovery              | `documentStore.ts`, then `documentRepository.ts`     |
 | `library`     | The tree of notes and notebooks, selection, bulk actions and Undo | `state/libraryStore.ts`, `bulk/bulkStore.ts`         |
 | `editor`      | The rich text editor and its extensions                           | `components/DocumentEditor.vue`                      |
-| `ink`         | Drawing, erasing, lasso and the Smart Pen panel                   | `components/InkSurface.vue`                          |
+| `ink`         | Drawing, erasing, lasso and the Smart Pen panel                   | `gestures.ts`, then `components/InkSurface.vue`      |
 | `notebooks`   | Creating notebooks, page settings and the handwritten page stack  | `useNotebooks.ts`, `components/InkPageStack.vue`     |
 | `paper`       | Paper sizes, templates and guidelines                             | `paper.ts`, `guidelines.ts`                          |
 | `recognition` | Handwriting engines and the model catalogue                       | `recognitionService.ts`                              |
@@ -45,6 +45,8 @@ works, read [architecture.md](architecture.md).
 | Messages between tabs             | `documents/coordination/`                                                  |
 | Unsaved work after a crash        | `documents/recovery/`                                                      |
 | Position of an item               | `library/ordering/`                                                        |
+| Which pointer may draw            | `ink/gestures.ts` decides. `ink/pointerInput.ts` reads the pointer events  |
+| How handwriting is painted        | `ink/drawing/`. `basePainter.ts` keeps the canvas of finished strokes      |
 | Bulk changes and Undo             | `library/bulk/`. `bulkRepository.ts` runs the transactions                 |
 
 ## Names and imports

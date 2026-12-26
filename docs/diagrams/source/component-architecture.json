@@ -79,14 +79,14 @@
       "type": "backend",
       "label": "Handwriting engine",
       "sublabel": "ink block, pointer input",
-      "explanation": "inkBlock.ts, InkBlockView.vue, inkStore.ts and geometry.ts: pointer capture, coalesced events, eraser, lasso, shapes and packed stroke encoding stored in the node attrs."
+      "explanation": "inkBlock.ts, InkSurface.vue, gestures.ts, pointerInput.ts and geometry.ts: one gesture per window, pointer positions and pressure, eraser, lasso, shapes and packed stroke encoding stored in the node attrs."
     },
     {
       "id": "renderer",
       "type": "backend",
       "label": "Stroke renderer",
       "sublabel": "Canvas 2D",
-      "explanation": "renderer.ts draws pressure-aware strokes on a base and a live canvas. It is free of Vue so it can run per pointer event."
+      "explanation": "renderer.ts draws pressure-aware strokes on a base and a live canvas, and basePainter.ts adds finished strokes without a complete redraw. It is free of Vue so it can run per pointer event."
     },
     {
       "id": "assist",

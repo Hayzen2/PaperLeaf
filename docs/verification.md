@@ -3,9 +3,201 @@
 Playwright uses at most two workers. Run browser tests
 only through the guarded `npm run test:e2e -- <spec>` command.
 
+A server that already runs on port 4173 is reused, whatever it serves. If another
+program uses that port, set `PLAYWRIGHT_PORT` to a free one.
+
 Test files moved in the codebase cleanup below. Older sections keep the paths
 that were used when their results were recorded. The current layout is in the
 [codebase guide](codebase-guide.md).
+
+## Ink input: results
+
+Same branch, after the software changes. All input was simulated. **Physical mouse, pen, tablet and
+touchscreen tests are still pending**, so nothing here says how a real device behaves.
+
+| Check                                                      | Result                                                             |
+| ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| `npm run check`                                            | Passed, 390 of 390 Vitest tests                                    |
+| `npm run build`                                            | Passed, entry 200.87 kB gzip (+0.86, limit +1)                     |
+| Full Playwright suite, once, 2 workers, development server | 197 of 206. The other 9 are explained below                        |
+| `multi-tab.spec.ts` alone, development server              | 36 of 36, with the test that needs this server                     |
+| `npm run test:e2e -- .../performance/ink.spec.ts --headed` | 11 of 11 in each of three runs, 10 of 11 in a later one, see below |
+
+One test in `multi-tab.spec.ts` imports a source file, so it can only pass on the development server.
+
+### The full suite
+
+It ran once, with approval, on the final code. Every ink, editor, library and visual test passed.
+
+- **One functional test failed.** "large notebook revalidates only loaded pages" waits 5 seconds for the
+  first page of 300. A cold or busy development server needs longer, also with 3 pages. The test passes
+  on a warm server. In 28 starts per build, taken in turns, the page appeared after 2.80 and 2.86 s
+  (medians) in the old build and 2.86 and 2.89 s in the new one, so loading did not get slower.
+- **Eight tests in the performance specs missed their time limits.** They ran on the development
+  server, without a window, beside another worker. These are not valid measurements. Repeated alone on
+  production builds:
+
+| Spec              | Old, runs 1 and 2 | New, runs 1 and 2 |
+| ----------------- | ----------------- | ----------------- |
+| `library-scale`   | 3 of 4, 2 of 4    | 1 of 4, 4 of 4    |
+| `performance/ink` | -                 | 10 of 11          |
+
+The library limits are missed at random in both builds on this computer, with single moves of up to 1.1 s
+in the old one. The library code did not change.
+
+In the ink run all time limits were met: finishing 15 ms drawn and 28 ms presented, writing 0.9 ms,
+panning 2.2 ms and pinching 11 ms (p95). The memory test "repeated work on a full page" ran out of its
+6 minutes. Of three repeats, two passed in 2.4 minutes with 1.7 and 2.3 MB, and one ran out of time
+again. The same 55 rounds were then timed step by step, twice per build: 269 and 143 s in the new build,
+238 and 207 s in the old one. No step took over 4 seconds and the rounds did not get slower. No stall
+was found, so the computer's changing speed is the likely cause, not a proven one.
+
+### Before and after
+
+The old build (`6e16ffd`) and the new one took turns, three full runs each, on the computer described
+below. It was in normal use, not idle. After the tests, CPU load was 9 to 62%, and 1.0 to 2.6 GB of
+memory was free. Every run is listed. Times are median / p95 / maximum in ms.
+
+| Target                                      | Old, runs 1 to 3                                       | New, runs 1 to 3                               | New |
+| ------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------- | --- |
+| Script per frame, writing: median 8, p95 16 | 0.4 / 2.0 / 31, 0.5 / 28 / 64, 0.6 / 27 / 60           | 0.4 / 0.7 / 11, 0.5 / 0.7 / 10, 0.5 / 0.7 / 12 | Met |
+| Pointer up to frame drawn: p95 50           | 15 / 28 / 31, 32 / 39 / 74, 30 / 37 / 76               | 10 / 13 / 22, 8 / 14 / 21, 7 / 13 / 21         | Met |
+| Same, until presented: p95 50 (provisional) | 201 / 379 / 823, 448 / 472 / 513, 452 / 474 / 534      | 18 / 24 / 821, 16 / 31 / 821, 15 / 23 / 32     | Met |
+| The two rows above, measured again: drawn   | 15 / 18 / 30, 30 / 37 / 103, 30 / 41 / 68              | 8 / 13 / 13, 8 / 13 / 22, 8 / 12 / 20          | Met |
+| Measured again: presented                   | 197 / 223 / 227, 455 / 505 / 751, 451 / 493 / 681      | 17 / 21 / 27, 16 / 22 / 41, 16 / 22 / 38       | Met |
+| Tasks over 50 ms in 60 s of writing: none   | 0, 2, 1                                                | 0, 0, 0                                        | Met |
+| Script per frame, panning: p95 16           | 0.8 / 1.1 / 4, 1.2 / 1.7 / 6, 1.3 / 1.8 / 9            | 1.3 / 1.8 / 8, 1.3 / 1.7 / 8, 1.1 / 1.7 / 6    | Met |
+| Script per frame, pinching: p95 33          | 46 / 469 / 556, 61 / 1,579 / 1,579, 78 / 1,416 / 1,416 | 5.0 / 6.8 / 11, 5.1 / 6.9 / 13, 5.2 / 7.5 / 37 | Met |
+| Largest canvas: 8 million pixels            | 8.0, 8.0, 8.0                                          | 8.0, 8.0, 8.0                                  | Met |
+| Undo, 100 strokes on a page: 10 MB          | 76.5, 76.7, 76.7                                       | 1.1, 1.1, 0.9                                  | Met |
+| Undo, 100 strokes in a typed note: 10 MB    | 88.4, 88.9, 88.9                                       | 1.7, 1.6, 1.7                                  | Met |
+| 50 rounds of work, full page: 5 MB          | 106.5, 113.2, 113.2                                    | 1.4, 1.6, 0.9                                  | Met |
+| 50 rounds of work, blank page (comparison)  | 1.6, 1.3, 1.3                                          | 1.3, 1.3, 1.3                                  | -   |
+
+Share of the time spent in pauses over 50 ms between presented frames, which has no target:
+
+| Action   | Old, runs 1 to 3 | New, runs 1 to 3 |
+| -------- | ---------------- | ---------------- |
+| Writing  | 36, 78, 76%      | 0, 0, 0%         |
+| Panning  | 0, 0, 0%         | 1, 0, 0%         |
+| Pinching | 99, 99, 100%     | 0, 0, 0%         |
+
+Canvas memory at pixel ratio 2 is 27 MB at the start (41 before), and still 61 MB at 200% zoom and 31 MB
+after scrolling away. There was one live canvas and none was left behind. No test left extra documents
+or event listeners.
+
+### A mistake in the measurement
+
+In two runs one stroke of 50 seemed to be presented after 821 ms, about when the next stroke started.
+The browser had handled that pointer up inside a frame that had already begun. The test waited for the
+following frame, which showed nothing new. The test now uses the first frame that is committed after
+the pointer up. In two recorded traces this agrees with the browser's own mark for a presented event for
+100 of 100 strokes, and the longest time was then 32 ms, not 821. The finishing test was then repeated for
+both builds. The first values stay in the table.
+
+Old and new builds use the same test file, test data and helper. Only the address differs. The helper was
+also compared with the browser's marks on both builds: 25 of 25 strokes agree in the new
+one, and 46 of 50 in two runs of the old one. The four others
+come from one run in which the old build was far behind, and their cause was not confirmed.
+
+After these measurements the eraser was corrected: a wide, fast eraser could skip strokes in an area
+enlarged to 300%. The later ink run above used the corrected build.
+
+### Limits of these results
+
+- One computer, one browser version and simulated input. The baseline runs below used the older way of
+  matching frames, as did the first full runs here.
+- "Presented" is the time the browser reports. It is not the delay between a pen and the screen, which
+  needs a real device and a camera.
+- An erase, move, Undo, remote change or zoom still draws the whole page once. On a full page the screen
+  can pause for that moment, as before. No target covers it. See F020 in [tasks.md](tasks.md).
+- Holding Space to pan can also scroll the page if nothing in the page has focus. This is older than
+  this branch and was not changed. See F021.
+
+## Ink input: baseline
+
+Branch `feat/003-ink-input-hardware-verification`, before any change to the app. These are
+the results of the old code, to compare later builds with. All input was simulated.
+**Nothing has been tested on a physical mouse, pen, tablet or touchscreen yet.**
+
+| Check                                                      | Result                                                          |
+| ---------------------------------------------------------- | --------------------------------------------------------------- |
+| `npm run check`                                            | Passed, 238 of 238 Vitest tests                                 |
+| `npm run build`                                            | Passed, entry 200.01 kB gzip                                    |
+| `npm run test:e2e -- .../ink/input-devices.spec.ts`        | 2 of 2, against the production build and the development server |
+| `npm run test:e2e -- .../performance/ink.spec.ts --headed` | 11 of 11 in each of three runs. It had no limits at that time   |
+
+### Conditions
+
+ASUS Zenbook UX3402ZA, Core i7-1260P, 16 GB RAM, Intel Iris Xe (driver 32.0.101.7088), 90 Hz
+screen, Windows 11 build 26300, power connected, balanced power plan. Playwright's Chromium
+161.0.8219.4, headed, graphics acceleration on, 1280 × 900, pixel ratio 1. The build is
+commit `6e16ffd` of `main`, served with `vite preview`, with a page of 500 strokes of 40 points.
+
+The computer was **not idle**: editors, a browser and another project's server stayed open. CPU
+load was mostly 10 to 50% after each test, with single values of 72 and 95%, and 1.3 to 3.0 GB of
+memory was free. Run 3 was about twice as fast as runs 1 and 2 in the graphics-heavy tests. Final
+builds must be compared by alternating with the baseline build, not with this table alone.
+
+### Results
+
+Times are median / p95 / maximum in ms.
+
+| Target                                      | Run 1             | Run 2            | Run 3            | Result |
+| ------------------------------------------- | ----------------- | ---------------- | ---------------- | ------ |
+| Script per frame, writing: median 8, p95 16 | 0.5 / 47 / 80     | 0.7 / 53 / 84    | 0.5 / 6 / 40     | Missed |
+| Pointer up to frame drawn: p95 50           | 37 / 52 / 72      | 36 / 46 / 89     | 21 / 28 / 46     | Missed |
+| Same, until the frame is presented          | 566 / 819 / 934   | 572 / 767 / 837  | 271 / 343 / 822  | Missed |
+| Tasks over 50 ms in 60 s of writing: none   | 23, longest 3,924 | 8, longest 3,022 | 2, longest 52    | Missed |
+| Script per frame, panning: p95 16           | 1.4 / 2.1 / 9.1   | 1.4 / 1.9 / 7.4  | 1.2 / 1.7 / 6.8  | Met    |
+| Script per frame, pinching: p95 33          | 96 / 950 / 950    | 79 / 584 / 584   | 46 / 679 / 1,129 | Missed |
+| Largest canvas: 8 million pixels            | 8.0               | 8.0              | 8.0              | Met    |
+| Undo, 100 strokes on a page: 10 MB          | 76.7              | 76.7             | 76.5             | Missed |
+| Undo, 100 strokes in a typed note: 10 MB    | 88.9              | 88.9             | 88.4             | Missed |
+| 50 rounds of work, full page: 5 MB          | 112.8             | 112.9            | 109.5            | Missed |
+| 50 rounds of work, blank page (comparison)  | 1.6               | 1.3              | 1.3              | -      |
+
+Rendered frames have no target. Time between presented frames, with the pen or finger down:
+
+| Action   | Run 1                           | Run 2                          | Run 3                            |
+| -------- | ------------------------------- | ------------------------------ | -------------------------------- |
+| Writing  | 11 / 487 / 489, 93% frozen      | 11 / 454 / 490, 93% frozen     | 11 / 22 / 325, 55% frozen        |
+| Panning  | 11 / 21 / 33, 0% frozen         | 11 / 11 / 44, 0% frozen        | 11 / 11 / 44, 0% frozen          |
+| Pinching | 53 / 2,082 / 2,082, 100% frozen | 10 / 1,891 / 1,921, 99% frozen | 289 / 1,075 / 1,899, 100% frozen |
+
+"Frozen" is the share of that time spent in pauses over 50 ms between frames.
+
+Sample counts per run: writing 78 to 413 frames in 19 strokes, finishing 50 strokes, panning 863 to
+900 frames, pinching only 13 to 20 frames in 10 seconds, because hardly any were drawn. Memory
+values are one per run.
+
+Canvas memory was the same in every run. At pixel ratio 2 it is 41 MB at the start, 61 MB at 200%
+zoom and 31 MB after scrolling away. There was one live canvas, at most two finished ones, and
+none left behind. No test left extra documents or event listeners.
+
+### What the numbers show
+
+- **The screen freezes after each finished stroke on a full page.** The app redraws all 500 strokes.
+  Its own script takes little time, but the graphics card is then busy for about 0.3 to 0.6
+  seconds, and no frame appears meanwhile. New ink stays invisible until then. A page outside the
+  app that draws the same 500 strokes froze for 270 to 490 ms in this Chromium and 345 to 560 ms in
+  Chrome 159. Drawing only one new stroke gave 11 to 13 ms in both.
+- **Script time and drawn frames hide this.** A frame counts as drawn before the graphics card has
+  finished it. The time until it is presented is therefore recorded as well.
+- **The longest tasks are waits.** In a task of 3.9 seconds the event handler ran for 49 ms. The rest
+  fits waiting for the graphics card, but the trace does not name the cause.
+- **Pinching redraws the full page for every zoom step** and shows about one to three frames a second.
+- **The memory growth is Undo.** Each step keeps a full copy of the page. The same work on a blank
+  page adds 1.3 to 1.6 MB, so there is no sign of another leak.
+
+### Limits
+
+- The browser's own long task observer reported fewer tasks than the trace (15, 5 and 1 against 23, 8
+  and 2). The table uses the trace. A separate check with three slow tasks of known length found and
+  labelled all three.
+- Saving caused no task over 50 ms. During 60 seconds of writing without a pause of 0.6 seconds, only
+  the recovery journal was written, about every 5 seconds. The document itself is saved after a pause.
+- Presentation times come from the browser. They are not the delay from pen to screen.
 
 ## Codebase cleanup
 

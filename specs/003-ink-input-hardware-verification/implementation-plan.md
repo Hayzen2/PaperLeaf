@@ -2,8 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: **Revision 3. Approved for T1 (gate G1 met). T1 starts only when you ask for it. All
-later work needs the gates in §2.**
+Status: **Revision 4. G1 and G2 are met. The software tasks T2 to T10, with T8b, are done, except the
+physical mouse row. Commits, pushes and the merge need the gates in §2.**
 
 **Goal:** Make handwriting input reliable with mouse, pen and touch, and record
 how it behaves on real devices.
@@ -28,6 +28,7 @@ Playwright (Chromium).
 - Simulated input is never recorded as a hardware result.
 - Each fix starts with a failing test, or a recorded device failure if a test
   cannot reproduce it.
+- Benchmarks run alone against production builds, and check that they reached Paperleaf.
 - Targets are never weakened, and exceptions never added, without your decision.
 
 ## Review focus
@@ -46,32 +47,38 @@ Cases that are easy to miss. Each has a test in the task named.
 
 ## 1. Files
 
-| File                                                               | Change                                                      | Tasks       |
-| ------------------------------------------------------------------ | ----------------------------------------------------------- | ----------- |
-| `src/features/ink/gestures.ts`                                     | New. Gesture rules and the one active gesture               | T2          |
-| `src/features/ink/inkStore.ts`                                     | Holds the gesture object. `drawing` is derived from it      | T3          |
-| `src/features/ink/components/InkSurface.vue`                       | Uses the gesture object, scale, keys, reuse of stroke data  | T3–T9       |
-| `src/features/ink/types.ts`                                        | `readonly` stroke data                                      | T8          |
-| `src/features/ink/drawing/geometry.ts`                             | `toSurfacePoint`, `normalizePressure`, `settlePressure`     | T6, T7      |
-| `src/features/ink/drawing/renderer.ts`, `inkSvg.ts`                | Still dots                                                  | T7          |
-| `src/features/notebooks/components/InkPageStack.vue`               | Ends the action before release. Zoom around the fingers     | T4, T5      |
-| `src/features/editor/components/DocumentEditor.vue`                | Ends the action before release                              | T4          |
-| `src/features/workspace/workspaceStore.ts`                         | `closeTab` ends the action first                            | T4          |
-| `src/features/documents/documentStore.ts`                          | Protection per source: pointer or composition               | T4          |
-| `src/features/workspace/components/WorkspaceShell.vue`             | Ends the action when hidden. `isTextTarget` moves out       | T4, T9      |
-| `src/lib/textTarget.ts`                                            | `isTextTarget`, moved without changes                       | T9          |
-| `src/features/ink/components/HandwritingToolbar.vue`               | Stylus-only button                                          | T9          |
-| `src/features/settings/components/sections/HandwritingSection.vue` | Text that matches tested devices                            | T13         |
-| `tests/e2e/support/pointer.ts`                                     | New. Simulated pen and touch through the debugging protocol | T1          |
-| `tests/unit/ink/`, `tests/integration/ink/`, `tests/e2e/ink/`      | New tests                                                   | T1–T10      |
-| `tests/e2e/performance/ink.spec.ts`                                | New. Timing and memory                                      | T1, T8, T10 |
+| File                                                                     | Change                                                      | Tasks       |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------- | ----------- |
+| `src/features/ink/gestures.ts`                                           | New. Gesture rules and the one active gesture               | T2          |
+| `src/features/ink/inkStore.ts`                                           | Holds the gesture object. `drawing` is derived from it      | T3          |
+| `src/features/ink/components/InkSurface.vue`                             | Uses the gesture object, scale, keys, reuse of stroke data  | T3–T9       |
+| `src/features/ink/types.ts`                                              | `readonly` stroke data                                      | T8          |
+| `src/features/ink/pointerInput.ts`                                       | New. `contactOf`, `toSurfacePoint` and pressure rules       | T2, T6, T7  |
+| `src/features/ink/plainStrokes.ts`                                       | New. Stroke data without Vue proxies                        | T8          |
+| `src/features/ink/drawing/geometry.ts`                                   | `replaceStrokes`, `dotPressure`                             | T7, T8      |
+| `src/features/ink/drawing/surfaceCanvas.ts`                              | New. Canvas size and view, used by both canvases            | T8b         |
+| `src/lib/usePixelRatio.ts`                                               | New. Follows the pixel ratio of the screen                  | T6          |
+| `src/features/notebooks/pageStack/inkHistory.ts`, `useInkPageRecords.ts` | Loaded pages share strokes with Undo                        | T8          |
+| `src/features/ink/drawing/renderer.ts`, `inkSvg.ts`                      | Still dots                                                  | T7          |
+| `src/features/ink/drawing/basePainter.ts`                                | New. Adds strokes or redraws all                            | T8b         |
+| `src/features/notebooks/components/InkPageStack.vue`                     | Ends the action before release. Zoom around the fingers     | T4, T5      |
+| `src/features/editor/components/DocumentEditor.vue`                      | Ends the action before release                              | T4          |
+| `src/features/workspace/workspaceStore.ts`                               | `closeTab` ends the action first                            | T4          |
+| `src/features/documents/documentStore.ts`                                | Protection per source: pointer or composition               | T4          |
+| `src/features/workspace/components/WorkspaceShell.vue`                   | Ends the action when hidden. `isTextTarget` moves out       | T4, T9      |
+| `src/lib/textTarget.ts`                                                  | `isTextTarget`, moved without changes                       | T9          |
+| `src/features/ink/components/HandwritingToolbar.vue`                     | Stylus-only button                                          | T9          |
+| `src/features/settings/components/sections/HandwritingSection.vue`       | Text that matches tested devices                            | T13         |
+| `tests/e2e/support/pointer.ts`                                           | New. Simulated pen and touch through the debugging protocol | T1          |
+| `tests/unit/ink/`, `tests/integration/ink/`, `tests/e2e/ink/`            | New tests                                                   | T1–T10      |
+| `tests/e2e/performance/ink.spec.ts`                                      | New. Timing and memory                                      | T1, T8, T10 |
 
 ## 2. Approval gates
 
 | Gate | Needed before                             | Condition                                                                                                                                 |
 | ---- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | G1   | T1                                        | **Met.** You approved the documents and Q7. This commit contains documents only                                                           |
-| G2   | T2                                        | You see the baseline. Any target that looks unrealistic is decided                                                                        |
+| G2   | T2                                        | **Met** on 2026-12-23. Baseline seen, T8b added, target for presented frames added, other targets unchanged                               |
 | G3   | The first implementation commit and push  | You approve committing and pushing code to `feat/003-ink-input-hardware-verification`. The approval for the documents does not cover code |
 | G4   | Calling the software complete             | T1 to T10 done, every criterion in spec §8.1 that can be checked before a merge passes, HW-1 recorded, no known blocking defect           |
 | G5   | Merge to `main`                           | G4, T13 done, CI green on the exact pushed commit, and your explicit approval for **Path A** or **Path B**                                |
@@ -83,14 +90,15 @@ a device becomes available, T11 and T12 run for that row, and G6 follows.
 
 ## 3. Tasks
 
-T1 to T4 run in order. T5 to T9 follow one at a time, because they change the same component.
+T1 to T4 run in order. T5 to T9, with T8b after T8, follow one at a time, because they change the same component.
 Then T10, T13 and T14. T11 and T12 run whenever a device is available: the mouse row before G4,
 the others before or after the merge.
 
 ### T1: Baseline and test tools
 
 **Files:** create `tests/e2e/support/pointer.ts`, `tests/e2e/ink/input-devices.spec.ts`,
-`tests/e2e/performance/ink.spec.ts`.
+`tests/e2e/performance/ink.spec.ts`, `tests/e2e/support/performanceTrace.ts`. Change
+`playwright.config.ts` (optional port).
 
 **Produces:**
 
@@ -115,16 +123,16 @@ export async function pointerInput(page: Page): Promise<{
 export async function storedStrokes(page: Page, pageId: string): Promise<EncodedStroke[]>
 ```
 
-- [ ] Confirm that the branch starts from current `main`. Read spec §2 again and
+- [x] Confirm that the branch starts from current `main`. Read spec §2 again and
       correct it if `main` changed.
-- [ ] Write `pointerInput` with `Input.dispatchMouseEvent` (`pointerType: 'pen'`) and
+- [x] Write `pointerInput` with `Input.dispatchMouseEvent` (`pointerType: 'pen'`) and
       `Input.dispatchTouchEvent`. The protocol has no eraser end, so unit tests and
       hardware cover that.
-- [ ] Add tests "mouse, pen and touch each draw one stroke" and "stylus-only: one
+- [x] Add tests "mouse, pen and touch each draw one stroke" and "stylus-only: one
       finger scrolls and leaves no mark". Both pass on the current code.
-- [ ] Write the performance spec from design §12. It only records results until T10.
-- [ ] Copy the production build of `main` out of the repository as the baseline build.
-- [ ] Run the performance spec three times against it. Record results, conditions and
+- [x] Write the performance spec from design §12. It only records results until T10.
+- [x] Copy the production build of `main` out of the repository as the baseline build.
+- [x] Run the performance spec three times against it. Record results, conditions and
       versions in `docs/verification.md`. Stop for G2.
 
 Run: `npm run test:e2e -- tests/e2e/ink/input-devices.spec.ts` (2 passed), then
@@ -135,10 +143,10 @@ Run: `npm run test:e2e -- tests/e2e/ink/input-devices.spec.ts` (2 passed), then
 **Files:** create `src/features/ink/gestures.ts` and `tests/unit/ink/gestures.test.ts`.
 **Produces:** the interface in design §2.1.
 
-- [ ] Failing tests, one per row or cell of: the endings table (FR-10), the overlap table
+- [x] Failing tests, one per row or cell of: the endings table (FR-10), the overlap table
       (design §4) and the start rules (FR-33). Include eraser `button: 5` and
       `buttons: 32`, barrel `button: 2`, and `contactOf` with an empty pointer type (mouse).
-- [ ] Failing tests for ownership, with a fake `protect` that records its calls:
+- [x] Failing tests for ownership, with a fake `protect` that records its calls:
   - a pen on page 2 during a touch action on page 1: calls in order are `end('discard')` for
     page 1, `protect(p1, false)`, `protect(p2, true)`, `begin` for page 2;
   - ending twice calls `end` and `protect(id, false)` once;
@@ -150,7 +158,7 @@ Run: `npm run test:e2e -- tests/e2e/ink/input-devices.spec.ts` (2 passed), then
   - an ignored touch stays ignored after the pen lifts, and a new touch beside it is ignored;
   - a primary touch, a reused number and `reset()` each forget old touches;
   - a third finger, and the finger left after a pinch, do nothing.
-- [ ] Implement `resultOf`, `contactOf` and `createGestureOwner`. `end` always runs the four
+- [x] Implement `resultOf`, `contactOf` and `createGestureOwner`. `end` always runs the four
       steps of design §2.1 in that order.
 
 Run: `npx vitest run tests/unit/ink/gestures.test.ts`.
@@ -163,7 +171,7 @@ Run: `npx vitest run tests/unit/ink/gestures.test.ts`.
 **Produces:** in `inkStore`, `gesture: GestureOwner` and `drawing: ComputedRef<boolean>`, which is
 false while panning and pinching.
 
-- [ ] Failing browser tests in `input-devices.spec.ts`:
+- [x] Failing browser tests in `input-devices.spec.ts`:
   - "a palm does not change a pen stroke", for stylus-only on and off, one and two contacts,
     before and during the stroke: 1 stored stroke from x 100 to 200, and the paper has not moved;
   - "a palm on the next page does not hide or lose the stroke";
@@ -172,7 +180,7 @@ false while panning and pinching.
   - "a pen interrupts touch on another page", for draw, erase, move, pan and pinch: page 1 is
     unchanged and page 2 has 1 stroke;
   - "hover, other buttons and barrel contact leave no mark".
-- [ ] Failing browser tests in `interruptions.spec.ts`:
+- [x] Failing browser tests in `interruptions.spec.ts`:
   - "a cancelled touch leaves no mark"; "a cancelled pen keeps the stroke";
   - "a cancelled eraser brings strokes back", "a cancelled move returns the strokes and keeps
     the selection", "a cancelled shape disappears": the save status, stored revision and Undo
@@ -180,10 +188,10 @@ false while panning and pinching.
   - "changing tool during an action affects the next one";
   - "leaving the canvas continues the stroke, and lifting outside ends it";
   - "20 strokes without a pause are all stored in order", and 20 Undo steps on a page remove them.
-- [ ] Forward all pointer events to `ink.gesture`. Keep the returned id for cleanup, frames, timers
+- [x] Forward all pointer events to `ink.gesture`. Keep the returned id for cleanup, frames, timers
       and "capture lost", and check `hasPointerCapture` first for the last one.
-- [ ] Copy the tool settings at pointer down. Set the active page only when a gesture starts.
-- [ ] Remove `cancelGesture`, `finishDrawing` and the old gesture flags.
+- [x] Copy the tool settings at pointer down. Set the active page only when a gesture starts.
+- [x] Remove `cancelGesture`, `finishDrawing` and the old gesture flags.
 
 Run: `npm run test:e2e -- tests/e2e/ink/input-devices.spec.ts tests/e2e/ink/interruptions.spec.ts`.
 
@@ -197,7 +205,7 @@ Run: `npm run test:e2e -- tests/e2e/ink/input-devices.spec.ts tests/e2e/ink/inte
 **Produces:** `interact(id: string, active: boolean, source?: 'pointer' | 'composition'): void`,
 with `'pointer'` as the default.
 
-- [ ] Failing tests in `interruptions.spec.ts`. After each, the stroke is stored, and a second
+- [x] Failing tests in `interruptions.spec.ts`. After each, the stroke is stored, and a second
       stroke can be drawn:
   - "a stroke is kept when its page leaves the view";
   - "a stroke is kept when its document tab is switched", and "closed", each for a handwritten
@@ -206,22 +214,22 @@ with `'pointer'` as the default.
   - "a stroke is journaled when the browser tab is hidden", with autosave held back;
   - "after an interrupted eraser, strokes are back, Undo works and hovering changes nothing";
   - "Space is released when the window loses focus" (S1).
-- [ ] Failing tests in `multi-tab.spec.ts`:
+- [x] Failing tests in `multi-tab.spec.ts`:
   - "a palm that lifts does not end protection";
   - "a remote change during an interrupted stroke gives a conflict with both versions";
   - "a remote change during a discarded move simply refreshes the page";
   - "a remote deletion during an interrupted stroke offers to keep it".
-- [ ] Add the calls of design §8.1 at the places named there, before the existing cleanup.
-- [ ] Failing integration tests in `documentStoreConflict.test.ts`, with a change from another
+- [x] Add the calls of design §8.1 at the places named there, before the existing cleanup.
+- [x] Failing integration tests in `documentStoreConflict.test.ts`, with a change from another
       connection while both sources are active:
   - the pointer ends first, then composition; and the other way round: the change is handled only
     after the second one, and local edits lead to a conflict with both versions;
   - ending the same source twice does not release the other;
   - with one source, everything works as before.
-- [ ] Failing browser test in `multi-tab.spec.ts`: "a stroke during text composition keeps the text
+- [x] Failing browser test in `multi-tab.spec.ts`: "a stroke during text composition keeps the text
       protected". Another test closes the editor during composition: the document is not left
       protected.
-- [ ] Change `interact` as in design §8.3 and pass `'composition'` from `DocumentEditor.vue`.
+- [x] Change `interact` as in design §8.3 and pass `'composition'` from `DocumentEditor.vue`.
 
 Run: `npm run test:e2e -- tests/e2e/ink/interruptions.spec.ts`, then
 `npm run test:e2e -- tests/e2e/workspace/multi-tab.spec.ts`, and
@@ -234,12 +242,12 @@ Run: `npm run test:e2e -- tests/e2e/ink/interruptions.spec.ts`, then
 
 **Produces:** event `zoom: [next: number, anchor?: { clientX: number; clientY: number }]`.
 
-- [ ] Failing tests: "two fingers scroll the page" in both modes (320 px drag scrolls
+- [x] Failing tests: "two fingers scroll the page" in both modes (320 px drag scrolls
       320 ± 2 px, 0 strokes); "a pinch works across two pages"; "pinch keeps the paper between
       the fingers" (at most 8 px); "a third finger leaves no mark"; "one finger draws after a
       pinch has fully ended"; "one finger after a hidden tab is not a pinch"; "a zoomed
       handwriting area pans with two fingers".
-- [ ] Scroll by the movement of the midpoint. Apply the anchor after the layout updates.
+- [x] Scroll by the movement of the midpoint. Apply the anchor after the layout updates.
 
 Run: `npm run test:e2e -- tests/e2e/ink/gestures.spec.ts`.
 
@@ -258,13 +266,13 @@ export function toSurfacePoint(
 ): { x: number; y: number }
 ```
 
-- [ ] Failing unit tests, with a canvas 800 wide in layout pixels:
+- [x] Failing unit tests, with a canvas 800 wide in layout pixels:
   - 1200 px wide on screen, zoom 1, no pan: 300 px from the left gives x = 200;
   - 1600 px wide on screen, zoom 3, pan x = 60: 660 px from the left gives x = 90;
   - the result does not depend on `devicePixelRatio`;
   - encoding and decoding changes a position by at most 0.05;
   - simplifying keeps the first and last point, and moves the line by at most 0.4.
-- [ ] Failing browser tests, start and end within 1 CSS px:
+- [x] Failing browser tests, start and end within 1 CSS px:
   - pages at 50, 100, 150 and 200%, also scaled down in a narrow window;
   - areas at document 50, 100, 150, 200% combined with area 50, 100 and 300%, with and
     without a pan offset;
@@ -272,7 +280,7 @@ export function toSurfacePoint(
     the ratio changes while the page is open;
   - "strokes keep their coordinates after zoom, paper size and spacing changes";
   - "pages show the same strokes after leaving the view".
-- [ ] Use the function in `toBlock`, and divide pan movement by the screen scale. Add a pixel
+- [x] Use the function in `toBlock`, and divide pan movement by the screen scale. Add a pixel
       ratio listener only if the S2 test fails.
 
 Run: the unit file, then `npm run test:e2e -- tests/e2e/ink/position.spec.ts`.
@@ -296,18 +304,18 @@ export function normalizePressure(
 export function settlePressure(points: StrokePoint[], reported: boolean): StrokePoint[]
 ```
 
-- [ ] Failing unit tests: mouse and touch with any value give 0.5; pen 0.3 gives 0.3; 0.004 and 0
+- [x] Failing unit tests: mouse and touch with any value give 0.5; pen 0.3 gives 0.3; 0.004 and 0
       give 0.01; 1.5 gives 1; `NaN` and `undefined` give the previous value, or 0.5; a stroke with
       only zeros ends as 0.5; a stroke with 0, 0.2, 0 ends as 0.01, 0.2, 0.01; a light point
       still has the light width after encoding and decoding.
-- [ ] Failing renderer tests: `arc` is called once for points that are all in one place, also for a
+- [x] Failing renderer tests: `arc` is called once for points that are all in one place, also for a
       stored stroke. Existing stored strokes give the same drawing calls as before.
-- [ ] Failing browser tests: "a still press leaves a visible dot" for pen, pencil and highlighter,
+- [x] Failing browser tests: "a still press leaves a visible dot" for pen, pencil and highlighter,
       pressure on and off; "a fast eraser removes every stroke it crosses"; "the eraser keeps the
       paper".
-- [ ] Browser tests for tools without coverage: highlighter transparency, shapes, and lasso
+- [x] Browser tests for tools without coverage: highlighter transparency, shapes, and lasso
       select, move and Undo.
-- [ ] Check still dots in SVG output, and fix only if missing. Use the event itself when the
+- [x] Check still dots in SVG output, and fix only if missing. Use the event itself when the
       combined event list is empty.
 
 Run: the unit files, then `npm run test:e2e -- tests/e2e/ink/tools.spec.ts`.
@@ -321,9 +329,9 @@ Run: the unit files, then `npm run test:e2e -- tests/e2e/ink/tools.spec.ts`.
 `replaceStrokes(current: readonly EncodedStroke[], changed: ReadonlyMap<string, InkStroke | null>, added?: readonly InkStroke[]): EncodedStroke[]`.
 `null` removes a stroke.
 
-- [ ] Failing unit tests: unchanged strokes are the same objects; a moved stroke is a new object
+- [x] Failing unit tests: unchanged strokes are the same objects; a moved stroke is a new object
       with the same id, and the old one is unchanged; frozen input raises no error.
-- [ ] Integration tests. The first uses frozen data. The others use data that is not frozen:
+- [x] Integration tests. The first uses frozen data. The others use data that is not frozen:
   - 200 steps of draw, erase and move, then all Undo, all Redo, and new edits after a partial Undo:
     every state equals a copy made earlier. Unchanged strokes are shared across all steps. Step 201
     drops the oldest;
@@ -334,14 +342,49 @@ Run: the unit files, then `npm run test:e2e -- tests/e2e/ink/tools.spec.ts`.
     strokes after several edits;
   - a discarded action writes nothing, and a page released from memory reloads its strokes;
   - a change from another connection gives a conflict and keeps the stroke for recovery.
-- [ ] Failing browser tests in the performance spec, named "memory": 100 short strokes on a full page
+- [x] Failing browser tests in the performance spec, named "memory": 100 short strokes on a full page
       add at most 10 MB, on a page and in a typed note.
-- [ ] Make stroke data `readonly`. Apply `toRaw` to the list and to each stroke
+- [x] Make stroke data `readonly`. Apply `toRaw` to the list and to each stroke
       before reusing them, and create every new list with `replaceStrokes`. Keep decoded strokes
       in a map for the current list only, and clear it on unmount.
 
 Run: `npx vitest run tests/unit/ink tests/integration/ink`, then
 `npm run test:e2e -- tests/e2e/performance/ink.spec.ts --grep "memory" --headed`.
+
+### T8b: Drawing only what changed (K16, K17)
+
+**Files:** `InkSurface.vue`, `inkStore.ts`; create `src/features/ink/drawing/basePainter.ts`,
+`tests/unit/ink/basePainter.test.ts`, `tests/e2e/ink/rendering.spec.ts`.
+
+**Produces:** `createBasePainter()` with `paint(canvas, view, strokes, dark, hidden?)`, which decides
+between adding strokes and a complete redraw, and `forget()`.
+
+- [x] Failing unit tests with a recorded drawing context: an added stroke draws only itself; erased,
+      moved, reordered, hidden or replaced strokes, and each change of size, zoom, pan, theme or canvas,
+      redraw everything; the same input draws nothing.
+- [x] Failing browser tests:
+  - "added strokes match a complete redraw" for pen, pencil, highlighter over ink and shapes, with
+    pressure on and off, in both themes: 0 different pixels;
+  - "a finished stroke is visible in every frame";
+  - "a pinch does not redraw per step", counted in drawing calls, on a page and in an area;
+  - "the page is sharp after a pinch", also when a pen interrupts it, and the pen draws within 1 px.
+- [x] Use the painter in `InkSurface.vue`, erase at most once per frame, and scale during a pinch.
+- [x] Measure NFR-2, NFR-3 and NFR-4 again. If a target is still missed, report it.
+
+Run: the unit file, `npm run test:e2e -- tests/e2e/ink/rendering.spec.ts`, then the performance spec
+alone.
+
+### Changes made during T2 to T9
+
+- **Entry chunk.** The first version was 1.28 kB larger, over the limit. Helpers that only the surface
+  uses moved out of `gestures.ts`, `geometry.ts` and `renderer.ts` into modules that load with it.
+- **Undo after a restart.** With a handwritten note open at startup, the text editor could finish
+  loading after the page view and take over Ctrl+Z. The older fault is fixed in `DocumentEditor.vue`,
+  because "Undo works" is part of these tests.
+- **Repeated work.** Sharing strokes alone left 15.1 MB after 50 rounds. Pages are read again on each
+  tab change, so `InkHistory.share` was added.
+- **Hidden areas.** Handwriting areas far outside the view kept the memory of one canvas. Fixed with T8b.
+- **Tests.** `multi-tab.spec.ts` needs the development server for one test, which imports a source file.
 
 ### T9: Keys, wheel and toolbar (K11, K13)
 
@@ -350,7 +393,7 @@ Run: `npx vitest run tests/unit/ink tests/integration/ink`, then
 
 **Produces:** `isTextTarget(target: EventTarget | null): boolean`, moved without changes.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - "keys in text fields and dialogs do not touch selected strokes": Backspace, Delete and Escape in
     the note title, the search dialog, a library rename and an open dialog without a text field;
   - "one Ctrl + wheel step zooms once": a page goes from 100% to 110%, and over an area only the area
@@ -358,22 +401,22 @@ Run: `npx vitest run tests/unit/ink tests/integration/ink`, then
   - "stylus-only is visible in the toolbar": a button named "Stylus only" with `aria-pressed`, at 320,
     768 and 1280 px, in each dock position and both themes, usable by keyboard;
   - "the toolbar does not move during an action".
-- [ ] Ignore selection keys in text fields, dialogs and surfaces that are not current.
-- [ ] Add the button to `HandwritingToolbar.vue` with the existing `ToolButton`. Compare light and dark
+- [x] Ignore selection keys in text fields, dialogs and surfaces that are not current.
+- [x] Add the button to `HandwritingToolbar.vue` with the existing `ToolButton`. Compare light and dark
       screenshots by eye.
 
 Run: `npm run test:e2e -- tests/e2e/ink/toolbar.spec.ts tests/e2e/notebooks/handwriting.spec.ts`.
 
 ### T10: Regression and performance
 
-- [ ] Turn on the NFR limits in the performance spec. Run old and new builds alternately, three times
+- [x] Turn on the NFR limits in the performance spec. Run old and new builds alternately, three times
       each, as in design §12.
-- [ ] If a target is missed, profile and report. The target stays until you decide.
-- [ ] Run, one after the other:
+- [x] If a target is missed, profile and report. The target stays until you decide.
+- [x] Run, one after the other:
       `npm run test:e2e -- tests/e2e/ink/input-devices.spec.ts tests/e2e/ink/interruptions.spec.ts tests/e2e/ink/gestures.spec.ts tests/e2e/ink/position.spec.ts tests/e2e/ink/tools.spec.ts tests/e2e/ink/toolbar.spec.ts`,
       then
       `npm run test:e2e -- tests/e2e/notebooks/handwriting.spec.ts tests/e2e/notebooks/notebooks.spec.ts tests/e2e/workspace/multi-tab.spec.ts tests/e2e/workspace/responsive.spec.ts`.
-- [ ] `npm run check` and `npm run build`. Compare the entry chunk size.
+- [x] `npm run check` and `npm run build`. Compare the entry chunk size.
 
 ### T11: Hardware verification
 
@@ -404,22 +447,22 @@ repeat the first group of specs in T10.
 
 ### T13: Documentation and diagrams
 
-- [ ] `docs/verification.md`: automated results, measurements, hardware results and what is pending.
-- [ ] `docs/architecture.md`, `docs/requirements.md` and `docs/codebase-guide.md`: the new module and
+- [x] `docs/verification.md`: automated results, measurements, hardware results and what is pending.
+- [x] `docs/architecture.md`, `docs/requirements.md` and `docs/codebase-guide.md`: the new module and
       tested capabilities.
-- [ ] `docs/tasks.md`:
+- [x] `docs/tasks.md`:
   - F003: software results, links and the list of pending hardware tests. Correct the directory name
     for this specification. Do not check the box before G6;
   - F006: replace "real-device checks from F003" with "the software part of F003. Its claims are limited
     to devices tested in F003".
-- [ ] README and `HandwritingSection.vue`: claim only tested devices.
-- [ ] Update `handwriting-flow` and `performance-memory-architecture` with Archify, as in
+- [x] README and `HandwritingSection.vue`: claim only tested devices.
+- [x] Update `handwriting-flow` and `performance-memory-architecture` with Archify, as in
       `docs/diagrams/README.md`. Check the other two named in design §14.
 
 ### T14: Review, CI and merge
 
 - [ ] Check every row of §4 against its evidence.
-- [ ] Remove test output and the baseline build. Stop servers and browsers started for testing.
+- [x] Remove test output and the baseline build. Stop servers and browsers started for testing.
 - [ ] After G3, commit per task and push.
 - [ ] Check CI for the pushed commit: `gh run list --commit <sha>` and `gh run view <id>`. Record the
       commit and result.
@@ -447,6 +490,8 @@ repeat the first group of specs in T10.
 | FR-19               | AC-9                | D6           | K8, S2  | E11                 | T6          | coordinates (unit), position                        | M11, M12, M14   |
 | FR-20, FR-21        | AC-10               | D6           | —       | —                   | T6, T8      | position, strokePersistence                         | M12, M13        |
 | FR-22, FR-23        | AC-11               | D12          | S3, K14 | —                   | T7, T10     | tools, handwriting, notebooks                       | M4, M5, M6, M17 |
+| FR-38               | AC-27               | D18          | K16     | —                   | T8b         | basePainter (unit), rendering, performance/ink      | M1, M4          |
+| FR-39               | AC-28               | D19          | K17     | E14, E15            | T8b         | rendering, performance/ink                          | M10             |
 | FR-24               | AC-12               | D9           | K11     | —                   | T9          | toolbar                                             | M6              |
 | FR-25               | AC-13               | D11          | —       | —                   | T9          | toolbar, responsive                                 | M17             |
 | FR-26               | AC-14               | D10          | K13     | —                   | T9          | toolbar                                             | M11             |
@@ -489,12 +534,12 @@ K14 has no task until it is judged on physical hardware.
 
 ## 5. Readiness
 
-| Part                                  | Ready                                      |
-| ------------------------------------- | ------------------------------------------ |
-| Baseline (T1)                         | Yes. Approved, waiting for you to start it |
-| Software (T2 to T10)                  | After G2. Committing code also needs G3    |
-| Mouse verification                    | Yes, after T9                              |
-| Connected tablet and laptop screen    | Depends on Q2. Optional                    |
-| Phone or tablet, active stylus, Wacom | Pending. No device available               |
-| Merging as Path B                     | Possible after G5                          |
-| Completing F003 (Path A)              | Not possible until R3, R4 and R5 pass      |
+| Part                                  | Ready                                 |
+| ------------------------------------- | ------------------------------------- |
+| Baseline (T1)                         | Done                                  |
+| Software (T2 to T10, T8b)             | Done. Committing code needs G3        |
+| Mouse verification                    | Yes, after T9                         |
+| Connected tablet and laptop screen    | Depends on Q2. Optional               |
+| Phone or tablet, active stylus, Wacom | Pending. No device available          |
+| Merging as Path B                     | Possible after G5                     |
+| Completing F003 (Path A)              | Not possible until R3, R4 and R5 pass |
