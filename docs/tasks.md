@@ -172,12 +172,11 @@ be finished first; completed features (C-numbers) are already in place.
     pressure rules, shared Undo data and drawing only what changed. Checked
     with simulated input; see [verification.md](verification.md).
   - Pending: every physical device. Simulated input does not count.
-    - R1, mouse in Chrome: required before the software part is complete and
-      before a merge as Path B.
-    - R3 phone or tablet, R4 active stylus with pressure, R5 Wacom tablet:
-      required before this feature is complete.
+    - R1 mouse in Chrome, R3 phone or tablet, R4 active stylus with pressure
+      and R5 Wacom tablet: required before this feature is complete. A merge
+      as Path B needs software verification, CI and approval only.
     - Also not measured: the delay from pen to screen.
-  - Specification (revision 4):
+  - Specification (revision 5):
     [spec](../specs/003-ink-input-hardware-verification/spec.md),
     [design](../specs/003-ink-input-hardware-verification/design.md) and
     [implementation plan](../specs/003-ink-input-hardware-verification/implementation-plan.md).

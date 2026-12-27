@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: **Revision 4. G1 and G2 are met. The software tasks T2 to T10, with T8b, are done, except the
+Status: **Revision 5. G1 and G2 are met. The software tasks T2 to T10, with T8b, are done, except the
 physical mouse row. Commits, pushes and the merge need the gates in §2.**
 
 **Goal:** Make handwriting input reliable with mouse, pen and touch, and record
@@ -80,19 +80,18 @@ Cases that are easy to miss. Each has a test in the task named.
 | G1   | T1                                        | **Met.** You approved the documents and Q7. This commit contains documents only                                                           |
 | G2   | T2                                        | **Met** on 2026-12-23. Baseline seen, T8b added, target for presented frames added, other targets unchanged                               |
 | G3   | The first implementation commit and push  | You approve committing and pushing code to `feat/003-ink-input-hardware-verification`. The approval for the documents does not cover code |
-| G4   | Calling the software complete             | T1 to T10 done, every criterion in spec §8.1 that can be checked before a merge passes, HW-1 recorded, no known blocking defect           |
+| G4   | Calling the software complete             | T1 to T10 done, every criterion in spec §8.1 that can be checked before a merge passes, no known blocking defect. HW-1 is not needed      |
 | G5   | Merge to `main`                           | G4, T13 done, CI green on the exact pushed commit, and your explicit approval for **Path A** or **Path B**                                |
-| G6   | Checking F003 in `docs/tasks.md` (Path A) | HW-2, HW-3 and HW-4 pass (AC-18), CI green on `main` after the merge, and your approval                                                   |
+| G6   | Checking F003 in `docs/tasks.md` (Path A) | HW-1 to HW-4 pass (AC-18), CI green on `main` after the merge, and your approval                                                          |
 
 **Path A:** G5, then G6 with all hardware results. **Path B:** G5 with hardware pending. F003
-stays unchecked, its entry lists the pending rows R3, R4 and R5, and other features go on. When
+stays unchecked, its entry lists the pending rows R1 and R3 to R5, and other features go on. When
 a device becomes available, T11 and T12 run for that row, and G6 follows.
 
 ## 3. Tasks
 
 T1 to T4 run in order. T5 to T9, with T8b after T8, follow one at a time, because they change the same component.
-Then T10, T13 and T14. T11 and T12 run whenever a device is available: the mouse row before G4,
-the others before or after the merge.
+Then T10, T13 and T14. T11 and T12 run whenever a device is available, before or after the merge.
 
 ### T1: Baseline and test tools
 
@@ -424,7 +423,8 @@ Needed: a production build, a clean browser profile, and a camera for pen and ha
 devices you can use. Nothing has to be bought.
 
 - [ ] Record exact models, drivers and versions in the matrix (design §9).
-- [ ] Mouse (R1) before G4.
+- [ ] Mouse (R1), before G6. Mouse input automated through Windows is recorded in
+      `docs/verification.md`, but does not count here.
 - [ ] The connected tablet (R7), if you can use its pen. The laptop screen (R8), if it is a touchscreen.
 - [ ] R3, R4 and R5 when devices are available. Otherwise they stay Pending.
 - [ ] Keep videos outside the repository. Record file names and small cropped screenshots only, with no
@@ -463,7 +463,7 @@ repeat the first group of specs in T10.
 
 - [ ] Check every row of §4 against its evidence.
 - [x] Remove test output and the baseline build. Stop servers and browsers started for testing.
-- [ ] After G3, commit per task and push.
+- [x] After G3, commit per task and push.
 - [ ] Check CI for the pushed commit: `gh run list --commit <sha>` and `gh run view <id>`. Record the
       commit and result.
 - [ ] Open a pull request that says Path A or Path B and lists pending tests. Never merge before G5.
@@ -534,12 +534,12 @@ K14 has no task until it is judged on physical hardware.
 
 ## 5. Readiness
 
-| Part                                  | Ready                                 |
-| ------------------------------------- | ------------------------------------- |
-| Baseline (T1)                         | Done                                  |
-| Software (T2 to T10, T8b)             | Done. Committing code needs G3        |
-| Mouse verification                    | Yes, after T9                         |
-| Connected tablet and laptop screen    | Depends on Q2. Optional               |
-| Phone or tablet, active stylus, Wacom | Pending. No device available          |
-| Merging as Path B                     | Possible after G5                     |
-| Completing F003 (Path A)              | Not possible until R3, R4 and R5 pass |
+| Part                                  | Ready                                |
+| ------------------------------------- | ------------------------------------ |
+| Baseline (T1)                         | Done                                 |
+| Software (T2 to T10, T8b)             | Done, committed and pushed           |
+| Mouse verification                    | Pending. Needs a person. Not for G5  |
+| Connected tablet and laptop screen    | Depends on Q2. Optional              |
+| Phone or tablet, active stylus, Wacom | Pending. No device available         |
+| Merging as Path B                     | Possible after G5                    |
+| Completing F003 (Path A)              | Not possible until R1, R3 to R5 pass |

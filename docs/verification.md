@@ -49,8 +49,8 @@ In the ink run all time limits were met: finishing 15 ms drawn and 28 ms present
 panning 2.2 ms and pinching 11 ms (p95). The memory test "repeated work on a full page" ran out of its
 6 minutes. Of three repeats, two passed in 2.4 minutes with 1.7 and 2.3 MB, and one ran out of time
 again. The same 55 rounds were then timed step by step, twice per build: 269 and 143 s in the new build,
-238 and 207 s in the old one. No step took over 4 seconds and the rounds did not get slower. No stall
-was found, so the computer's changing speed is the likely cause, not a proven one.
+238 and 207 s in the old one. No step took over 4 seconds and the rounds did not get slower. See
+"The test that ran out of time" below for what was found later.
 
 ### Before and after
 
@@ -98,10 +98,91 @@ both builds. The first values stay in the table.
 Old and new builds use the same test file, test data and helper. Only the address differs. The helper was
 also compared with the browser's marks on both builds: 25 of 25 strokes agree in the new
 one, and 46 of 50 in two runs of the old one. The four others
-come from one run in which the old build was far behind, and their cause was not confirmed.
+come from one run in which the old build was far behind. "The four unmatched strokes" below explains them.
 
 After these measurements the eraser was corrected: a wide, fast eraser could skip strokes in an area
 enlarged to 300%. The later ink run above used the corrected build.
+
+### Mouse input automated through Windows
+
+**This is not a physical test.** A script sent mouse and keyboard input through the Windows `SendInput`
+function to Chrome 159.0.8154.113 with a new, empty profile, a 1400 × 840 window at 200% scaling and the
+production build. The browser received it as trusted mouse events. No person held a mouse or judged the
+result, so the mouse row R1 in the hardware matrix stays pending.
+
+| Scenario                      | Result | Notes                                                                                  |
+| ----------------------------- | ------ | -------------------------------------------------------------------------------------- |
+| M1 Slow and fast writing      | Passed | 35 strokes, then 20 undone one by one                                                  |
+| M3 Dots and short strokes     | Passed | All 20 drawn and stored                                                                |
+| M4 Tools and themes           | Passed | Same ink in light and dark. How it looks was not judged by a person                    |
+| M5 Eraser, Undo and Redo      | Passed | No eraser end on a mouse                                                               |
+| M6 Lasso, and keys elsewhere  | Passed | Only the circled stroke moved. Found a fault in Rename, see below                      |
+| M7 Leaving the page or window | Passed | Alt+Tab during a stroke, 5 times. No stroke got stuck                                  |
+| M11 Zoom and scroll           | Passed | Ink within 0.7 px of the pointer at 50, 100, 150 and 200%                              |
+| M12 Resizing, paper size      | Passed | Within 0.5 px. No second screen was available                                          |
+| M13 Moving between pages      | Passed | Every stroke stayed on its page                                                        |
+| M14 Zoomed typed note         | Passed | Within 0.6 px, also with the area at 300%. Used 70%: the zoom buttons cannot reach 75% |
+| M15 Save and reopen           | Passed | Same pixels after a reload and after restarting Chrome                                 |
+| M16 Change in another window  | Passed | The conflict was shown and both versions kept. The other window used simulated input   |
+| M17 Toolbar sizes and docks   | Passed | Page widths 1283, 771 and 500 px. Chrome windows cannot be 320 px wide                 |
+| M18 Hover and other buttons   | Passed | No marks from hovering, or from the right and middle buttons                           |
+
+M4, M6, M13 and M14 first stopped. For M4, M13 and M14 the cause was a mistake in the script: a color
+threshold, waiting for a page that was not drawn yet, a zoom of 75% and waiting for a missing label. They
+passed after the script was corrected. The app was not changed.
+
+M6 stopped at a real fault, which is **still open**. Rename in the right-click menu of the library tree
+opens the name field without focus, so typing does nothing until the field is clicked. Delete can then act on
+the item and not on the name. The old build does the same, with and without selected strokes, so it is
+older than this branch. The rest of M6 was completed by clicking the field first.
+
+### The test that ran out of time
+
+"Memory after repeated work on a full page" has a limit of 6 minutes and had reached it in 2 of 4 runs.
+The limits were not changed.
+
+- The unchanged test then passed 4 of 4 times, in 1.6 to 2.5 minutes, adding 0.8 to 1.5 MB (limit 5).
+- Four runs of the same 55 rounds with every step timed took 71, 90, 90 and 115 s. Measuring the memory
+  took about 0.7 s of that, so the test itself adds no delay. No step stalled.
+- 20 rounds were timed with extra load on the computer, one run each:
+
+| Extra load                    | New build | Old build |
+| ----------------------------- | --------- | --------- |
+| None                          | 22 s      | 81 s      |
+| 12 processes using the CPU    | 52 s      | 92 s      |
+| Another window using graphics | 54 s      | 104 s     |
+
+The same build needs 2.4 times as long when something else uses the computer. This points to competition for
+the computer, not to a fault in the app or the test: there is no stall, no memory growth, and the new
+build was faster than the old one under each load. **It is not proven.** The timeout did not happen
+again, and neither load alone was enough to reach 6 minutes. Each round draws the full page several times,
+which makes the test sensitive to load. See F020 in [tasks.md](tasks.md).
+
+### The four unmatched strokes
+
+The comparison was wrong, not the measurement. It took the first event the browser reported as
+presented after the commit. When the old build is far behind, that report can belong to an older frame that was still
+waiting. The recorded data of the first run was not kept, so the situation was created again with shorter
+pauses and extra graphics load. The time was then compared with the browser's own record for that exact pointer up.
+
+| Run (25 strokes each)         | Helper has a time | Same as the browser's record | Same as the earlier comparison | Presented, median |
+| ----------------------------- | ----------------- | ---------------------------- | ------------------------------ | ----------------- |
+| Old, 800 ms pauses            | 25                | 25 of 25                     | 25                             | 506 ms            |
+| Old, 800 ms, graphics load    | 25                | 25 of 25                     | 25                             | 608 ms            |
+| New, 800 ms, graphics load    | 25                | 25 of 25                     | 25                             | 18 ms             |
+| Old, 250 ms                   | 24                | 24 of 24                     | 10                             | 532 ms            |
+| Old, 250 ms, graphics load    | 23                | 23 of 23                     | 12                             | 503 ms            |
+| New, 250 ms, graphics load    | 25                | 25 of 25                     | 25                             | 15 ms             |
+| Old, no pauses, graphics load | 4                 | 4 of 4                       | 1                              | 2,719 ms          |
+
+Every time the helper gave is right. What remains uncertain:
+
+- The original four strokes could not be examined again. The same kind of mismatch was reproduced, not
+  those strokes.
+- 24 strokes, all in the old build, have no time, because their frame was not presented before the recording
+  ended. The real times are longer, so the old build's values in such runs are too good.
+- A stroke without a time is counted in the result but not in the percentiles. The test fails if more than
+  2 of 50 are missing.
 
 ### Limits of these results
 

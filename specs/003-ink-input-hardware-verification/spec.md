@@ -1,6 +1,6 @@
 # F003: Ink Input and Hardware Verification — Specification
 
-Status: **Revision 4. Approved for the software tasks (gate G2 met on 2026-12-23). Hardware
+Status: **Revision 5. Approved for the software tasks (gate G2 met on 2026-12-23). Hardware
 verification is pending. Commits, pushes and the merge need separate approval.**
 Backlog entry: [docs/tasks.md](../../docs/tasks.md) (F003, formerly F011).
 Companion documents: [design.md](design.md) (how it works, the hardware matrix
@@ -9,6 +9,12 @@ and the manual test procedures) and
 
 Identifiers (FR, NFR, HW, E, AC, K, S, Q) belong to F003. References to other
 specifications are written as "F001 FR-15".
+
+### Changes in revision 5
+
+- Path B no longer needs a test with a physical mouse, because no one can do it now. It needs
+  successful software verification and CI. HW-1 moves to Path A and stays pending. No target or
+  other criterion changes.
 
 ### Changes in revision 4
 
@@ -377,7 +383,7 @@ position index repair and equal-position rebalancing (F002). F003 adds none.
 
 | ID   | Category                                                  | Needed for                                  |
 | ---- | --------------------------------------------------------- | ------------------------------------------- |
-| HW-1 | Desktop mouse                                             | Software completion and full completion     |
+| HW-1 | Desktop mouse                                             | Full completion                             |
 | HW-2 | Phone or tablet with a touchscreen                        | Full completion                             |
 | HW-3 | Pressure-sensitive active stylus on a touchscreen         | Full completion                             |
 | HW-4 | Wacom pen tablet with pressure (no screen)                | Full completion                             |
@@ -520,8 +526,8 @@ digitizers carry the name of a tablet driver. So:
 
 ### 8.2 Physical hardware
 
-- **AC-18** HW-2, HW-3 and HW-4 have recorded results for every scenario that applies, and
-  no blocking defect remains. HW-1 is recorded before software completion. (FR-31)
+- **AC-18** HW-1 to HW-4 have recorded results for every scenario that applies, and no
+  blocking defect remains. Automated input, also through Windows, never counts. (FR-31)
 
 A **blocking** defect loses or changes the user's writing, leaves unintended marks
 that the app could prevent, misplaces ink or leaves input stuck. Other defects may
@@ -529,10 +535,10 @@ remain only if the user accepts them.
 
 ## 9. Completion
 
-| Path                     | Conditions                                                                                               | Result                                                                                                                   |
-| ------------------------ | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| **A. Complete**          | All of §8.1 and §8.2                                                                                     | F003 is checked in `docs/tasks.md`                                                                                       |
-| **B. Software complete** | All of §8.1 and HW-1. No known blocking defect on any device that was tested. HW-2, HW-3 or HW-4 pending | May be committed, pushed and merged with your explicit approval. F003 **stays unchecked**, with the pending tests listed |
+| Path                     | Conditions                                                                                                | Result                                                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **A. Complete**          | All of §8.1 and §8.2                                                                                      | F003 is checked in `docs/tasks.md`                                                                                       |
+| **B. Software complete** | All of §8.1, with CI green on the exact commit. No known blocking defect. HW-1 to HW-4 may all be pending | May be committed, pushed and merged with your explicit approval. F003 **stays unchecked**, with the pending tests listed |
 
 - Path B can become Path A later by running the pending tests. A defect found then gets
   its own fix and pull request.
