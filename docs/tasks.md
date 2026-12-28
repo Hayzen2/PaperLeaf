@@ -176,7 +176,7 @@ be finished first; completed features (C-numbers) are already in place.
       and R5 Wacom tablet: required before this feature is complete. A merge
       as Path B needs software verification, CI and approval only.
     - Also not measured: the delay from pen to screen.
-  - Specification (revision 5):
+  - Specification (revision 6, waiting for review):
     [spec](../specs/003-ink-input-hardware-verification/spec.md),
     [design](../specs/003-ink-input-hardware-verification/design.md) and
     [implementation plan](../specs/003-ink-input-hardware-verification/implementation-plan.md).
@@ -282,6 +282,8 @@ be finished first; completed features (C-numbers) are already in place.
   - Built: a rename in the library tree stays open, with the typed name and
     caret, when its item is moved or changed in this or another tab. See
     [verification](verification.md#rename-interrupted-by-a-move).
+  - Built: Rename from a menu puts the focus in the name field, so typing and
+    Delete change the name and not the item.
   - Problem: when another tab trashes the item, the rename ends and the typed
     name is dropped without a message.
   - Not verified: text being composed with an input method (IME), for example
@@ -302,22 +304,45 @@ be finished first; completed features (C-numbers) are already in place.
   - Depends on: none.
 
 - [ ] **F020: Faster Redraw of Full Pages**
-  - Problem: erasing, moving, Undo, Redo, a change from another tab and the end
-    of a zoom draw every stroke of the page again. With 500 strokes the screen
-    can pause while that happens. Writing and pinching are not affected.
-  - Planned: measure these actions on a full page, agree on a target, then draw
-    only what changed where the result stays identical.
+  - Built: erasing, moving, Undo, Redo and changes from another tab redraw only
+    the changed areas, with the same pixels as a complete redraw. A moved
+    selection follows the pointer as one picture. Zooming with keys or the
+    wheel stretches the picture and draws it once after a pause.
+  - Built: Undo and Redo copy stored pictures of the ink, at most 8 MB per
+    window. Every edit, also the end of a move, is exact in its first frame.
+  - Verified with 500 strokes in three runs: erasing with its Undo and Redo takes
+    at most 24 ms (p95, limit 50). Undo and Redo of moving about 50 strokes take
+    at most 42 ms (p95, limit 75). See
+    [verification](verification.md#exact-ink-after-every-edit).
+  - Problem: the exact end of a move of about 50 strokes misses its limit of
+    75 ms in some runs, with up to 117 ms (p95). The performance test then fails,
+    and it stays that way.
+  - Built as an experiment: a WebGL renderer, off by default and not in normal
+    builds. In three runs every limit was met, with at most 54 ms (p95) for the end
+    of a move. Its ink edges look slightly different. See
+    [verification](verification.md#webgl-as-an-experiment).
+  - Accepted on condition: its look and about 9.5 MB of memory, if handwriting stays
+    consistent and the memory stays limited.
+  - Verified with both renderers: steady ink in every frame, lost graphics contexts,
+    and the complete test suites. The slowest actions were traced to Windows, the
+    graphics driver and the browser. On a busy computer single moves and their Undo
+    or Redo later took up to 504 ms. Those were not traced. On a quiet one all limits are met.
+  - Pending before it can be the default: Safari, other graphics cards and a real
+    pen. None is available for automated tests. See the
+    [checks that could not be done](verification.md#webgl-as-an-experiment).
+  - Still drawn completely: zoom, size, theme and pixel ratio changes.
+  - Built with F003 on its branch and not merged. Checked with simulated input.
   - Depends on: none. The targets for handwriting in F003 stay as they are.
 
-- [ ] **F021: Space Scrolls While Panning**
-  - Problem: holding Space to pan a handwriting area also scrolls the page when
-    nothing in the page has focus. The fault is older than F003 and also on
-    `main`.
-  - Planned: stop the browser's own scrolling only while Space pans an area, so
-    that Space still works in text, buttons and for reading, with a browser test.
+- [x] **F021: Space Scrolls While Panning**
+  - Built: Space pans a handwriting area without scrolling the page or pressing
+    a focused button, and ends when it is released or the window loses focus. It
+    works as usual in text, dialogs and on buttons, and away from the area. See
+    [verification](verification.md#faster-ink-edits-space-and-rename).
+  - Built with F003 on its branch and not merged.
   - Depends on: none.
 
-**Total: 21 backlog features; 11 completed features.**
+**Total: 21 backlog features, 3 of them done (F001, F002, F021); 11 completed features.**
 
 Schema changes (F001, F002, F009, F010, F011) must ship with a versioned, transactional,
 idempotent migration and a matching backup upgrade. Storage errors, privacy

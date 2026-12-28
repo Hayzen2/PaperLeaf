@@ -78,7 +78,7 @@
       "type": "backend",
       "label": "Ink canvases",
       "sublabel": "pages near the view",
-      "explanation": "A base canvas holds finished strokes and a live canvas the active one. A new stroke is drawn over the base canvas; it is drawn completely only when strokes or the view change. Decoded strokes are kept for the strokes on screen only, and Undo steps share the packed data of unchanged strokes. Handwritten page stacks mount canvases only within one screen of the view, release page data beyond five screens, and give only the active page a live canvas (8 MP cap per canvas).",
+      "explanation": "A base canvas holds finished strokes and a live canvas the active one. A new stroke is drawn over the base canvas, and an edit redraws only the changed areas. Undo and redo copy stored pictures of these areas, which share about 8 MB per window and are released when the view changes. The experimental WebGL renderer, off by default, uses one shared surface instead, about 9.5 MB with its texture and buffers. The page is drawn completely only when the view changes. Decoded strokes are kept for the strokes on screen only, and Undo steps share the packed data of unchanged strokes. Handwritten page stacks mount canvases only within one screen of the view, release page data beyond five screens, and give only the active page a live canvas (8 MP cap per canvas).",
       "pos": [556, 460],
       "size": [180, 64]
     },

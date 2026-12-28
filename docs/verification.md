@@ -10,6 +10,675 @@ Test files moved in the codebase cleanup below. Older sections keep the paths
 that were used when their results were recorded. The current layout is in the
 [codebase guide](codebase-guide.md).
 
+## Faster ink edits, Space and Rename
+
+Same branch, before the merge. Compared with commit `1ce52f1` ("old"). The fixes for Space and Rename are
+approved. The build described here did not meet the limit for moving
+reliably. The [last part](#exact-ink-after-every-edit) describes the current build, which still
+misses it at times, and a prototype that meets it. F020 stays open. All input was simulated.
+**Physical mouse, pen, tablet and touchscreen tests are still pending.**
+
+| Check                                                                      | Result                                                       |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `npm run check`                                                            | Passed, 408 of 408 Vitest tests                              |
+| `npm run build`                                                            | Passed, entry 200.96 kB gzip (limit 201.01)                  |
+| `tree-rename.spec.ts` and all `tests/e2e/ink/*.spec.ts`, production build  | 125 of 125                                                   |
+| All `tests/e2e/ink/*.spec.ts` again, with two new tests                    | 107 of 107                                                   |
+| `performance/ink-edits.spec.ts --headed`, 500 strokes, before the pictures | **1 of 3 runs passed.** Erasing passed in all, moving in one |
+| `partial-redraw.spec.ts --headed`, graphics acceleration on                | 13 of 13, no different pixel                                 |
+| `notebooks/*.spec.ts` and `visual.spec.ts`, production build               | 15 of 15                                                     |
+| `library.spec.ts` and `library-bulk.spec.ts`, production build             | 26 of 26                                                     |
+| `multi-tab.spec.ts`, development server                                    | 36 of 36                                                     |
+| `performance/ink.spec.ts --headed`, existing limits unchanged              | 11 of 11                                                     |
+
+The full Playwright suite was not run, because only these areas changed.
+
+### Causes and fixes
+
+- **Rename.** While a menu closes, it keeps the focus inside and takes it back at once. About 0.3 s
+  later it gives the focus to the row in the tree, where Delete moves the item to the Trash. The name
+  field now takes the focus after the menu has let go, and the menu no longer returns it to the row. The
+  "More actions" menu had the same fault. F2 was right already. Seven of the first eight new tests failed on
+  the old build. Trashing the item by mistake is one of them.
+- **Space.** Nothing cancelled the scrolling that browsers do for Space. It is now cancelled only when the
+  pointer is over a handwriting area that can be panned. A focused button is no longer pressed when
+  Space is released after a pan, and losing the window focus ends the pan. Four of the six tests failed on the
+  old build. In text, Space now only types. Before, it also started a pan.
+- **Slow edits.** Each edit drew the whole page again. One complete redraw of 500 strokes took about 270 ms, of
+  which the app used 13. The rest is the browser painting some 20,000 short pieces of ink.
+
+### Drawing only what changed
+
+The painter compares the strokes on the canvas with the new list, clears the area around the difference
+and draws every stroke that touches it again, in order. A moved selection is one picture that follows the
+pointer. Zooming with keys or the wheel stretches the picture and draws it sharply after a pause of 120 ms.
+Unchanged strokes from another tab are recognized, so they are not drawn again.
+
+| One redraw of 500 strokes                          | Total  | App only | Decision                                        |
+| -------------------------------------------------- | ------ | -------- | ----------------------------------------------- |
+| Everything, as before                              | 273 ms | 13 ms    | Kept for size, zoom, theme and new stroke order |
+| Changed area, sending all strokes                  | 12 ms  | 4 ms     | -                                               |
+| Changed area, sending the 10 strokes that touch it | 7 ms   | 0.2 ms   | Chosen                                          |
+| Canvas in main memory                              | 54 ms  | 50 ms    | Blocks the page and doubles the canvas memory   |
+| One path per stroke                                | 68 ms  | 1 ms     | Changes how strokes look                        |
+| Filled outlines                                    | 79 ms  | 21 ms    | Changes how strokes look, can leave holes       |
+
+**Same picture.** The tests erase, move, undo, redo and change strokes from another tab, with overlapping
+pen, pencil and highlighter, in both themes and zoomed, and compare every pixel with a complete redraw. With an
+area made too small on purpose, these four tests fail.
+
+### Before and after
+
+Two production builds, the same test file, headed, on the computer described in the baseline below. Median / p95 /
+maximum in ms until the browser reports the frame as presented. The old and new builds ran in turn. Rounds 1 and 2 ran
+one after the other, round 3 later, when the computer was slower.
+
+| 500 strokes of 40 points                  | Old, 1          | New, 1          | Old, 2          | New, 2          | Old, 3              | New, 3          |
+| ----------------------------------------- | --------------- | --------------- | --------------- | --------------- | ------------------- | --------------- |
+| Erase, first stroke gone                  | 208 / 289 / 289 | 9 / 24 / 24     | 214 / 259 / 259 | 9 / 23 / 23     | 735 / 1,011 / 1,067 | 9 / 23 / 23     |
+| Erase, eraser lifted                      | 14 / 186 / 197  | 19 / 20 / 20    | 15 / 163 / 164  | 19 / 20 / 20    | 15 / 617 / 625      | 19 / 19 / 19    |
+| Undo erase                                | 194 / 250 / 255 | 11 / 24 / 24    | 180 / 196 / 232 | 11 / 24 / 24    | 650 / 1,209 / 1,209 | 13 / 24 / 24    |
+| Redo erase                                | 189 / 206 / 217 | 10 / 23 / 23    | 183 / 194 / 198 | 9 / 19 / 24     | 681 / 771 / 786     | 13 / 23 / 24    |
+| Lasso moving, pointer to frame            | 35 / 57 / 211   | 10 / 11 / 22    | 35 / 54 / 189   | 11 / 11 / 22    | 155 / 358 / 966     | 11 / 11 / 22    |
+| Lasso move finished, 50 strokes           | 204 / 225 / 342 | 30 / 41 / 41    | 209 / 238 / 302 | 30 / 31 / 40    | 938 / 1,729 / 1,729 | 41 / 51 / 52    |
+| Undo that move                            | 175 / 184 / 184 | 28 / 33 / 38    | 220 / 240 / 251 | 29 / 36 / 37    | 664 / 796 / 798     | 32 / 46 / 59    |
+| Zoom, first picture (soft in new)         | 179 / 199 / 222 | 15 / 23 / 23    | 188 / 209 / 248 | 13 / 18 / 22    | 689 / 937 / 980     | 17 / 23 / 23    |
+| Zoom, sharp drawing itself                | 178 / 197 / 221 | 181 / 300 / 335 | 187 / 208 / 246 | 200 / 227 / 232 | 687 / 935 / 978     | 239 / 316 / 341 |
+| Change from another tab, from its drawing | 200 / 264 / 264 | 9 / 13 / 13     | 199 / 419 / 419 | 4 / 8 / 8       | -                   | -               |
+
+Each value has 20 samples, except 240 for lasso moving and 8 for another tab. At most one event per row and run had no
+matching frame. Those are not in the percentiles.
+
+These runs were made while other programs were in use. The controlled runs below decide about the limits.
+
+- **Erase, Undo and Redo of an erase stay below 50 ms (p95) in every run.**
+- **Moving about 50 strokes does not always.** One more run of the new build alone, on a busy computer, gave
+  63 / 85 / 85 for the move and 61 / 111 / 270 for its Undo. A complete redraw took 515 ms in that run.
+- **The sharp picture after zooming comes later than before**, by the pause of 120 ms. In exchange, the
+  zoom shows at once, and several steps cause one drawing instead of one each.
+- Tasks over 50 ms: none in the new build. The old one had 1 of 264 ms in round 1, none in round 2 and 9 in round 3.
+
+| Larger pages, 8 samples  | Old, 1,000    | New, 1,000 | Old, 2,000    | New, 2,000 |
+| ------------------------ | ------------- | ---------- | ------------- | ---------- |
+| Erase, first stroke gone | 1,088 / 1,743 | 14 / 32    | 1,829 / 2,847 | 18 / 26    |
+| Erase, eraser lifted     | 1,461 / 2,483 | 19 / 24    | 2,211 / 2,929 | 18 / 29    |
+| Undo erase               | 1,168 / 1,741 | 22 / 50    | 1,775 / 1,799 | 23 / 39    |
+| Redo erase               | 906 / 1,248   | 20 / 28    | 1,782 / 2,296 | 20 / 47    |
+| Lasso move finished      | 1,048 / 1,310 | 129 / 153  | 2,150 / 2,251 | 229 / 307  |
+| Undo that move           | 898 / 998     | 132 / 158  | 1,749 / 1,827 | 273 / 408  |
+| Redo that move           | 1,202 / 1,526 | 130 / 152  | 1,746 / 1,961 | 272 / 368  |
+
+These pages have no limit. One controlled run per build. Median / maximum in ms. The selection grows with
+the page, to about a tenth of its strokes. With 2,000 strokes, each sharp drawing after a zoom is still one
+task of 58 to 118 ms, as in the old build.
+
+An earlier run of the larger pages showed a single "eraser lifted" time of 1.5 and 2.9 s in the new build, and similar
+ones in the old. There the eraser had met strokes that were already gone, so there was no result to wait for. The test
+now uses untouched strokes and checks that each gesture erases something, and these values are gone in both builds.
+
+### Controlled runs
+
+Three runs per build, in the order old, new, new, old, old, new. Each started only when the processor load was
+below 15% (measured 9 to 14%). No other test, server or build of this project was running. **Chrome, Edge and the
+editor stayed open**, because they were in use, so the computer was quiet but not empty. Median / p95 / maximum in ms until
+the frame is presented, 20 samples each.
+
+| 500 strokes                           | Limit (p95)  | Old, 1              | Old, 2          | Old, 3          | New, 1       | New, 2           | New, 3           |
+| ------------------------------------- | ------------ | ------------------- | --------------- | --------------- | ------------ | ---------------- | ---------------- |
+| Erase, first stroke gone              | 50, required | 194 / 376 / 384     | 168 / 195 / 195 | 163 / 225 / 225 | 9 / 23 / 51  | 9 / 23 / 53      | 9 / 23 / 28      |
+| Erase, eraser lifted                  | 50, required | 12 / 308 / 331      | 16 / 131 / 131  | 14 / 142 / 152  | 20 / 20 / 20 | 20 / 20 / 20     | 19 / 20 / 20     |
+| Undo erase                            | 50, required | 438 / 731 / 941     | 162 / 176 / 185 | 164 / 177 / 200 | 11 / 24 / 24 | 8 / 24 / 24      | 14 / 23 / 27     |
+| Redo erase                            | 50, required | 461 / 598 / 962     | 159 / 170 / 171 | 286 / 315 / 334 | 9 / 23 / 23  | 11 / 23 / 23     | 10 / 24 / 24     |
+| Lasso move finished, about 50 strokes | 75           | 863 / 1,748 / 1,953 | 309 / 565 / 609 | 334 / 575 / 598 | 30 / 31 / 31 | 31 / 42 / 42     | 41 / **52** / 52 |
+| Undo that move                        | 75           | 461 / 1,123 / 1,123 | 280 / 298 / 311 | 438 / 508 / 860 | 40 / 47 / 53 | 41 / **62** / 62 | 42 / 48 / 53     |
+| Redo that move                        | 75           | 447 / 531 / 798     | 286 / 327 / 348 | 422 / 447 / 456 | 42 / 49 / 52 | 46 / **56** / 59 | 41 / 47 / 47     |
+| Zoom, first picture                   | -            | 453 / 493 / 574     | 299 / 332 / 340 | 445 / 460 / 462 | 18 / 24 / 26 | 17 / 24 / 33     | 16 / 21 / 24     |
+
+- **Erasing meets its limit in every run.** The performance test now enforces it. The old build misses it.
+- **Moving did not meet 50 ms reliably.** The highest p95 is 62 ms here. The limit was then set to 75 ms, see below.
+- Heap added by 60 erases with Undo: 0.6 MB old, 0.5 MB new, in every run.
+
+### What is left in a move
+
+The app itself needs about 2.5 ms: it finds the difference, draws 60 strokes for 46 selected ones and decodes
+nothing again. The rest is painting in the browser, plus 10 to 20 ms until any frame is shown. Each
+stroke consists of about 40 short curves.
+
+| Painting only, median in ms                           | Moved 40 px across | 60 px down | 150 px across, 100 down | 300 px both ways |
+| ----------------------------------------------------- | ------------------ | ---------- | ----------------------- | ---------------- |
+| End of a move, now: one box                           | 25                 | 27         | 36                      | 76               |
+| One box per stroke                                    | 30                 | 33         | 46                      | 104              |
+| Only the moved strokes, the least possible            | 22                 | 20         | 23                      | 40               |
+| Undo, now: one box around both places if they overlap | 24                 | 27         | 46                      | 77               |
+| Undo, two boxes in one pass                           | 31                 | 33         | 48                      | 115              |
+| Undo, two boxes one after the other                   | 42                 | 39         | 41                      | 76               |
+
+- **The columns cannot be compared with each other.** The computer became slower during this test: the same
+  strokes took 22 ms at the start and 40 at the end. This is also why the runs above differ.
+- **The box does include the way between both places** when they overlap. Separating them helps in one of the
+  distances, by 10%, and makes a short move much slower, because strokes on both sides are drawn twice. Not changed.
+- **A copy of the selection's picture** needs almost no time, but differs from drawn ink by up to 5 of 255 at
+  whole pixels and up to 182 between them. Used later, followed by an exact drawing.
+- **Straight lines instead of curves** take 8 ms instead of 24 for 48 strokes, and 53 instead of 223 for the whole
+  page. They change soft edges by up to 97 of 255, and large curves look slightly angular. Everything would look a little
+  different, so this needs a decision and was not done.
+
+When a move ends, the ink is already visible at its new place, so this wait shows only in Undo and Redo.
+
+### Verification of the final limits
+
+The approved limits are 50 ms (p95) for erasing and 75 ms (p95) for moving about 50 strokes. The test enforces both. Three
+isolated runs were made under the conditions above, with the same build as before. After two of them failed, three
+more were made while the use of the graphics card by other programs was recorded. All six are listed.
+
+| p95 in ms, new build          | Limit | Run 1   | Run 2   | Run 3 | Check 1 | Check 2 | Check 3 |
+| ----------------------------- | ----- | ------- | ------- | ----- | ------- | ------- | ------- |
+| Erase, Undo and Redo, highest | 50    | 23      | 26      | 24    | 24      | 24      | 24      |
+| Move finished                 | 75    | **152** | **106** | 53    | 75      | 75      | **85**  |
+| Undo that move                | 75    | **128** | **139** | 48    | **100** | **86**  | **141** |
+| Redo that move                | 75    | **99**  | **143** | 49    | **77**  | **78**  | **77**  |
+| Complete redraw, median       | -     | 459     | 492     | 307   | 434     | 439     | 435     |
+| Undo of a move, median        | -     | 77      | 83      | 43    | 69      | 69      | 62      |
+
+- **Erasing passes in every run. Moving passes in 1 of the 3 runs, and in none of the 3 checks.**
+- **The app does the same work each time.** In all 13 runs of this build with 500 strokes, the median of a move, its Undo
+  and its Redo was 9 to 19% of a complete redraw in the same run. A complete redraw itself took from 181 to 515 ms.
+- When a complete redraw took 332 ms or less, every move stayed below 75 ms. At 434 ms or more, every run missed it somewhere.
+- **Why the speed changes** was found later, see [Exact ink after every edit](#exact-ink-after-every-edit). Other programs used about 4% of the graphics card (median, 16% at p95) in the
+  recorded runs, so they do not explain it. Processor load before each run was 12 to 15%.
+- The limits in milliseconds stay. The share of a complete redraw is only used to understand a result.
+
+### Exact ink after every edit
+
+This part came after the runs above. An earlier version showed moved ink as it had been carried and drew it exactly
+0.4 seconds later. That was fast, but **not approved, and it is removed**. The current build draws every edit
+exactly in its first frame. Undo and Redo copy stored pictures, with at most 8 MB per window, which is approved. See
+[design.md](../specs/003-ink-input-hardware-verification/design.md), §6.4 and §6.5.
+
+**Result.** Erasing, Undo and Redo meet their limits. **The exact end of a move does not meet 75 ms reliably with
+Canvas 2D.** An isolated WebGL prototype met it. Its successor is an experimental part of the app, off by
+default, see [WebGL as an experiment](#webgl-as-an-experiment).
+
+**What takes the time.** One processor thread of the browser's graphics process cuts every short curve into
+triangles. The speed changes with the processor: the same page took 1.2 to 1.5 times as long on this laptop's slow
+cores as on its fast ones.
+
+**Three runs of each build in turn, 500 strokes.** Median / p95 / maximum in ms until the browser reports the frame as
+presented. Production builds, headed. Every sample is included.
+
+| Action                                    | Limit | Canvas 2D, current build                                    | WebGL prototype                            |
+| ----------------------------------------- | ----- | ----------------------------------------------------------- | ------------------------------------------ |
+| _First feedback:_ ink follows the pointer | -     | 11 / 11 / 22, 10 / 11 / 33, 10 / 11 / 33                    | 11 / 11 / 43, 11 / 11 / 33, 10 / 11 / 50   |
+| _Exact picture:_ move by 40 px            | 75    | 30 / 41 / 41, 47 / 52 / 63, 42 / 60 / 62                    | 19 / 30 / 30, 15 / 28 / 30, 17 / 26 / 30   |
+| Move to other places                      | 75    | 40 / 53 / 73, 47 / 74 / 75, 51 / **115** / 129              | 19 / 30 / 30, 18 / 24 / 29, 18 / 23 / 29   |
+| Move of 50 crossing strokes               | 75    | 49 / 63 / 63, 48 / 63 / 63, 62 / **116** / 116              | 18 / 29 / 29, 18 / 30 / 30, 17 / 28 / 28   |
+| Move of 50, mixed tools                   | 75    | 47 / 74 / 74, 48 / 61 / 61, 74 / **117** / 117              | 18 / 30 / 30, 26 / 32 / 32, 24 / 30 / 30   |
+| Move of 100 crossing strokes              | 75    | 63 / **86** / 86, 95 / **150** / 150, 102 / **137** / 137   | 29 / 33 / 33, 18 / 28 / 28, 19 / 28 / 28   |
+| Move of 100, mixed tools                  | 75    | 64 / **115** / 115, 102 / **151** / 151, 96 / **146** / 146 | 18 / 37 / 37, 18 / 35 / 35, 18 / 26 / 26   |
+| Move at pixel ratio 2                     | -     | 45 / 65 / 65, 57 / 118 / 118, 67 / 132 / 132                | 19 / 30 / 30, 18 / 28 / 28, 17 / 30 / 30   |
+| Undo of the 40 px move                    | 75    | 15 / 23 / 108, 18 / 27 / 29, 21 / 28 / 46                   | 10 / 23 / 558, 14 / 24 / 169, 17 / 24 / 35 |
+| Redo of the 40 px move                    | 75    | 15 / 23 / 23, 20 / 25 / 30, 20 / 31 / 33                    | 14 / 23 / 24, 11 / 17 / 23, 16 / 23 / 23   |
+| Undo or Redo, other pages, highest p95    | 75    | 42                                                          | 40                                         |
+| Undo or Redo at pixel ratio 2, highest    | -     | 121                                                         | 27                                         |
+| Erase, first stroke gone                  | 50    | 8 / 24 / 31, 10 / 23 / 39, 10 / 23 / 41                     | 7 / 11 / 13, 8 / 23 / 24, 10 / 24 / 24     |
+| Erase, eraser lifted                      | 50    | 18 / 19 / 20, 13 / 19 / 24, 13 / 20 / **2,485**             | 19 / 20 / 120, 14 / 18 / 19, 11 / 19 / 22  |
+| Undo or Redo of an erase, highest p95     | 50    | 24                                                          | 24                                         |
+| Sharp redraw after a zoom, median and p95 | -     | 192 / 207, 247 / 308, 276 / 315                             | 10 / 22, 8 / 22, 11 / 22                   |
+
+Each run has 240 samples for the first feedback, 32 for moves to other places, 16 for the other pages and pixel ratio 2, and 20 for
+everything else. The processor load before the runs was 25, 50 and 62% for the prototype and 32, 61 and 63% for the current build, because
+another project's tests were running. The limit is meant
+for about 50 strokes. With 50, Canvas 2D passes two of three runs and is close to the limit even then. The rows with 100
+strokes were measured first, because the test selected twice as many on crowded pages. Both sizes are now in the
+test, with the same limit. In three earlier
+runs of the current build the move by 40 px had a p95 of 85, 74 and 52. Two runs of the prototype before these, on a computer so
+busy that tests ran out of time, had p95 values of up to 104 ms and are not in the table.
+
+**Ways to draw the exact end of a move with Canvas 2D.** Measured alone, on two pages and two moves. Add 10 to 20 ms for the frame.
+
+| Way                                                            | Median, p95     | Difference to a complete redraw                                                                                          |
+| -------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Draw the changed area (current)                                | 75-120, 116-134 | None                                                                                                                     |
+| Copy free parts, draw only the crossings (squares of 32)       | 80-197, 130-212 | None. Slower, because long strokes cross many squares                                                                    |
+| Stored background, draw only the moved strokes on it           | 54-56, 61-74    | Up to 6 of 255, and wrong as soon as other ink belongs on top                                                            |
+| Draw in main memory, then copy                                 | 28-42, 37-58    | None to itself, but 26% of the ink pixels differ from today's look. Blocks the page, 107 to 131 ms for a full redraw     |
+| Groups of overlapping strokes, draw only groups with moved ink | Calculated      | Exact, but 60 to 106 strokes of 500 must still be drawn, and up to 287 on crowded pages. That is 0 to 26% fewer than now |
+
+**The prototype**
+
+- Every edit equals its own complete redraw, pixel by pixel: 12 of 12 tests for light and dark, zoomed, over and
+  under other colors, pencil and highlighter.
+- A complete redraw of 500 strokes took 14 to 24 ms, with 2 to 3 ms of page code, and 114 ms the first time. Canvas 2D took 507 to 766 ms.
+- After the graphics context was taken away, Canvas 2D drew the page at once, with exactly its own look.
+- Without graphics hardware it is slower than Canvas 2D: 549 to 963 ms instead of 216 to 384.
+- The handwriting chunk grows from 48.9 to 52.1 kB gzip, and the entry chunk stays within its limit (200.98 of 201.01 kB).
+
+**How its ink differs from today's**, with 60 strokes per tool, as seen on the paper. Values are of 255.
+
+| Tool              | Pixels that differ by more than 8 | Mean difference | Largest |
+| ----------------- | --------------------------------- | --------------- | ------- |
+| Pen with pressure | 32%                               | 6.7             | 66      |
+| Pen, one width    | 40%                               | 8.2             | 63      |
+| Pencil            | 45%                               | 9.1             | 81      |
+| Highlighter       | 1% light, 4% dark                 | 0.7 to 0.9      | 52      |
+| Shape             | 20%                               | 4.5             | 58      |
+| Dot               | 22%, slightly smaller             | 7.0             | 98      |
+
+These are soft edge pixels. At six times the size the two look almost the same, but they are not equal. The change at
+the moment the pen is lifted, from the live stroke to the finished one, is not larger than today.
+
+**Memory, three separate kinds.** After 30 moves and 45 Undos and Redos on one full page.
+
+| Kind                                                   | Canvas 2D, current build        | WebGL prototype                     |
+| ------------------------------------------------------ | ------------------------------- | ----------------------------------- |
+| Estimated: page canvases                               | 7.1 MB                          | 7.1 MB                              |
+| Estimated: stored pictures, or the shared WebGL canvas | **7.7 MB, never more than 8.0** | 4.2 MB, and about 5 MB inside WebGL |
+| Estimated: after the document was closed               | 0                               | 4.2 MB (kept for the window)        |
+| Measured: JavaScript heap, opened and after the edits  | 12.9 and 20.0 MB                | 13.4 and 17.0 MB                    |
+| Measured: graphics process, private memory             | 162 to 205 MB                   | 157 to 172 MB                       |
+| Measured: graphics memory of that process              | 144 to 168 MB                   | 131 to 135 MB                       |
+| Measured: both after closing the document              | 180 and 112 MB                  | 156 and 99 MB                       |
+
+The graphics process belongs to the whole browser and keeps freed memory for a while, so its values are larger than the canvases
+and change by some 10 MB without any edit. One measurement per build.
+
+**Stored pictures cannot be stale.** A picture is used only where exactly the same stroke objects, in the same order, must show.
+Tests compare the page with a complete redraw after other edits, Undo, Redo, a change from another tab and a change of window size, zoom,
+theme and pixel ratio, and check that switching and closing documents gives the memory back.
+
+**Outliers and long tasks**
+
+- **A single Undo after up to 683 ms**, in most runs but not in all. In the traced cases Chromium asks the graphics driver for information once (`GetDawnInfo`), about two
+  minutes after it starts, and its graphics thread waits 225 to 522 ms for the answer. It happens on an empty page too, in both builds, and only
+  shows when an edit falls into that moment. The app cannot prevent it.
+- **Long tasks while erasing.** In traces they lasted 52 to 133 ms but used 1 to 16 ms of processor time. The page
+  was waiting for the processor, twice in garbage collection. Saving took 56 to 61 ms, a known exception.
+- **One frame after 2,485 ms while erasing** in the last run, without a long task on the page. It happened with 0.6 GB of free memory. Its
+  cause was not recorded. In a separate trace a task of 1,949 ms used 6 ms of processor time, so waiting for the computer is likely.
+- **A stroke right after a move** waits for the exact drawing of the move, so it is as late as that.
+
+**How often.** One traced run per build with 300 edits, 500 strokes. Recording makes both a little slower. No sample is left out.
+
+| Action                    | Samples | Canvas 2D: p95, maximum, over 75 ms | Prototype: p95, maximum, over 75 ms |
+| ------------------------- | ------- | ----------------------------------- | ----------------------------------- |
+| Move by 40 px             | 60      | 114, 150, **56**                    | 38, 50, 0                           |
+| Undo                      | 120     | 45, 67, 0                           | 40, 238, 2                          |
+| Redo                      | 60      | 45, 97, 1                           | 32, 58, 0                           |
+| Erase                     | 40      | 19, 41, 0                           | 23, 38, 0                           |
+| Stroke right after a move | 20      | 84, 107, 7                          | 39, 42, 0                           |
+
+In five earlier rounds of erasing the script aimed below the visible page and erased nothing. Those rounds have no result to wait for and
+are not counted.
+
+**Larger pages**
+
+No limit applies. One run per build, median / p95 in ms, 8 to 16 samples, so p95 is the maximum.
+
+| Action                    | 1,000, Canvas 2D | 1,000, prototype | 2,000, Canvas 2D | 2,000, prototype |
+| ------------------------- | ---------------- | ---------------- | ---------------- | ---------------- |
+| Move by 40 px             | 182 / 228        | 19 / 27          | 333 / 367        | 28 / 39          |
+| Move to other places      | 217 / 327        | 25 / 30          | 340 / 605        | 26 / 40          |
+| Undo of those moves       | 46 / 77          | 21 / 28          | 39 / 72          | 27 / 34          |
+| Redo of those moves       | 44 / 70          | 20 / 30          | 54 / 164         | 27 / 69          |
+| Erase, eraser lifted      | 17 / 25          | 15 / 19          | 17 / 36          | 16 / 21          |
+| Undo of an erase          | 26 / 125         | 15 / 34          | 29 / 58          | 19 / 25          |
+| Redo of an erase          | 21 / 364         | 13 / 19          | 21 / 113         | 19 / 29          |
+| Sharp redraw after a zoom | 1,154 / 1,373    | 13 / 22          | 2,281 / 2,536    | 13 / 32          |
+
+**Checks of the current build**
+
+Another project's browser tests ran most of the time, and free memory was at times below 1 GB. Many tests then ran out of
+time and were repeated. A repeated test counts as passed only if it passed without a change to the app.
+
+| Check                                                                       | Result                                                                                                 |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `npm run check`                                                             | Passed, 426 of 426 Vitest tests. Two earlier runs had 13 and 3 failures under load, which passed alone |
+| `npm run build`                                                             | Passed, entry 200.96 kB gzip (limit 201.01), handwriting chunk 48.9 kB                                 |
+| All `tests/e2e/ink/*.spec.ts`                                               | 112 of 124, then the other 12 in repeated runs                                                         |
+| `moved-ink.spec.ts` and `partial-redraw.spec.ts`, headed, every pixel equal | 29 of 30, then the zoom test below                                                                     |
+| All `notebooks/*.spec.ts`                                                   | 12 of 12                                                                                               |
+| `tree-rename.spec.ts` and `visual.spec.ts`                                  | 23 of 23                                                                                               |
+| `multi-tab.spec.ts`                                                         | 32 of 36, then the other 4 in repeated runs                                                            |
+| `performance/ink.spec.ts --headed`                                          | 11 of 11                                                                                               |
+| `performance/ink-edits.spec.ts --headed`                                    | **Fails** for the end of a move, see the table. All other limits pass                                  |
+
+- The slowest pixel and position tests need 26 to 30 seconds on this computer under load, which is their time limit. They
+  passed in a copy with a longer limit. When the computer was quieter, all 26 tests of
+  `position.spec.ts` and `partial-redraw.spec.ts` passed with the normal limit.
+- "Zooming in steps draws the page once" sent its key presses from outside the browser. Under load they came more than
+  120 ms apart, so the app rightly drew between them. The test now sends them from the page. What it expects did not change.
+- "Large notebook revalidates only loaded pages" failed under load, as in the runs before. Alone it passed twice on this build and twice
+  on `1ce52f1`, with the same three documents read.
+
+### WebGL as an experiment
+
+The prototype above was rebuilt as an experimental part of the app. It is **off by default** and not in normal
+production builds. These results come from the app itself, with the time for drawing, copying and
+showing the picture included. How it works is in
+[design.md](../specs/003-ink-input-hardware-verification/design.md), §6.5.
+
+**Result.** All limits were met in all three isolated runs, 13 of 13 tests each. Canvas 2D, run once right after them,
+passed 8 of 13: the five tests for moving 50 or 100 strokes failed, with 96 to 193 ms (p95).
+
+**Three runs with 500 strokes.** Median / p95 / maximum in ms until the browser reports the frame as presented.
+Experimental production build, headed, Intel Iris Xe, 90 Hz. Every sample is included.
+
+| Action                                   | Limit | WebGL, runs 1 to 3                            | Canvas 2D, one run  |
+| ---------------------------------------- | ----- | --------------------------------------------- | ------------------- |
+| Ink follows the pointer                  | -     | 10 / 11 / 11, 10 / 11 / 21, 10 / 11 / 11      | 10 / 11 / 95        |
+| Erase, first stroke gone                 | 50    | 9 / 18 / 55, 11 / 25 / 59, 11 / 24 / 50       | 13 / 24 / 24        |
+| Erase, eraser lifted                     | 50    | 18 / 18 / 29, 19 / 19 / 19, 19 / 20 / 20      | 18 / 19 / 19        |
+| Undo of an erase                         | 50    | 17 / 23 / 47, 14 / 24 / 29, 11 / 24 / 24      | 14 / 22 / 28        |
+| Redo of an erase                         | 50    | 14 / 17 / 18, 19 / 24 / 41, 10 / 19 / 24      | 12 / 19 / 22        |
+| Move by 40 px                            | 75    | 18 / 19 / 29, 19 / 30 / 30, 19 / 30 / 30      | 53 / 62 / 63        |
+| Undo of it                               | 75    | 16 / 24 / 30, 22 / 37 / **173**, 18 / 24 / 34 | 24 / 44 / **250**   |
+| Redo of it                               | 75    | 15 / 19 / 24, 17 / 28 / 37, 19 / 24 / 24      | 17 / 25 / 30        |
+| Move to other places                     | 75    | 19 / 30 / 43, 26 / 38 / 49, 19 / 29 / 43      | 62 / **96** / 96    |
+| Move of 50 crossing strokes              | 75    | 19 / 43 / 43, 19 / 42 / 42, 19 / 43 / 43      | 85 / **118** / 118  |
+| Move of 50, mixed tools                  | 75    | 19 / 54 / 54, 19 / 43 / 43, 19 / 43 / 43      | 85 / **118** / 118  |
+| Move of 100 crossing strokes             | 75    | 26 / 51 / 51, 19 / 43 / 43, 19 / 42 / 42      | 119 / **185** / 185 |
+| Move of 100, mixed tools                 | 75    | 28 / 39 / 39, 19 / 43 / 43, 19 / 44 / 44      | 118 / **193** / 193 |
+| Undo or Redo of these moves, highest p95 | 75    | 55, 41, 36                                    | 47                  |
+| Move at pixel ratio 2                    | -     | 18 / 54 / 54, 19 / 52 / 52, 19 / 54 / 54      | 81 / 134 / 134      |
+
+With 16 samples the p95 is the maximum. The first move after opening a page is usually the slow one, with 42 to
+54 ms.
+
+**Larger pages.** No limit applies. Highest p95 of the three WebGL runs, and of the one Canvas 2D run, in ms.
+
+| Action                         | 1,000, WebGL | 1,000, Canvas 2D | 2,000, WebGL | 2,000, Canvas 2D |
+| ------------------------------ | ------------ | ---------------- | ------------ | ---------------- |
+| Move of 100 or 200 strokes     | **143**      | 353              | 54           | 467              |
+| Undo or Redo of it             | 53           | 42               | 43           | 52               |
+| Move by 40 px                  | 30           | 173              | 40           | 251              |
+| Undo or Redo of the 40 px move | **661**      | 45               | 57           | 41               |
+| Erase, eraser lifted           | 19           | 19               | 52           | 29               |
+| Undo or Redo of an erase       | 52           | 104              | 42           | 41               |
+
+**Outliers.** Nothing is left out.
+
+- **Moves on pages with 500 strokes:** 1 of 1,044 times was over 75 ms, an Undo with 173 ms. **Erasing:** 3 of 240 were over
+  50 ms, with 50, 55 and 59 ms, one per run and always the first stroke of an erase.
+- One Redo took 661 ms and one Undo 173 ms, although the page needed at most 16 ms. One zoom took 1,101 ms, with a task of
+  898 ms on the page. These runs were not traced. [Later traces](#where-the-slowest-actions-come-from) caught the same kinds.
+- The slowest first move on 1,000 strokes took 143 ms, in the run with the busiest processor.
+- Other programs used the processor. Its load at the end of each test was 28 to 90% in run 1, 12 to 56% in run 2 and
+  12 to 64% in run 3, with 0.8 to 2.6 GB of free memory. For Canvas 2D it was 12 to 33%, so load does not explain its slower moves.
+- For 5 of 48 first strokes of an erase on larger pages the exact time was not known. They are not in the numbers.
+
+#### Where the slowest actions come from
+
+The same edits were repeated for several minutes and every process of the browser was traced: 443 actions with 500 strokes
+and 396 with 1,000, all with WebGL. Windows was also asked every 50 ms what the thread of the page was doing. Other programs
+used 70 to 96% of the processor and about 0.8 GB of memory was free, so the times are worse than in the benchmark. Recording adds to them.
+
+| Slowest cause of an action over 75 ms                              | 500 | 1,000 | Longest  | Whose time                                       |
+| ------------------------------------------------------------------ | --- | ----- | -------- | ------------------------------------------------ |
+| Windows call that puts the picture on the screen (`Present`)       | 4   | 2     | 4,126 ms | Windows and graphics driver, 1 to 3 ms processor |
+| Windows call that asks for the screen timing                       | 1   | 1     | 291 ms   | Windows                                          |
+| Thread of the page stopped                                         | 1   | -     | 730 ms   | Windows, 9 ms processor. Exact reason not proven |
+| Graphics thread stopped                                            | 1   | -     | 300 ms   | Windows, 6 ms processor                          |
+| Garbage collection, or code that runs again after a pause          | 2   | -     | 157 ms   | JavaScript engine, about 60 ms processor         |
+| Browser paints the page, mostly text and buttons after a zoom step | 6   | 21    | 115 ms   | Graphics process, 15 to 45 ms. Not ink           |
+| Several small parts                                                | 2   | 4     | 91 ms    | -                                                |
+
+- **The late Undo and Redo.** An Undo took 1,315 ms and the Redo behind it 1,085 ms. About two minutes after its start,
+  Chromium asked the graphics driver for information (`CollectDawnInfo`, 828 ms), and a `Present` of 575 ms followed. The
+  page used 8 and 6 ms.
+- **The app is not needed for it.** An empty page that only changes the color of a box had `Present` calls of 1,273 and
+  610 ms among 714.
+- **The late zoom.** In an earlier trace four handlers of the page took 180 to 877 ms with 5 to 10 ms of processor time. Nothing had been
+  sent to the graphics card yet, and no garbage collection ran, while other threads went on. In the later run Windows
+  reported the thread as waiting inside the system, not for a processor. Memory being read back from disk is likely, because
+  Windows read 3,000 to 11,000 pages per second, but a test page that only used memory did not show it in 75 seconds.
+- **No upload of data and no WebGL call** was the reason for any slow action. One wait of the page for the graphics process
+  (`WaitForToken`) happened during a `Present`, in a task of the browser without page code.
+- **Nothing was changed in the app,** because no cause was in it. Limits and samples are unchanged.
+- **Canvas 2D in the same trace:** 142 of 267 actions needed more than 60 ms of real processor time in the graphics
+  process, up to 1.7 seconds for a zoom. Those are the curves that WebGL avoids.
+
+**Other work with WebGL**, `performance/ink.spec.ts`: page code while writing 0.9 ms per frame (p95), a
+finished stroke on the screen after 24 ms (limit 50), panning 1.6 ms, pinching 6.8 ms and no long task in a minute of
+writing. At first 9 of 11 passed. The two canvas memory tests expected no canvas outside the page, but WebGL
+keeps two. The tests now require exactly these two and still none for Canvas 2D. Repeated, both pass
+with both renderers.
+
+**Memory.** 180 edits on a page of 500 strokes, then scrolling and switching documents. One run per build.
+
+| Kind                                                    | Canvas 2D           | WebGL               |
+| ------------------------------------------------------- | ------------------- | ------------------- |
+| Calculated: page canvases                               | 3.6 to 6.8 MB       | 3.4 to 6.8 MB       |
+| Calculated: stored pictures                             | 7.3 MB, 7.6 at most | None                |
+| Calculated: shared surface                              | None                | 4.0 MB              |
+| Calculated: texture and buffer                          | None                | 1.0 and 0.25 MB     |
+| Measured by the browser: its second copy of the surface | None                | 4.0 MB              |
+| **Together, without page canvases**                     | **At most 8 MB**    | **About 9.5 MB**    |
+| Measured: heap when opened, after 180 edits, at the end | 13.6, 22.4, 19.3 MB | 13.5, 18.9, 19.1 MB |
+| Measured: graphics process, private memory              | 186 to 248 MB       | 184 to 254 MB       |
+| Measured: graphics memory of that process               | 142 to 184 MB       | 151 to 185 MB       |
+| Measured: both, 11 s after the handwriting was closed   | 138 and 115 MB      | 133 and 105 MB      |
+
+- **Real allocation.** Chromium's own memory report lists 4.00 MB for the surface, 4.00 MB for its second copy and 0.03 MB for the buffer
+  at that moment. It does not list the texture of 1.0 MB, whose size follows from its format. So about 9.0 MB are in use, and 9.5 MB is the
+  most when the buffer (0.25 MB) and the collected shapes (0.25 MB) are full. After the handwriting is closed the report has no graphics memory for WebGL.
+- The sum for WebGL includes 0.25 MB that the page uses to collect the shapes. The surface does not grow with pages, strokes or
+  pixel ratio. All of it is released 10 seconds after the last handwriting closes.
+- The stored pictures are not kept beside WebGL.
+- The graphics process belongs to the whole browser. The difference between the two is smaller than its normal variation.
+
+**Look. The two are similar but not identical.** Side by side, with the differences:
+[light](../specs/003-ink-input-hardware-verification/images/ink-renderers-light.png),
+[dark](../specs/003-ink-input-hardware-verification/images/ink-renderers-dark.png),
+[zoom and pixel ratio](../specs/003-ink-input-hardware-verification/images/ink-renderers-zoom.png). Final approval of the look is pending. Invented handwriting at 100% and pixel ratio 1. Values are of 255 and
+only count pixels with ink. Dark mode differs by at most 2 points in each share.
+
+| Content              | Differ by more than 8 | By more than 32 | Mean | Largest |
+| -------------------- | --------------------- | --------------- | ---- | ------- |
+| Thin pen, 1.2 px     | 51%                   | 2.6%            | 10.8 | 80      |
+| Thick pen, 5 px      | 22%                   | 2.4%            | 4.9  | 67      |
+| Pen with pressure    | 26%                   | 2.1%            | 6.0  | 67      |
+| Pencil               | 41%                   | 1.7%            | 9.0  | 59      |
+| Highlighter over ink | 13%                   | 0.8%            | 3.2  | 70      |
+| Crossing strokes     | 14%                   | 0.2%            | 3.0  | 51      |
+| Curves               | 28%                   | 0.8%            | 6.0  | 71      |
+| Dots                 | 8%                    | 0.2%            | 1.6  | 48      |
+| Shapes               | 17%                   | 0.5%            | 3.5  | 51      |
+| Mixed, 50% zoom      | 29%                   | 6.3%            | 8.1  | 72      |
+| Mixed, 300% zoom     | 6%                    | 0.7%            | 1.7  | 60      |
+| Mixed, pixel ratio 2 | 9%                    | 1%              | 2.4  | 74      |
+
+- The differences are in the soft edges. The total amount of ink differs by 0.14% at normal size and 0.18% at 50%. Single pixels of thin
+  lines at 50% differ by up to 122, because Canvas 2D itself breaks such lines up there.
+- **When the pen is lifted,** the picture changes less than with Canvas 2D: by at most 94 instead of 132 for the pen, 77 instead
+  of 137 for the pencil and 24 instead of 30 for the highlighter.
+- **When a selection is picked up,** nothing changes. **When it is put down,** single pixels change by up to 126 with both
+  renderers, because highlighter returns to its place between other ink.
+- Drawing with Canvas 2D and the exported SVG are unchanged. 360 strokes in light and dark gave the same drawing commands and the same
+  file before and after the shared rules were introduced. Stored strokes are not changed.
+
+**Browsers and failures**
+
+| Check                                                                                              | Result                                                            |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `webgl-renderer.spec.ts`, Chromium 161, with and without graphics card                             | 18 of 18 each                                                     |
+| `webgl-browsers.spec.ts`, Chromium 161, Firefox (Playwright 1586) and WebKit (Playwright 2405)     | 2 of 2 each. WebKit first failed twice, see below                 |
+| Installed Chrome 159: renderer and frame specs                                                     | All pass. 4 of them, and one that was stopped, only when repeated |
+| Installed Edge 159: renderer, frame and browser specs                                              | All 22 pass. 2 of them only when repeated                         |
+| Same graphics card through OpenGL and through Vulkan instead of Direct3D: renderer and frame specs | 20 of 20 each                                                     |
+| No WebGL, only a slow WebGL, broken shaders                                                        | Canvas 2D draws exactly its own picture                           |
+| Context lost while writing, erasing and moving, and given back                                     | No empty picture, no lost stroke, same stored data                |
+| Context lost with another document open, back while hidden or after returning                      | No lost stroke                                                    |
+| Context lost three times                                                                           | Canvas 2D until the page is loaded again                          |
+| Resources after closing the last handwriting                                                       | 0 after 10 seconds                                                |
+
+**Repeated browser tests.** Chrome, Edge, Firefox and WebKit had tests that ran out of time or found no page after 5 seconds, while
+other programs used most of the processor. They passed when repeated: WebKit three rounds, Edge three rounds in a row
+after one more failure at opening the app. In WebKit the page showed its ink 0.7 seconds after loading. Load is the likely cause, not a proven one.
+
+**Checks that could not be done**
+
+| Check                                 | Why                                                                      | What was done instead, which does not replace it  |
+| ------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
+| Safari on a Mac or iPad               | No device. Safari does not exist for Windows                             | Playwright's WebKit, which **is not Safari**      |
+| NVIDIA, AMD, Apple or phone graphics  | The only graphics card here is Intel Iris Xe                             | Same card and maker, through OpenGL and Vulkan    |
+| A physical pen, with pressure         | Needs a person. A Huion tablet is connected, its model is not known (Q2) | Simulated pen input                               |
+| A finger or pen on a real touchscreen | Needs a person                                                           | Simulated touch input                             |
+| Delay from the pen to the light       | The browser cannot measure it                                            | Time until the browser reports the frame          |
+| A real driver restart or sleep        | Would disturb other programs on this computer                            | Context taken away by the browser's test function |
+
+**Test with a real pen, for a person.** Start `npm run dev` and open the app. For WebGL, run
+`localStorage.setItem('paperleaf.experimental.inkRenderer', 'webgl')` in the browser console and reload. Remove the entry for Canvas 2D.
+Do every step with both, and note the model of the tablet, the browser, and pass or fail.
+
+1. Write a few lines slowly and fast. The ink follows the pen, without gaps, jumps or missing starts.
+2. Press lightly and firmly. The lines get thinner and thicker.
+3. Lift the pen many times. No line jumps, flickers or changes its look noticeably.
+4. Zoom to 200% and write at once. The ink is under the pen.
+5. Select some writing, move it, undo and redo. Nothing disappears, even for a moment.
+6. Erase a few strokes, undo, and reload the page. All strokes are there.
+7. Let the computer sleep and wake it with the page open. All ink is there and writing works.
+
+#### Complete test suites with both renderers
+
+All 24 functional specs, two workers. WebGL ran headed on the real graphics card, except the screenshots. The performance specs
+ran one at a time, because work beside them changes the times.
+
+| Run                                              | Canvas 2D              | WebGL                            |
+| ------------------------------------------------ | ---------------------- | -------------------------------- |
+| First, on the development server                 | 253 passed, 5 failed   | 231 passed, 21 failed, 6 skipped |
+| Second, after the fix below, on production build | 258 passed, 1 failed   | 251 passed, 2 failed, 6 skipped  |
+| `performance/ink-edits`, 500 to 2,000 strokes    | 7 passed, **6 failed** | **13 passed**                    |
+| `performance/ink`                                | 11 passed              | 10 passed, 1 failed              |
+| `performance/library-scale`                      | 1 passed, 3 failed     | 4 failed                         |
+| `performance/save-latency`                       | 1 passed               | 1 passed                         |
+
+`multi-tab.spec.ts` always needs the development server. The 6 skipped tests check how Canvas 2D stores its pictures.
+
+**A fault in the app, now fixed.** "areas in a document at 200%" found the ink 17 px beside the pen, and 10 px with Canvas 2D. The position of a
+handwriting area was read at once, but its width came from the browser one frame later. A pen that touched the area
+before that frame, right after a zoom, **saved** its stroke in the wrong place. The fault is older than WebGL and is also in the last commit. Both
+are now measured together. A new test in `position.spec.ts` holds the report of the new size back: 106 px beside the pen before the
+fix, under it afterwards.
+
+**Every other failure**
+
+| Test                                                           | Cause                                                                                                                                                | Certain? |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Most tests of the first run that ran out of time               | Starting the browser and the app took 15 to 33 of 30 seconds on a busy computer. On the production build they passed                                 | Likely   |
+| Three screenshots, first WebGL run                             | The window. Canvas 2D headed differs by exactly the same number of pixels. Headless they pass with WebGL                                             | Yes      |
+| "presence shows a document open in another tab"                | 6 seconds after the tab was closed the browser still held its locks, so the label was right. The test now waits for the browser first                | Yes      |
+| "writing without a pause is covered by the recovery journal"   | After nine strokes the computer paused for longer than the 600 ms of autosave, which then saved. The test now uses the longest delay in the settings | Yes      |
+| "large notebook revalidates only loaded pages"                 | Cold development server. The app opens 300 pages in 0.7 to 1.7 s on the production build                                                             | Likely   |
+| "ink moved over and under highlighter", once with WebGL        | WebGL had not drawn after 5 s. It then started in 40 of 40 new pages within 171 ms, and three repeated rounds passed. The test now reports the state | **No**   |
+| "pinch keeps the paper between the fingers", in an earlier run | The test waited 100 ms, not for a frame. With frames delayed by 160 ms it failed by exactly one step. It now waits for two frames                    | Yes      |
+| Long tasks while writing, once with WebGL: 287, 286 and 58 ms  | Almost no work in the two long ones. No long task in three repeated minutes                                                                          | Likely   |
+| First move in a large library: 131 to 293 ms, limit 100        | Not from this work. Eight runs per build, taken in turns: over the limit 3 times each, up to 619 ms in the last commit and 421 ms now                | Yes      |
+
+The single "moveIntoFolder" of the library test took over its limit of 1 second once and was not traced.
+
+**Editing with 500 strokes in this run,** highest p95: erasing with Undo and Redo 24 ms with WebGL and 24 ms with Canvas 2D (limit 50).
+Moving 73 and 484 ms (limit 75), its Undo and Redo 24 and 72 ms. The 73 ms are close to the limit: the first move after
+opening the page took 185 ms and the second 73, the other 30 at most 31.
+
+The errors of all failed tests and all times are kept in
+[the evidence file](../specs/003-ink-input-hardware-verification/evidence/runs-2026-12-28.md). The recordings of the failures were deleted by mistake.
+
+#### Start of WebGL and the first move
+
+**Start: a fault of the app, now fixed.** Asking for a WebGL context stopped the page for 249 to 506 ms when a page with 500 strokes opened, because
+the graphics process was still drawing that page with Canvas 2D. On an almost empty page it was 9 to 86 ms. A wait like this can also
+explain the start that once took over 5 seconds, but that is not proven.
+
+| Delay before the start, 500 strokes | The page stops for (4 openings each) |
+| ----------------------------------- | ------------------------------------ |
+| None                                | 292, 342, 348, 376 ms                |
+| 300 ms                              | 6, 51, 78, 94 ms                     |
+| 600 ms                              | 6, 7, 7, 7 ms                        |
+| 1,000 ms                            | 5, 5, 6, 7 ms                        |
+| 1,500 ms                            | 5, 5, 6, 7 ms                        |
+
+WebGL now starts one second after the first handwriting has opened, when the browser is idle and nobody writes. The new benchmark
+"WebGL starts without stopping a full page that opens" measured 329 ms (p95) before and 8 ms after, with a limit of 50.
+Until then Canvas 2D draws, so an edit in the first second has the speed of Canvas 2D.
+
+**First move.** In six new pages the first move took 19 to 39 ms and later ones 17 to 29 ms. The code of the page runs for the first time, so its handler
+needs 9 to 20 ms instead of 5 and one frame is missed. Canvas 2D has the same (10 to 27 ms). It is not the start of WebGL, and the
+limit is met, so nothing was changed. **The first move of 185 ms did not come back.** That run was not traced, so its cause is
+not proven.
+
+**Changed tests.** No check of the recovery, zoom and pinch tests was removed or made weaker. They only wait differently: for two frames, for the browser to close a tab,
+and with an autosave delay of 3 seconds instead of 0.6, so the journal is now tested with that delay only. With WebGL, two tests of complete redraws count one copied part instead of
+each line, and still compare the picture. For Canvas 2D they are unchanged. Tests without WebGL now wait until the app has tried to use it.
+
+**Steady ink.** `continuous.spec.ts` compares the ink in every frame that is shown while writing, lifting the pen, zooming, moving, and undoing and
+redoing, in light and dark. It passes with both renderers. With ink deliberately missing for one frame it fails.
+
+**Size.** Normal build: entry chunk 200.80 kB (limit 201.01), handwriting chunk 49.42 kB instead of 48.85, no WebGL code.
+Experimental build: 200.79 and 50.00 kB, and 4.83 kB more that load only when the renderer is turned on.
+
+#### Runs after the later start of WebGL
+
+| Run                                               | Canvas 2D            | WebGL                           |
+| ------------------------------------------------- | -------------------- | ------------------------------- |
+| Ink and notebook specs, Canvas 2D also Rename     | 158 passed, 1 failed | 130 passed, 1 failed, 6 skipped |
+| `performance/ink`, busy computer                  | 10 passed, 1 failed  | 10 passed, 1 failed             |
+| `performance/ink-edits`, processor up to 98% busy | -                    | 10 passed, **4 failed**         |
+| `performance/ink-edits`, processor 8 to 16% busy  | -                    | **14 passed**                   |
+
+**Moves with WebGL depend on the load.** On the quiet computer no single move, Undo or Redo of 500 to 2,000 strokes took over
+75 ms; the highest p95 was 41 ms for a move and 24 ms for its Undo and Redo. On the busy computer single actions took 107 to 504 ms. Four rounds of three tests,
+in turns with the build that starts WebGL at once, failed one test each: 397 and 235 ms with the later start, 142 and 504 ms
+without it. So the later start is not the cause. In the slow Redos the code of the page ran for at most 27 ms. The rest of the time passed outside
+it, in the browser, the graphics driver or Windows. Two slow moves had a page task of 314 and 463 ms. Neither was traced, so this
+is not explained further. **The limit of 75 ms is therefore met on a quiet computer only.**
+
+**A test that drew too early.** "stored pictures are not used after a change from another tab" failed twice on the busy computer. The second tab drew before
+the change of the first had arrived. With that message held back on purpose, the app behaves correctly: the second
+tab keeps its stroke, saves nothing over the other version and asks which one to keep. The test now waits until the second tab shows the move and its Undo.
+It then passed in 5 of 5 runs alone, and in the whole file with both renderers. All its earlier checks are still there.
+
+Long tasks while writing (2 with WebGL, 18 with Canvas 2D) did not come back in two repeated minutes with each renderer. "handwriting paper" ran out of
+time once while the title was filled in, before any ink, and passed when repeated.
+
+#### Conditions for WebGL as the default
+
+Recommended, all of them open:
+
+1. The look is approved from the pictures side by side.
+2. The benchmark passes in several runs on a quiet computer, and a slow move on a busy computer is traced to its cause.
+3. The drawing tests pass on at least one computer with another graphics chip, such as AMD, NVIDIA or Apple.
+4. Real Safari draws correctly, or keeps Canvas 2D until it is tested. WebKit in the tests is not Safari.
+5. Writing with a real pen works. Until then the default would rest on simulated input.
+6. Canvas 2D stays as the fallback, with a setting to go back to it.
+
+### Memory, size and startup before the stored pictures
+
+| Value                                               | Old                 | New              |
+| --------------------------------------------------- | ------------------- | ---------------- |
+| JavaScript heap added by 60 erases with Undo        | 0.6 and 0.6 MB      | 0.6 and 0.5 MB   |
+| Canvas memory, 8 pages, pixel ratio 1 and 2, zoomed | 27 and 61 MB        | 27 and 61 MB     |
+| Undo of 100 strokes, page and typed note            | below 10 MB (limit) | 1.1 and 1.7 MB   |
+| 50 rounds of work on a full page                    | 0.8 to 1.5 MB       | 1.6 MB (limit 5) |
+| Entry chunk, gzip                                   | 200.87 kB           | 200.96 kB        |
+| Handwriting chunk, loaded on demand, gzip           | 46.2 kB             | 47.1 kB          |
+| All scripts, gzip                                   | 557.6 kB            | 558.6 kB         |
+| First paint, median / maximum of 11 starts          | 644 / 752 ms        | 588 / 808 ms     |
+| Page loaded, median / maximum                       | 662 / 807 ms        | 617 / 828 ms     |
+
+No canvas, buffer, worker or dependency was added at that point. The bounds of strokes are kept with the strokes and released with
+them. No detached canvas or extra listener was found. The difference at startup is within the variation.
+
+### Remaining limits
+
+- Zoom, a new size, another theme or pixel ratio and a new order of strokes still draw the whole page once.
+- Without graphics acceleration, a few soft edge pixels at the border of a changed area differ from a complete
+  redraw, by at most about a fifth of the brightness range. They do not add up.
+- The end of a move of 50 strokes takes up to 117 ms (p95) with Canvas 2D, and 151 ms for 100 crossing strokes. The limit of 75 ms stays and is not met.
+- Undo steps whose pictures no longer fit into 8 MB are painted again. At pixel ratio 2 an Undo or Redo of a move then takes up
+  to 121 ms (p95). At pixel ratio 1 about 20 moves of 50 strokes fit.
+- On a busy computer all times grow.
+- One computer, one browser version, simulated input and a computer that was not idle.
+
 ## Ink input: results
 
 Same branch, after the software changes. All input was simulated. **Physical mouse, pen, tablet and
@@ -131,7 +800,7 @@ M4, M6, M13 and M14 first stopped. For M4, M13 and M14 the cause was a mistake i
 threshold, waiting for a page that was not drawn yet, a zoom of 75% and waiting for a missing label. They
 passed after the script was corrected. The app was not changed.
 
-M6 stopped at a real fault, which is **still open**. Rename in the right-click menu of the library tree
+M6 stopped at a real fault, which is **fixed since**, see the section above. Rename in the right-click menu of the library tree
 opens the name field without focus, so typing does nothing until the field is clicked. Delete can then act on
 the item and not on the name. The old build does the same, with and without selected strokes, so it is
 older than this branch. The rest of M6 was completed by clicking the field first.
@@ -190,10 +859,9 @@ Every time the helper gave is right. What remains uncertain:
   matching frames, as did the first full runs here.
 - "Presented" is the time the browser reports. It is not the delay between a pen and the screen, which
   needs a real device and a camera.
-- An erase, move, Undo, remote change or zoom still draws the whole page once. On a full page the screen
-  can pause for that moment, as before. No target covers it. See F020 in [tasks.md](tasks.md).
-- Holding Space to pan can also scroll the page if nothing in the page has focus. This is older than
-  this branch and was not changed. See F021.
+- In this build, an erase, move, Undo, remote change or zoom still drew the whole page once, and holding
+  Space to pan could scroll the page. Both changed later, see
+  [Faster ink edits, Space and Rename](#faster-ink-edits-space-and-rename).
 
 ## Ink input: baseline
 

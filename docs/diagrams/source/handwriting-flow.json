@@ -86,7 +86,7 @@
       "col": 3,
       "type": "backend",
       "label": "Render live stroke",
-      "sublabel": "Canvas 2D, per frame"
+      "sublabel": "Canvas 2D by default"
     },
     {
       "id": "commit",
@@ -95,7 +95,7 @@
       "type": "frontend",
       "label": "Finish the stroke",
       "sublabel": "encode only new strokes",
-      "explanation": "Only the new stroke is encoded and drawn over the finished ones. Unchanged strokes keep their data, so Undo steps share it. The page is drawn completely only after erasing, moving, Undo, remote changes or a change of size, zoom or theme."
+      "explanation": "Only the new stroke is encoded and drawn over the finished ones. Unchanged strokes keep their data, so Undo steps share it. Erasing, moving, Undo and remote changes redraw only the changed part of the page. Undo and redo copy stored pictures of it where the same strokes must show. The page is drawn completely only after a change of size, zoom or theme. An experimental WebGL renderer, off by default, draws every change exactly instead of copying pictures."
     },
     {
       "id": "attrs",

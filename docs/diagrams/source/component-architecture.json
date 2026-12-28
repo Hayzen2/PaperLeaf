@@ -86,7 +86,7 @@
       "type": "backend",
       "label": "Stroke renderer",
       "sublabel": "Canvas 2D",
-      "explanation": "renderer.ts draws pressure-aware strokes on a base and a live canvas, and basePainter.ts adds finished strokes without a complete redraw. It is free of Vue so it can run per pointer event."
+      "explanation": "renderer.ts draws pressure-aware strokes on a base and a live canvas, and basePainter.ts adds finished strokes without a complete redraw. It is free of Vue so it can run per pointer event. strokeShape.ts decides how a stroke looks. inkRenderer.ts can load an experimental WebGL renderer, which is off by default, and returns to Canvas 2D when it fails."
     },
     {
       "id": "assist",

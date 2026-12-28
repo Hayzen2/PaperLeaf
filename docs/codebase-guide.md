@@ -35,19 +35,19 @@ works, read [architecture.md](architecture.md).
 
 ## Finding things
 
-| Looking for                       | Where                                                                      |
-| --------------------------------- | -------------------------------------------------------------------------- |
-| A Vue component                   | `components/` in its feature (small features keep it at their root)        |
-| Shared state                      | `*Store.ts`                                                                |
-| Database reads and writes         | `*Repository.ts`. All writes go through `src/storage/guardedWrite.ts`      |
-| Component logic in a file         | `use*.ts`                                                                  |
-| Rules without Vue or the database | Plain modules, such as `library/libraryTree.ts` or `documents/revision.ts` |
-| Messages between tabs             | `documents/coordination/`                                                  |
-| Unsaved work after a crash        | `documents/recovery/`                                                      |
-| Position of an item               | `library/ordering/`                                                        |
-| Which pointer may draw            | `ink/gestures.ts` decides. `ink/pointerInput.ts` reads the pointer events  |
-| How handwriting is painted        | `ink/drawing/`. `basePainter.ts` keeps the canvas of finished strokes      |
-| Bulk changes and Undo             | `library/bulk/`. `bulkRepository.ts` runs the transactions                 |
+| Looking for                       | Where                                                                                                                                                                                                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A Vue component                   | `components/` in its feature (small features keep it at their root)                                                                                                                                                                                                                                     |
+| Shared state                      | `*Store.ts`                                                                                                                                                                                                                                                                                             |
+| Database reads and writes         | `*Repository.ts`. All writes go through `src/storage/guardedWrite.ts`                                                                                                                                                                                                                                   |
+| Component logic in a file         | `use*.ts`                                                                                                                                                                                                                                                                                               |
+| Rules without Vue or the database | Plain modules, such as `library/libraryTree.ts` or `documents/revision.ts`                                                                                                                                                                                                                              |
+| Messages between tabs             | `documents/coordination/`                                                                                                                                                                                                                                                                               |
+| Unsaved work after a crash        | `documents/recovery/`                                                                                                                                                                                                                                                                                   |
+| Position of an item               | `library/ordering/`                                                                                                                                                                                                                                                                                     |
+| Which pointer may draw            | `ink/gestures.ts` decides. `ink/pointerInput.ts` reads the pointer events                                                                                                                                                                                                                               |
+| How handwriting is painted        | `ink/drawing/`. `basePainter.ts` keeps the canvas of finished strokes, `changedAreas.ts` finds what to redraw and `regionStore.ts` keeps pictures for Undo. `strokeShape.ts` alone decides how a stroke looks. `inkRenderer.ts` chooses between Canvas 2D (`renderer.ts`) and the experimental `webgl/` |
+| Bulk changes and Undo             | `library/bulk/`. `bulkRepository.ts` runs the transactions                                                                                                                                                                                                                                              |
 
 ## Names and imports
 
@@ -68,6 +68,29 @@ works, read [architecture.md](architecture.md).
    uses it, not before.
 4. Change the database only by adding a new schema version in
    `src/storage/db.ts`. Never edit a released one.
+
+## Working on the ink renderers
+
+Canvas 2D is the default and the fallback. WebGL is an experiment that is off by default. Why it is built like
+this is in the [design of ink input](../specs/003-ink-input-hardware-verification/design.md), §6.5.
+
+- **Turn it on:** run `npm run dev`, enter `localStorage.setItem('paperleaf.experimental.inkRenderer', 'webgl')` in the
+  console and reload. For a production build, set `VITE_EXPERIMENTAL_INK=webgl` while building. Normal builds leave the code out.
+- **Add or change a tool:** change `strokeShape.ts` only. Both renderers and the SVG export follow. A new way of blending
+  also needs a case in `webglPainter.ts`.
+- **Change what is redrawn:** change `basePainter.ts` or `changedAreas.ts`. Neither renderer knows about edits.
+- **Add something to the graphics card:** create it in `createResources` and delete it in its `release`. A lost context takes
+  everything away, and it is made again there.
+- **Never let a pixel depend on the redrawn area.** Otherwise small repairs leave visible seams.
+- **Read pen positions only through `surfaceRect` in `InkSurface.vue`.** It measures the width and the position together.
+  With an older width, a stroke right after a zoom is saved beside the pen.
+- **Do not start WebGL while a page opens.** Asking for its context waits for all drawing that is not finished yet. See
+  `START_DELAY_MS` in `inkRenderer.ts`.
+- **Test both renderers.** Run the ink specs as usual, then with `INK_RENDERER=webgl` and `--headed`. The
+  variable turns WebGL on for every page. Without a window there is no graphics card, and the app rightly uses Canvas 2D.
+- **CI cannot check WebGL drawing,** because it has no browser tests and no graphics card. Run them before a change here is merged.
+- **A slow action is not always the app.** Record a trace first. Long `Present` calls and `CollectDawnInfo` belong to
+  the browser, the driver or Windows. See [where the slowest actions come from](verification.md#where-the-slowest-actions-come-from).
 
 ## Tests
 

@@ -149,9 +149,16 @@ The database is `paperleaf`, defined in `src/storage/db.ts`.
   kept, and erasing, moving or a shape is taken back. It ends before its page, editor or tab is
   released, and before the document accepts a change from another tab.
 - **Drawing.** Finished strokes and the stroke in progress have separate canvases. A new stroke is drawn
-  over the finished ones (`drawing/basePainter.ts`). The page is drawn completely only after erasing,
-  moving, Undo, Redo, remote changes and changes of size, zoom, theme or pixel ratio. During a pinch
-  the existing picture is stretched and drawn sharply at the end.
+  over the finished ones (`drawing/basePainter.ts`). Erasing, moving, Undo, Redo and remote changes
+  clear and redraw only the changed areas, with every stroke that touches them (`drawing/changedAreas.ts`).
+  The page is drawn completely only after a change of size, zoom, theme or pixel ratio, or when existing
+  strokes change their order. While zooming, the existing picture is stretched and drawn sharply at the
+  end. A moved selection is one picture that follows the pointer.
+  Undo and Redo copy stored pictures of the changed parts (`drawing/regionStore.ts`, at most 8 MB).
+  Everything else, also the end of a move, is drawn exactly in the first frame.
+  How a stroke looks is decided only in `drawing/strokeShape.ts`, for the canvas and the SVG export.
+  An experimental WebGL renderer (`drawing/webgl/`) can replace Canvas 2D for ink. It is off by default,
+  not part of normal builds, and Canvas 2D takes over whenever it fails (`drawing/inkRenderer.ts`).
 - **Undo and redo.** Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z go through the editor
   history. When focus is on a canvas or the page instead of the text, the
   workspace forwards them to the active editor. Handwritten pages have no

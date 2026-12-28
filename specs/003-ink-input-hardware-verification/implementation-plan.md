@@ -60,7 +60,11 @@ Cases that are easy to miss. Each has a test in the task named.
 | `src/lib/usePixelRatio.ts`                                               | New. Follows the pixel ratio of the screen                  | T6          |
 | `src/features/notebooks/pageStack/inkHistory.ts`, `useInkPageRecords.ts` | Loaded pages share strokes with Undo                        | T8          |
 | `src/features/ink/drawing/renderer.ts`, `inkSvg.ts`                      | Still dots                                                  | T7          |
-| `src/features/ink/drawing/basePainter.ts`                                | New. Adds strokes or redraws all                            | T8b         |
+| `src/features/ink/drawing/basePainter.ts`                                | New. Adds strokes, redraws changed areas or redraws all     | T8b, T15    |
+| `src/features/ink/drawing/changedAreas.ts`                               | New. Finds the areas that an edit changed                   | T15         |
+| `src/features/ink/drawing/decodedStrokes.ts`                             | New. Reuses decoded strokes for equal copies                | T15, T19    |
+| `src/features/ink/drawing/regionStore.ts`                                | New. Pictures of changed parts for Undo and Redo            | T19         |
+| `src/features/library/components/LibraryTree.vue`                        | Rename from a menu gets and keeps the focus                 | T17         |
 | `src/features/notebooks/components/InkPageStack.vue`                     | Ends the action before release. Zoom around the fingers     | T4, T5      |
 | `src/features/editor/components/DocumentEditor.vue`                      | Ends the action before release                              | T4          |
 | `src/features/workspace/workspaceStore.ts`                               | `closeTab` ends the action first                            | T4          |
@@ -373,6 +377,99 @@ between adding strokes and a complete redraw, and `forget()`.
 Run: the unit file, `npm run test:e2e -- tests/e2e/ink/rendering.spec.ts`, then the performance spec
 alone.
 
+### T15: Redrawing only the changed areas (FR-40, FR-39)
+
+**Files:** `InkSurface.vue`, `basePainter.ts`, `changedAreas.ts`, `decodedStrokes.ts`, `geometry.ts`,
+`surfaceCanvas.ts`; tests `basePainter.test.ts`, `decodedStrokes.test.ts`, `partial-redraw.spec.ts`,
+`performance/ink-edits.spec.ts`.
+
+- [x] Profile a complete redraw and compare alternatives before choosing one.
+- [x] Unit and browser tests: the picture after each edit equals a complete redraw.
+- [x] Redraw changed areas, move the selection as one picture, wait for a pause while zooming, and reuse
+      decoded strokes after a change from another tab.
+- [x] Measure the old and new production builds in turn, on 500, 1,000 and 2,000 strokes.
+
+### T16: Space pans without scrolling (FR-41)
+
+**Files:** `InkSurface.vue`, `tests/e2e/ink/space-pan.spec.ts`.
+
+- [x] Tests that fail on the old build, then the fix.
+
+### T17: Rename from a menu
+
+**Files:** `LibraryTree.vue`, `tests/e2e/library/tree-rename.spec.ts`. Found during M6. It belongs to the
+library, and is fixed here because Delete could act on the item instead of its name.
+
+- [x] Tests that fail on the old build, then the fix.
+
+### T18: Limits for edits and the remaining time of a move (NFR-14, NFR-15)
+
+**Files:** `tests/e2e/performance/ink-edits.spec.ts`, `tests/e2e/ink/partial-redraw.spec.ts`. No change to the app.
+
+- [x] Count what a move draws, and compare separate areas, one area per stroke, a copied picture and cheaper
+      pieces of ink.
+- [x] Enforce the limit for erasing. It fails on the old build. Measure Redo of a move too.
+- [x] Test that ink stays in place while a zoom waits for its sharp drawing.
+- [x] Three runs of each build in turn, started only when the computer was quiet.
+- [x] Enforce the approved limit of 75 ms for moving about 50 strokes.
+- [ ] Pass both limits in three isolated runs. Erasing passed all of them, moving one of three. Continued in T19.
+
+### T19: Stored pictures for Undo and Redo (FR-42, NFR-15)
+
+**Files:** `regionStore.ts`, `basePainter.ts`, `changedAreas.ts`, `decodedStrokes.ts`, `InkSurface.vue`; tests
+`regionStore.test.ts`, `basePainter.test.ts`, `decodedStrokes.test.ts`, `moved-ink.spec.ts`,
+`performance/ink-edits.spec.ts`.
+
+- [x] Find out which part of the browser needs the time, and why it varies.
+- [x] Compare stored paths, stored regions, tiles and mixed copying on the same page and moves.
+- [x] Tests that fail without the pictures, then stored regions.
+- [x] Store only what changes, so that long Undo sequences fit into the limit.
+- [x] Approval of up to 8 MB (Q11). Make room before a region is created, so that the limit is never exceeded.
+- [x] Remove the delayed exact drawing after a move, which was not approved. Test that moved ink is exact in the
+      first frame, and that no stale picture appears.
+- [x] Find the cause of single late Undo frames.
+- [ ] Meet 75 ms for the exact end of a move. Canvas 2D does not reach it reliably.
+
+### T20: WebGL prototype for finished ink (NFR-15, Q12)
+
+Isolated. Not part of the app, and removed from the working copy.
+
+- [x] Draw the same strokes with WebGL and measure time, look, memory and size.
+- [x] Run the pixel and performance tests against a build with it.
+- [x] Decision: build it into the app as an experiment, off by default. Continued in T21.
+
+### T21: Experimental WebGL renderer (NFR-15, Q12)
+
+**Files:** `strokeShape.ts`, `areaPainter.ts`, `inkRenderer.ts`, `webgl/webglPainter.ts`, `webgl/strokePieces.ts`,
+`webgl/shaders.ts`, `renderer.ts`, `inkSvg.ts`, `basePainter.ts`, `InkSurface.vue`; tests `strokeShape.test.ts`,
+`strokePieces.test.ts`, `inkRenderer.test.ts`, `basePainter.test.ts`, `webgl-renderer.spec.ts`, `webgl-browsers.spec.ts`,
+`support/inkRenderer.ts`, `performance/ink.spec.ts`.
+
+- [x] One place for the shape and look of strokes. Check that Canvas 2D and the SVG export do not change.
+- [x] The renderer, its switch, lazy loading, fallback and release, with tests.
+- [x] Ink in progress and dragged ink use the same renderer as finished ink.
+- [x] Compare the look for each tool, theme, zoom and pixel ratio.
+- [x] Lost and restored contexts, missing and slow WebGL, broken shaders. Chromium, Firefox and WebKit.
+- [x] Three isolated performance runs of the app, and memory after edits, scrolling and document switching.
+- [ ] Approval to use it by default (Q12).
+- [ ] Other graphics cards and Safari on a real device.
+
+### T22: Verification before WebGL can be the default (Q12)
+
+**Files:** `InkSurface.vue`; tests `continuous.spec.ts`, `position.spec.ts`, `webgl-renderer.spec.ts`, `gestures.spec.ts`,
+`interruptions.spec.ts`, `multi-tab.spec.ts`, `support/ink.ts`, `support/inkRenderer.ts`; `playwright.config.ts`.
+
+- [x] Trace the slowest Undo, Redo and zoom. No cause is in the app. Why Windows stopped the page thread is not proven.
+- [x] Compare the ink in every frame while writing, zooming, moving, undoing and redoing.
+- [x] Lose the context with another document open, while hidden, and again and again.
+- [x] Complete suites with both renderers. Find the cause of each failure, not only repeat it. One is not proven.
+- [x] Fix strokes that were saved beside the pen right after a zoom. The fault was older and affected both renderers.
+- [x] Chrome, Edge, Firefox, WebKit, and the same graphics card through OpenGL and Vulkan.
+- [x] Start WebGL in a quiet moment, so that it no longer stops a page that opens.
+- [x] Measure the real memory of WebGL, and keep side-by-side pictures and the errors of all failed runs.
+- [ ] Approval of the look, from the side-by-side pictures.
+- [ ] Safari, other graphics cards and a real pen. Needs devices and a person.
+
 ### Changes made during T2 to T9
 
 - **Entry chunk.** The first version was 1.28 kB larger, over the limit. Helpers that only the surface
@@ -472,47 +569,52 @@ repeat the first group of specs in T10.
 
 ## 4. Traceability
 
-| Requirement         | Acceptance          | Decisions    | Defects | Edge cases          | Tasks       | Automated tests                                     | Manual          |
-| ------------------- | ------------------- | ------------ | ------- | ------------------- | ----------- | --------------------------------------------------- | --------------- |
-| FR-1, FR-2          | AC-1, AC-8          | D1           | —       | E5                  | T1, T3, T5  | input-devices, gestures                             | M1, M4, M8      |
-| FR-3                | AC-2                | D1, D2       | K2, K3  | E3                  | T2, T3      | gestures (unit), input-devices                      | M8, M9, M10     |
-| FR-4                | AC-3                | D15          | S4      | E12                 | T7          | pressure, renderer (unit)                           | M2              |
-| FR-5                | AC-3, AC-25         | D2           | —       | —                   | T2, T3      | gestures (unit), input-devices                      | M5, M18         |
-| FR-6                | AC-4, AC-21         | D1, D2       | K1–K4   | E2, E3, E5, E15     | T2, T3      | gestures (unit), input-devices                      | M8              |
-| FR-7                | AC-1, AC-26         | —            | S5      | E21                 | T3, T7      | interruptions, tools                                | M1              |
-| FR-8                | AC-5                | D7           | K9      | E12                 | T7          | renderer (unit), tools                              | M3, M18         |
-| FR-9                | AC-6                | D4           | K10     | —                   | T3          | interruptions                                       | M4              |
-| FR-10, FR-28        | AC-7                | D3, D14      | K5, K12 | E6, E11, E20        | T2, T3, T4  | gestures (unit), interruptions, multi-tab           | M7, M8, M13     |
-| FR-11, FR-12        | AC-7                | D3           | K12     | E7, E13             | T2, T3, T4  | gestures (unit), interruptions                      | M7              |
-| FR-13, FR-14        | AC-4, AC-21         | D1, D2       | K1–K4   | E1, E4, E15         | T2, T3      | gestures (unit), input-devices                      | M8, M9          |
-| FR-15, FR-16, FR-17 | AC-2, AC-8          | D5           | K6, K7  | E14                 | T2, T5      | gestures (unit and browser)                         | M10             |
-| FR-18, FR-32        | AC-19               | —            | —       | E4                  | T13         | Document review                                     | M9              |
-| FR-19               | AC-9                | D6           | K8, S2  | E11                 | T6          | coordinates (unit), position                        | M11, M12, M14   |
-| FR-20, FR-21        | AC-10               | D6           | —       | —                   | T6, T8      | position, strokePersistence                         | M12, M13        |
-| FR-22, FR-23        | AC-11               | D12          | S3, K14 | —                   | T7, T10     | tools, handwriting, notebooks                       | M4, M5, M6, M17 |
-| FR-38               | AC-27               | D18          | K16     | —                   | T8b         | basePainter (unit), rendering, performance/ink      | M1, M4          |
-| FR-39               | AC-28               | D19          | K17     | E14, E15            | T8b         | rendering, performance/ink                          | M10             |
-| FR-24               | AC-12               | D9           | K11     | —                   | T9          | toolbar                                             | M6              |
-| FR-25               | AC-13               | D11          | —       | —                   | T9          | toolbar, responsive                                 | M17             |
-| FR-26               | AC-14               | D10          | K13     | —                   | T9          | toolbar                                             | M11             |
-| FR-27               | AC-15               | D8           | —       | E10                 | T8          | strokePersistence, notebooks                        | M15             |
-| FR-29               | AC-11, AC-24, AC-26 | D8           | K15     | E22                 | T3, T8      | pageHistory, interruptions                          | M5              |
-| FR-30               | AC-16, AC-23        | D3, D13, D16 | —       | E9, E20, E23        | T4, T8      | multi-tab, documentStoreConflict, strokePersistence | M16             |
-| FR-31               | AC-18               | —            | —       | —                   | T11, T12    | None. Automated tests do not count                  | All             |
-| FR-33               | AC-25               | D2           | —       | —                   | T2, T3      | gestures (unit), input-devices                      | M18             |
-| FR-34               | AC-23               | D13          | K12, S1 | E6, E7, E8, E9, E19 | T4          | interruptions, multi-tab                            | M7, M13, M16    |
-| FR-35               | AC-21, AC-22        | D3           | K12     | E16, E17, E18       | T2, T3      | gestures (unit)                                     | M7              |
-| FR-36               | AC-22               | D2           | S6      | E1, E2, E16, E18    | T2, T5      | gestures (unit and browser)                         | M8, M9          |
-| FR-37               | AC-24               | D8, D17      | K15     | E22                 | T8          | sharing (unit), pageHistory, strokePersistence      | M5              |
-| NFR-1 to NFR-7      | AC-17               | D8           | K15     | —                   | T1, T8, T10 | performance/ink                                     | M1 (judgement)  |
-| NFR-8 to NFR-10     | AC-13               | D11          | —       | —                   | T9, T10     | toolbar, responsive                                 | M4, M17         |
-| NFR-11              | AC-18               | —            | —       | —                   | T11         | Review of evidence                                  | All             |
-| NFR-12              | AC-17, AC-20        | —            | —       | —                   | T10         | Build output                                        | —               |
-| NFR-13              | AC-17               | —            | —       | —                   | T1, T10     | performance/ink                                     | —               |
-| HW-1                | AC-18               | —            | —       | —                   | T11, T12    | —                                                   | R1, R2          |
-| HW-2, HW-3, HW-4    | AC-18               | —            | —       | —                   | T11, T12    | —                                                   | R3, R4, R5      |
-| HW-5 to HW-9        | —                   | —            | —       | —                   | T11, T12    | —                                                   | R6 to R10       |
-| All                 | AC-20               | —            | —       | —                   | T10, T14    | check, build, CI on the branch and `main`           | —               |
+| Requirement         | Acceptance          | Decisions     | Defects | Edge cases          | Tasks       | Automated tests                                                           | Manual          |
+| ------------------- | ------------------- | ------------- | ------- | ------------------- | ----------- | ------------------------------------------------------------------------- | --------------- |
+| FR-1, FR-2          | AC-1, AC-8          | D1            | —       | E5                  | T1, T3, T5  | input-devices, gestures                                                   | M1, M4, M8      |
+| FR-3                | AC-2                | D1, D2        | K2, K3  | E3                  | T2, T3      | gestures (unit), input-devices                                            | M8, M9, M10     |
+| FR-4                | AC-3                | D15           | S4      | E12                 | T7          | pressure, renderer (unit)                                                 | M2              |
+| FR-5                | AC-3, AC-25         | D2            | —       | —                   | T2, T3      | gestures (unit), input-devices                                            | M5, M18         |
+| FR-6                | AC-4, AC-21         | D1, D2        | K1–K4   | E2, E3, E5, E15     | T2, T3      | gestures (unit), input-devices                                            | M8              |
+| FR-7                | AC-1, AC-26         | —             | S5      | E21                 | T3, T7      | interruptions, tools                                                      | M1              |
+| FR-8                | AC-5                | D7            | K9      | E12                 | T7          | renderer (unit), tools                                                    | M3, M18         |
+| FR-9                | AC-6                | D4            | K10     | —                   | T3          | interruptions                                                             | M4              |
+| FR-10, FR-28        | AC-7                | D3, D14       | K5, K12 | E6, E11, E20        | T2, T3, T4  | gestures (unit), interruptions, multi-tab                                 | M7, M8, M13     |
+| FR-11, FR-12        | AC-7                | D3            | K12     | E7, E13             | T2, T3, T4  | gestures (unit), interruptions                                            | M7              |
+| FR-13, FR-14        | AC-4, AC-21         | D1, D2        | K1–K4   | E1, E4, E15         | T2, T3      | gestures (unit), input-devices                                            | M8, M9          |
+| FR-15, FR-16, FR-17 | AC-2, AC-8          | D5            | K6, K7  | E14                 | T2, T5      | gestures (unit and browser)                                               | M10             |
+| FR-18, FR-32        | AC-19               | —             | —       | E4                  | T13         | Document review                                                           | M9              |
+| FR-19               | AC-9                | D6            | K8, S2  | E11                 | T6          | coordinates (unit), position                                              | M11, M12, M14   |
+| FR-20, FR-21        | AC-10               | D6            | —       | —                   | T6, T8      | position, strokePersistence                                               | M12, M13        |
+| FR-22, FR-23        | AC-11               | D12           | S3, K14 | —                   | T7, T10     | tools, handwriting, notebooks                                             | M4, M5, M6, M17 |
+| FR-38               | AC-27               | D18           | K16     | —                   | T8b         | basePainter (unit), rendering, performance/ink                            | M1, M4          |
+| FR-39               | AC-28               | D19           | K17     | E14, E15            | T8b         | rendering, performance/ink                                                | M10             |
+| FR-40               | AC-29               | D20, D21      | —       | —                   | T15         | basePainter, decodedStrokes (unit), partial-redraw, performance/ink-edits | M5, M6          |
+| FR-41               | AC-30               | D23           | S1      | E7                  | T16         | space-pan                                                                 | M14             |
+| NFR-14              | AC-31               | D20           | —       | —                   | T18         | performance/ink-edits                                                     | —               |
+| NFR-15              | AC-31               | D20, D21, D24 | —       | —                   | T18, T19    | performance/ink-edits                                                     | —               |
+| FR-42               | AC-29, AC-32        | D24           | —       | —                   | T19         | regionStore, basePainter (unit), moved-ink                                | —               |
+| FR-24               | AC-12               | D9            | K11     | —                   | T9          | toolbar                                                                   | M6              |
+| FR-25               | AC-13               | D11           | —       | —                   | T9          | toolbar, responsive                                                       | M17             |
+| FR-26               | AC-14               | D10           | K13     | —                   | T9          | toolbar                                                                   | M11             |
+| FR-27               | AC-15               | D8            | —       | E10                 | T8          | strokePersistence, notebooks                                              | M15             |
+| FR-29               | AC-11, AC-24, AC-26 | D8            | K15     | E22                 | T3, T8      | pageHistory, interruptions                                                | M5              |
+| FR-30               | AC-16, AC-23        | D3, D13, D16  | —       | E9, E20, E23        | T4, T8      | multi-tab, documentStoreConflict, strokePersistence                       | M16             |
+| FR-31               | AC-18               | —             | —       | —                   | T11, T12    | None. Automated tests do not count                                        | All             |
+| FR-33               | AC-25               | D2            | —       | —                   | T2, T3      | gestures (unit), input-devices                                            | M18             |
+| FR-34               | AC-23               | D13           | K12, S1 | E6, E7, E8, E9, E19 | T4          | interruptions, multi-tab                                                  | M7, M13, M16    |
+| FR-35               | AC-21, AC-22        | D3            | K12     | E16, E17, E18       | T2, T3      | gestures (unit)                                                           | M7              |
+| FR-36               | AC-22               | D2            | S6      | E1, E2, E16, E18    | T2, T5      | gestures (unit and browser)                                               | M8, M9          |
+| FR-37               | AC-24               | D8, D17       | K15     | E22                 | T8          | sharing (unit), pageHistory, strokePersistence                            | M5              |
+| NFR-1 to NFR-7      | AC-17               | D8            | K15     | —                   | T1, T8, T10 | performance/ink                                                           | M1 (judgement)  |
+| NFR-8 to NFR-10     | AC-13               | D11           | —       | —                   | T9, T10     | toolbar, responsive                                                       | M4, M17         |
+| NFR-11              | AC-18               | —             | —       | —                   | T11         | Review of evidence                                                        | All             |
+| NFR-12              | AC-17, AC-20        | —             | —       | —                   | T10         | Build output                                                              | —               |
+| NFR-13              | AC-17               | —             | —       | —                   | T1, T10     | performance/ink                                                           | —               |
+| HW-1                | AC-18               | —             | —       | —                   | T11, T12    | —                                                                         | R1, R2          |
+| HW-2, HW-3, HW-4    | AC-18               | —             | —       | —                   | T11, T12    | —                                                                         | R3, R4, R5      |
+| HW-5 to HW-9        | —                   | —             | —       | —                   | T11, T12    | —                                                                         | R6 to R10       |
+| All                 | AC-20               | —             | —       | —                   | T10, T14    | check, build, CI on the branch and `main`                                 | —               |
 
 K14 has no task until it is judged on physical hardware.
 
@@ -534,12 +636,14 @@ K14 has no task until it is judged on physical hardware.
 
 ## 5. Readiness
 
-| Part                                  | Ready                                |
-| ------------------------------------- | ------------------------------------ |
-| Baseline (T1)                         | Done                                 |
-| Software (T2 to T10, T8b)             | Done, committed and pushed           |
-| Mouse verification                    | Pending. Needs a person. Not for G5  |
-| Connected tablet and laptop screen    | Depends on Q2. Optional              |
-| Phone or tablet, active stylus, Wacom | Pending. No device available         |
-| Merging as Path B                     | Possible after G5                    |
-| Completing F003 (Path A)              | Not possible until R1, R3 to R5 pass |
+| Part                                  | Ready                                                                                                                                                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Baseline (T1)                         | Done                                                                                                                                                                                                          |
+| Software (T2 to T10, T8b)             | Done, committed and pushed                                                                                                                                                                                    |
+| Space and Rename (T16, T17)           | Done and approved. Committed, not pushed                                                                                                                                                                      |
+| Faster edits (T15, T18 to T21)        | On a quiet computer all limits are met with the experimental WebGL renderer, which is off by default. With Canvas 2D the end of a move misses 75 ms. Committed, not pushed. F020 is open until Q12 is decided |
+| Mouse verification                    | Pending. Needs a person. Not for G5                                                                                                                                                                           |
+| Connected tablet and laptop screen    | Depends on Q2. Optional                                                                                                                                                                                       |
+| Phone or tablet, active stylus, Wacom | Pending. No device available                                                                                                                                                                                  |
+| Merging as Path B                     | Possible after G5                                                                                                                                                                                             |
+| Completing F003 (Path A)              | Not possible until R1, R3 to R5 pass                                                                                                                                                                          |

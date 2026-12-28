@@ -1,6 +1,6 @@
 # F003: Ink Input and Hardware Verification — Specification
 
-Status: **Revision 5. Approved for the software tasks (gate G2 met on 2026-12-23). Hardware
+Status: **Revision 6, waiting for review. Revision 5 is approved for the software tasks (gate G2 met on 2026-12-23). Hardware
 verification is pending. Commits, pushes and the merge need separate approval.**
 Backlog entry: [docs/tasks.md](../../docs/tasks.md) (F003, formerly F011).
 Companion documents: [design.md](design.md) (how it works, the hardware matrix
@@ -9,6 +9,22 @@ and the manual test procedures) and
 
 Identifiers (FR, NFR, HW, E, AC, K, S, Q) belong to F003. References to other
 specifications are written as "F001 FR-15".
+
+### Changes in revision 6
+
+- Erasing, moving, Undo, Redo and changes from another tab draw only the part of the page that
+  changed (FR-38, FR-40, AC-29). This was backlog feature F020.
+- Zooming with keys or the wheel stretches the picture first and draws it sharply after a short
+  pause (FR-39).
+- Undo and Redo copy stored pictures of the ink, so that the user does not wait for curves (FR-42,
+  AC-32). Up to 8 MB more canvas memory is approved for this. Drawing moved ink exactly only after a
+  pause of 0.4 seconds was **not approved** and is removed (Q11).
+- Holding Space no longer scrolls the page while it pans a handwriting area (FR-41, AC-30). This was
+  backlog feature F021.
+- NFR-14 sets a required time limit for erasing and its Undo and Redo. NFR-15 sets one for
+  moving a selection, for the exact picture. The end of a move does not meet it reliably with
+  Canvas 2D. A WebGL renderer meets it and is approved as an experiment only, off by default (Q12).
+  No other target changes.
 
 ### Changes in revision 5
 
@@ -298,11 +314,23 @@ The app cannot know it was a palm. Stylus-only mode avoids both cases.
 - **FR-38 (MUST)** A finished stroke is added to the picture of the page without redrawing the
   other strokes. The result is the same as a complete redraw, for every tool and theme, and the
   stroke never disappears, flickers or shows twice when it is finished. A complete redraw still
-  happens after erasing, moving, Undo, Redo, a change from another tab, a change of size, zoom,
-  theme or pixel ratio, and when a canvas is created again.
+  happens after a change of size, zoom, theme or pixel ratio, when the order of existing strokes
+  changes, and when a canvas is created again.
 - **FR-39 (MUST)** While two fingers zoom, the existing picture is scaled, and is redrawn sharply
   when the gesture ends. It may look soft meanwhile. A pen that interrupts the gesture draws at the
-  exact position at once. The sharp redraw may then wait until the pen action ends.
+  exact position at once. The sharp redraw may then wait until the pen action ends. Zooming with
+  keys or the wheel works the same way, and is redrawn sharply after a short pause.
+- **FR-40 (MUST)** Erasing, moving, Undo, Redo and changes from another tab redraw only the changed
+  part of the page. Every stroke that touches this part is drawn again in its order, so overlap and
+  transparency look as after a complete redraw.
+- **FR-42 (MUST)** Pictures of ink may replace drawing it, under these rules. The strokes stay the only
+  source. Undo and Redo use a stored picture only where exactly the same strokes must show, in the same
+  order. Anything else is drawn exactly at once, also ink that was just moved. No temporary picture
+  is shown in its place. Stored pictures have one fixed limit for the window and are released when the
+  view changes or the page leaves the view.
+- **FR-41 (MUST)** While Space pans a handwriting area, the page does not scroll and a focused button
+  is not pressed. Releasing Space, or losing the window focus, brings back the previous tool. In text
+  fields, dialogs and on controls, and outside a handwriting area, Space works as usual.
 
 ### F. Persistence and safety
 
@@ -352,21 +380,23 @@ It is never quietly changed. Methods are in [design.md](design.md#12-measurement
 Reference computer: ASUS Zenbook UX3402ZA, Core i7-1260P, 16 GB RAM, Windows 11,
 production build, idle. "Full page" means 500 strokes of 40 points.
 
-| ID     | Area            | Requirement                                                                                                                                                                                      |
-| ------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| NFR-1  | Writing         | Full page: script time for input and drawing in one frame is at most 8 ms (median) and 16 ms (p95)                                                                                               |
-| NFR-2  | Finishing       | Full page, from pointer up to the frame that shows the finished stroke: at most 50 ms (p95) until it is drawn, and, provisionally, at most 50 ms (p95) until the browser reports it as presented |
-| NFR-3  | Main thread     | No task over 50 ms while writing for 60 seconds on a full page, other than saving, which is reported separately                                                                                  |
-| NFR-4  | Pan and zoom    | Script time per frame at most 16 ms (p95) while panning and 33 ms (p95) while pinching                                                                                                           |
-| NFR-5  | Canvas memory   | At most 8 million pixels per canvas. Canvases only on pages within one screen of the view, and one live canvas per window for pages                                                              |
-| NFR-6  | Undo memory     | 100 short strokes on a full page add at most 10 MB after garbage collection, including decoded strokes (88 MB in the audit probe)                                                                |
-| NFR-7  | Leaks           | After 5 warm-up rounds, 50 more rounds of draw, erase, change page and change document add at most 5 MB after garbage collection                                                                 |
-| NFR-8  | Stability       | No layout shift, flicker or toolbar movement caused by drawing, gestures or a mode change                                                                                                        |
-| NFR-9  | Layout          | Every tool can be reached from 320 to 1920 px wide, in every dock position, in light and dark themes, with 44 px targets on touch devices                                                        |
-| NFR-10 | Accessibility   | Keyboard access, labels and visible focus are kept. New controls meet WCAG 2.2 AA                                                                                                                |
-| NFR-11 | Privacy         | Evidence uses invented test writing. No strokes or documents leave the device through the app                                                                                                    |
-| NFR-12 | Size            | No new dependency. The entry chunk grows by at most 1 kB gzip                                                                                                                                    |
-| NFR-13 | Rendered frames | The time between frames shown while writing is recorded beside NFR-1. It has no limit yet, because it depends on the screen and graphics driver                                                  |
+| ID     | Area            | Requirement                                                                                                                                                                                                                               |
+| ------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NFR-1  | Writing         | Full page: script time for input and drawing in one frame is at most 8 ms (median) and 16 ms (p95)                                                                                                                                        |
+| NFR-2  | Finishing       | Full page, from pointer up to the frame that shows the finished stroke: at most 50 ms (p95) until it is drawn, and, provisionally, at most 50 ms (p95) until the browser reports it as presented                                          |
+| NFR-3  | Main thread     | No task over 50 ms while writing for 60 seconds on a full page, other than saving, which is reported separately                                                                                                                           |
+| NFR-4  | Pan and zoom    | Script time per frame at most 16 ms (p95) while panning and 33 ms (p95) while pinching                                                                                                                                                    |
+| NFR-5  | Canvas memory   | At most 8 million pixels per canvas. Canvases only on pages within one screen of the view, and one live canvas per window for pages. Pictures for Undo and Redo: at most 2 million pixels per window (approved, Q11)                      |
+| NFR-6  | Undo memory     | 100 short strokes on a full page add at most 10 MB after garbage collection, including decoded strokes (88 MB in the audit probe)                                                                                                         |
+| NFR-7  | Leaks           | After 5 warm-up rounds, 50 more rounds of draw, erase, change page and change document add at most 5 MB after garbage collection                                                                                                          |
+| NFR-8  | Stability       | No layout shift, flicker or toolbar movement caused by drawing, gestures or a mode change                                                                                                                                                 |
+| NFR-9  | Layout          | Every tool can be reached from 320 to 1920 px wide, in every dock position, in light and dark themes, with 44 px targets on touch devices                                                                                                 |
+| NFR-10 | Accessibility   | Keyboard access, labels and visible focus are kept. New controls meet WCAG 2.2 AA                                                                                                                                                         |
+| NFR-11 | Privacy         | Evidence uses invented test writing. No strokes or documents leave the device through the app                                                                                                                                             |
+| NFR-12 | Size            | No new dependency. The entry chunk grows by at most 1 kB gzip                                                                                                                                                                             |
+| NFR-13 | Rendered frames | The time between frames shown while writing is recorded beside NFR-1. It has no limit yet, because it depends on the screen and graphics driver                                                                                           |
+| NFR-14 | Erasing         | **Required.** Page of 500 strokes, from the action to the presented frame: at most 50 ms (p95) for erasing, and for Undo and Redo of an erase                                                                                             |
+| NFR-15 | Moving          | **Required.** Page of 500 strokes, about 50 selected, under the conditions of the controlled runs in docs/verification.md: at most 75 ms (p95) until the end of a move, its Undo or Redo is presented exactly. Larger pages have no limit |
 
 A frame counts as **drawn** when the browser has produced it, and as **presented** when the browser
 reports that the system showed it. Neither is the physical delay of the display. If the frame that
@@ -498,6 +528,16 @@ digitizers carry the name of a tablet driver. So:
 - **AC-28** During a pinch the page follows the fingers without a complete redraw per step, and is
   sharp after it. A pen that lands during a pinch draws within 1 CSS px. No extra canvas is created.
   (FR-39, NFR-5)
+- **AC-29** After erasing, moving, Undo, Redo or a change from another tab, the page has the same pixels
+  as after a complete redraw, with graphics acceleration on. This holds in the first frame that shows
+  the change. (FR-40, FR-42)
+- **AC-30** Space pans a handwriting area without scrolling the page, ends when it is released or the
+  window loses focus, and still types in text fields and works in dialogs. (FR-41)
+- **AC-31** The performance test fails if erasing, or its Undo or Redo, takes more than 50 ms
+  (p95), or if a move, its Undo or Redo takes more than 75 ms (p95). (NFR-14, NFR-15)
+- **AC-32** Undo and Redo of a move draw no curves where a picture is stored, and give the same pixels.
+  Stored pictures never exceed their limit, are not used after other ink, the size, zoom, theme or pixel
+  ratio has changed, and are released on pages out of view and in closed documents. (FR-42)
 - **AC-19** README, settings text and documents claim only what was tested. (FR-18,
   FR-32)
 - **AC-20** `npm run check`, `npm run build` and the relevant browser specs pass. CI
@@ -552,7 +592,7 @@ remain only if the user accepts them.
 - New tools, tilt shading, barrel button actions, partial stroke erasing.
 - Changes to how the pencil looks (K14), until it is judged on physical hardware.
 - Drawing before the browser reports a position (predicted input).
-- A new drawing engine, WebGL, or drawing in a worker.
+- WebGL as the default renderer (Q12), another drawing engine, or drawing in a worker.
 - Binary stroke encoding (F009) and app-wide performance budgets (F016).
 - Cloud services, new dependencies and database migrations.
 
@@ -560,20 +600,23 @@ remain only if the user accepts them.
 
 Decided by you:
 
-| Topic                                                           | Decision                                       |
-| --------------------------------------------------------------- | ---------------------------------------------- |
-| Q1 Wacom missing                                                | Path B. Another brand never counts as Wacom    |
-| Q3 Two-finger scrolling and pinch                               | Included                                       |
-| Q4 Stylus-only button in the toolbar                            | Included                                       |
-| Q5 Uneven pencil                                                | Deferred until judged on physical hardware     |
-| Q6 Performance targets                                          | Accepted provisionally                         |
-| Sharing encoded strokes between Undo steps                      | Accepted, with the immutability rules in FR-37 |
-| Q7 Four behaviour changes in §4.1                               | Approved                                       |
-| Q8 Adding strokes without a full redraw, scaling during a pinch | Approved with the rules in FR-38 and FR-39     |
-| Q9 Target for presented frames                                  | 50 ms (p95), provisional                       |
+| Topic                                                           | Decision                                                                                   |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Q1 Wacom missing                                                | Path B. Another brand never counts as Wacom                                                |
+| Q3 Two-finger scrolling and pinch                               | Included                                                                                   |
+| Q4 Stylus-only button in the toolbar                            | Included                                                                                   |
+| Q5 Uneven pencil                                                | Deferred until judged on physical hardware                                                 |
+| Q6 Performance targets                                          | Accepted provisionally                                                                     |
+| Sharing encoded strokes between Undo steps                      | Accepted, with the immutability rules in FR-37                                             |
+| Q7 Four behaviour changes in §4.1                               | Approved                                                                                   |
+| Q8 Adding strokes without a full redraw, scaling during a pinch | Approved with the rules in FR-38 and FR-39                                                 |
+| Q10 Limit for moves on a computer of changing speed             | 75 ms (p95) stays. The share of a complete redraw is only a diagnostic                     |
+| Q11 Memory for pictures and a delay before moved ink is exact   | Up to 8 MB per window is approved, with strict accounting. The delay of 0.4 seconds is not |
+| Q9 Target for presented frames                                  | 50 ms (p95), provisional                                                                   |
 
 Still open. It does not block the software work:
 
-| ID  | Question                                                                                 | Recommendation                                  | Blocks             |
-| --- | ---------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------ |
-| Q2  | Which model is the external tablet, can you use its pen, and is the laptop screen touch? | Read the label on the back and touch the screen | HW-8 and HW-9 only |
+| ID  | Question                                                                                                                                                                                                                                                                                                   | Recommendation                                  | Blocks             |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------ |
+| Q12 | Canvas 2D does not draw the exact end of a move within 75 ms reliably. An experimental WebGL renderer does on a quiet computer, and its look and memory are accepted on condition. May it be used by default, with Canvas 2D as the fallback, once Safari, other graphics cards and a real pen are tested? | See design.md §6.5                              | Completing F020    |
+| Q2  | Which model is the external tablet, can you use its pen, and is the laptop screen touch?                                                                                                                                                                                                                   | Read the label on the back and touch the screen | HW-8 and HW-9 only |

@@ -50,28 +50,32 @@ alone would be too late.
 The drawing engine, stroke format and component structure stay. One small module is
 added.
 
-| ID  | Decision                                                                                                                                           | Fixes          | Alternatives considered                                                                                                                                  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | One active gesture per window, for every kind of action, kept in one object                                                                        | K1–K4          | One per surface: cannot stop a palm or pen on the next page                                                                                              |
-| D2  | Its rules are plain functions in `ink/gestures.ts`, together with that object                                                                      | K1–K6, S6      | More conditions in `InkSurface.vue`: hard to test, and this is how the gap appeared. A gesture library: not needed                                       |
-| D3  | Each gesture gets a number that is never reused. One ending function takes that gesture out first, so a second or late ending finds nothing to end | K5, K12, FR-35 | Pointer number as identity: a mouse always has the same number, and pens and touches can reuse theirs                                                    |
-| D4  | Copy tool, colour, width and pressure setting at pointer down                                                                                      | K10            | Block tool keys during an action: hides the user's key press                                                                                             |
-| D5  | Two fingers pan and zoom around the midpoint                                                                                                       | K7             | Browser scrolling with `touch-action: pan-y`: cannot depend on pen or finger, and could cancel strokes                                                   |
-| D6  | Work out screen scale from the canvas's real size                                                                                                  | K8             | Pass document zoom as a property: browsers differ in how they report CSS zoom                                                                            |
-| D7  | Draw a stroke whose points are all in one place as a dot                                                                                           | K9             | Remove repeated points when saving: old dots would stay invisible                                                                                        |
-| D8  | Reuse the encoded data of unchanged strokes. Cache decoded strokes only for the strokes a surface shows now                                        | K15            | Fewer Undo steps: takes away a feature. Undo as differences: larger change. `WeakMap` cache: keeps decoded copies alive as long as Undo holds the stroke |
-| D9  | Ignore selection keys in text fields and dialogs, and in surfaces that are not current                                                             | K11            | Clear the selection when focus changes: surprising when using the toolbar                                                                                |
-| D10 | A handled Ctrl + wheel stops at the surface                                                                                                        | K13            | —                                                                                                                                                        |
-| D11 | A stylus-only button in the toolbar, with pressed state and label. The popover switch stays                                                        | FR-25          | A small mark on the colour button: easy to miss                                                                                                          |
-| D12 | Suspected defects (S1 to S6) get a failing test or a device result before a fix                                                                    | S1–S6          | Fix all in advance: could change behaviour for no reason                                                                                                 |
-| D13 | Whoever is about to release something ends the gesture first (§8.1)                                                                                | K12, FR-34     | Save only in the surface's cleanup: too late, see §1                                                                                                     |
-| D14 | Interrupted freehand writing is saved. Interrupted erase, shape and move are discarded                                                             | FR-10          | Save everything: applies changes the user did not finish. Discard everything: loses writing                                                              |
-| D15 | Pressure rules in one function (§5.2)                                                                                                              | S4             | Change `widthAt`: would change how stored strokes look                                                                                                   |
-| D16 | Document protection records who holds it: the pointer or text composition                                                                          | FR-30          | One flag, as today: the first to end releases both. A plain counter: a repeated start or end would leave it wrong                                        |
-| D17 | Unwrap the list and every reused stroke before storing, in one place                                                                               | FR-37          | Unwrap the list only: strokes inside can still be proxies. Copy with JSON: loses sharing and costs time                                                  |
-
-| D18 | Add a finished stroke to the base canvas when everything already painted there is unchanged. Otherwise redraw all | K16 | One more canvas per page as a cache: doubles the canvas memory. Fewer drawing calls per stroke: changes how pressure strokes look |
-| D19 | During a pinch, let CSS scale the base canvas, and redraw once at the end | K17 | Redraw at most every few frames: each redraw still freezes the screen |
+| ID  | Decision                                                                                                                                           | Fixes          | Alternatives considered                                                                                                                                                                                                                                                                                                                                       |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | One active gesture per window, for every kind of action, kept in one object                                                                        | K1–K4          | One per surface: cannot stop a palm or pen on the next page                                                                                                                                                                                                                                                                                                   |
+| D2  | Its rules are plain functions in `ink/gestures.ts`, together with that object                                                                      | K1–K6, S6      | More conditions in `InkSurface.vue`: hard to test, and this is how the gap appeared. A gesture library: not needed                                                                                                                                                                                                                                            |
+| D3  | Each gesture gets a number that is never reused. One ending function takes that gesture out first, so a second or late ending finds nothing to end | K5, K12, FR-35 | Pointer number as identity: a mouse always has the same number, and pens and touches can reuse theirs                                                                                                                                                                                                                                                         |
+| D4  | Copy tool, colour, width and pressure setting at pointer down                                                                                      | K10            | Block tool keys during an action: hides the user's key press                                                                                                                                                                                                                                                                                                  |
+| D5  | Two fingers pan and zoom around the midpoint                                                                                                       | K7             | Browser scrolling with `touch-action: pan-y`: cannot depend on pen or finger, and could cancel strokes                                                                                                                                                                                                                                                        |
+| D6  | Work out screen scale from the canvas's real size                                                                                                  | K8             | Pass document zoom as a property: browsers differ in how they report CSS zoom                                                                                                                                                                                                                                                                                 |
+| D7  | Draw a stroke whose points are all in one place as a dot                                                                                           | K9             | Remove repeated points when saving: old dots would stay invisible                                                                                                                                                                                                                                                                                             |
+| D8  | Reuse the encoded data of unchanged strokes. Cache decoded strokes only for the strokes a surface shows now                                        | K15            | Fewer Undo steps: takes away a feature. Undo as differences: larger change. `WeakMap` cache: keeps decoded copies alive as long as Undo holds the stroke                                                                                                                                                                                                      |
+| D9  | Ignore selection keys in text fields and dialogs, and in surfaces that are not current                                                             | K11            | Clear the selection when focus changes: surprising when using the toolbar                                                                                                                                                                                                                                                                                     |
+| D10 | A handled Ctrl + wheel stops at the surface                                                                                                        | K13            | —                                                                                                                                                                                                                                                                                                                                                             |
+| D11 | A stylus-only button in the toolbar, with pressed state and label. The popover switch stays                                                        | FR-25          | A small mark on the colour button: easy to miss                                                                                                                                                                                                                                                                                                               |
+| D12 | Suspected defects (S1 to S6) get a failing test or a device result before a fix                                                                    | S1–S6          | Fix all in advance: could change behaviour for no reason                                                                                                                                                                                                                                                                                                      |
+| D13 | Whoever is about to release something ends the gesture first (§8.1)                                                                                | K12, FR-34     | Save only in the surface's cleanup: too late, see §1                                                                                                                                                                                                                                                                                                          |
+| D14 | Interrupted freehand writing is saved. Interrupted erase, shape and move are discarded                                                             | FR-10          | Save everything: applies changes the user did not finish. Discard everything: loses writing                                                                                                                                                                                                                                                                   |
+| D15 | Pressure rules in one function (§5.2)                                                                                                              | S4             | Change `widthAt`: would change how stored strokes look                                                                                                                                                                                                                                                                                                        |
+| D16 | Document protection records who holds it: the pointer or text composition                                                                          | FR-30          | One flag, as today: the first to end releases both. A plain counter: a repeated start or end would leave it wrong                                                                                                                                                                                                                                             |
+| D17 | Unwrap the list and every reused stroke before storing, in one place                                                                               | FR-37          | Unwrap the list only: strokes inside can still be proxies. Copy with JSON: loses sharing and costs time                                                                                                                                                                                                                                                       |
+| D18 | Add a finished stroke to the base canvas when everything already painted there is unchanged. Otherwise redraw all                                  | K16            | One more canvas per page as a cache: doubles the canvas memory. Fewer drawing calls per stroke: changes how pressure strokes look                                                                                                                                                                                                                             |
+| D19 | During a pinch, let CSS scale the base canvas, and redraw once at the end                                                                          | K17            | Redraw at most every few frames: each redraw still freezes the screen                                                                                                                                                                                                                                                                                         |
+| D20 | After an edit, redraw only the changed areas, at most two, and every stroke that touches them (§6.3)                                               | FR-40          | A software canvas: 54 ms of blocked page per redraw and twice the canvas memory. One path per stroke or filled outlines: change how strokes look. A stored picture of the page: one more canvas per page                                                                                                                                                      |
+| D21 | Move the lasso selection as one picture with CSS, and draw it into the page at the end                                                             | FR-40          | Draw the selection for every frame: slow when much is selected                                                                                                                                                                                                                                                                                                |
+| D24 | Copy stored regions for Undo and Redo, and draw everything else exactly at once (§6.4)                                                             | FR-42, NFR-15  | Moved ink shown as it was carried and drawn exactly after 0.4 s: fast, but not approved. Tiles for the page: slower, because tiles repeat strokes that cross them. Stored paths: not faster. Copying free parts and painting crossings: slower over dense ink. Drawing in main memory: blocks the page and looks different. WebGL: §6.5, waits for a decision |
+| D22 | Stretch the picture while zooming with keys or the wheel, and draw it 120 ms after the last step                                                   | FR-39          | Draw at every step, as before: one pause per step                                                                                                                                                                                                                                                                                                             |
+| D23 | Cancel the browser's scrolling only while Space can pan the area under the pointer                                                                 | FR-41          | Cancel it always: Space would stop scrolling where nothing can be panned                                                                                                                                                                                                                                                                                      |
 
 ### 2.1 The gesture module
 
@@ -211,8 +215,8 @@ flowchart TD
 - **Ends that never arrive.** A touch with `isPrimary` set means that no other touch is
   active, so older touches are forgotten. Hiding the browser tab calls `reset()`. After
   that, a finger that is still down sends only movements, which cannot start anything.
-- **Window focus lost.** Space counts as released. The gesture continues, because the
-  capture still delivers its end.
+- **Window focus lost.** Space counts as released and a pan with Space ends. Any other gesture
+  continues, because the capture still delivers its end.
 
 ## 4. Gesture states
 
@@ -380,15 +384,32 @@ page. With D8 a step keeps a list plus the strokes that changed.
 The surface remembers what its base canvas shows: size, zoom, pan offset, theme and the list of
 decoded strokes. Unchanged strokes keep their objects (§6.1), so comparing references is enough.
 
-| Situation                                                                       | Base canvas                            |
-| ------------------------------------------------------------------------------- | -------------------------------------- |
-| Same view, and the new list is the painted list plus strokes at the end         | Draws only the added strokes, in order |
-| Same view and the same list                                                     | Nothing                                |
-| Anything else, such as erasing, Undo, a new size, a resized or recreated canvas | Complete redraw                        |
-| A pinch is active                                                               | Scaled with CSS, no drawing            |
+| Situation                                                                  | Base canvas                                                         |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Same view, and the new list is the painted list plus strokes at the end    | Draws only the added strokes, in order                              |
+| Same view and the same list                                                | Nothing                                                             |
+| Same view, strokes removed, moved, replaced or put back                    | Clears and draws only the changed areas, or copies a picture (§6.4) |
+| New size, zoom, theme, pan or canvas, or existing strokes in another order | Complete redraw                                                     |
+| A pinch, or steps of key or wheel zoom                                     | Scaled with CSS, no drawing                                         |
 
 - **Same pixels.** A complete redraw paints the strokes one after another on the same canvas. Adding
   the last one later is the same operation, also for the highlighter, which blends with the ink below.
+- **Changed areas.** One area surrounds the ink that disappeared and one the ink that appeared. If they
+  overlap they become one. The areas use whole pixels and include the full width of the ink. Inside,
+  the canvas is clipped and cleared, and every stroke that touches the area is drawn in page order. This
+  keeps highlighter and pencil transparency right. An area can be as large as the page, and is then never
+  slower than a complete redraw.
+- **Why it helps.** The app's own part of a complete redraw is about 13 ms. The rest of about 270 ms is
+  the browser painting some 20,000 short curves. One processor thread of its graphics process cuts each
+  of them into triangles, which is why the speed depends on the processor. Fewer curves save the time.
+- **Reuse.** A change from another tab arrives as new copies. Copies that equal the strokes already shown
+  keep the decoded objects, so only the real difference is drawn. The bounds of finished strokes are
+  remembered while the strokes exist and are released with them.
+- **Moving a selection.** It is drawn once on the live canvas, which then moves in whole pixels. If the
+  selection reaches outside the view, it is drawn in every frame, so that no part is missing.
+- **One box is enough.** Separate boxes for the old and the new place, or one per stroke, were measured and
+  are not faster. Nearly all the ink in the box must be drawn anyway, and a clip made of several boxes costs
+  more than it saves.
 - **Handover.** The base canvas receives the stroke and the live canvas is cleared before the browser
   produces the next frame. A stroke is therefore never missing or shown twice.
 - **Pinch.** On pages the canvas already stretches with its page. In a handwriting area a CSS transform
@@ -399,7 +420,114 @@ decoded strokes. Unchanged strokes keep their objects (§6.1), so comparing refe
 - Areas more than 600 px outside the view release the pixels of both canvases, as was intended. Before,
   the canvas of finished strokes kept them.
 - If the browser reports that it restored a lost canvas, everything is drawn again.
-- No canvas, buffer or dependency is added.
+
+### 6.4 Stored pictures for Undo and Redo
+
+Copying pixels takes a few milliseconds, whatever is on them.
+
+```mermaid
+flowchart TD
+    A[Part of the page changed] --> F{Few points there?}
+    F -- yes --> P
+    F -- no --> B{Stored picture with the same strokes?}
+    B -- yes --> C[Copy it: Undo, Redo]
+    B -- no --> P{Do the new strokes simply go on top?}
+    P -- yes --> D[Draw only these strokes]
+    P -- no --> E[Draw the area exactly]
+```
+
+- **Stored regions** (`regionStore.ts`). Before an area with much ink changes, the parts that will look different
+  are copied to an `OffscreenCanvas`. The region keeps the list of strokes that touch it. It is used for a tile of
+  32 pixels only if exactly these stroke objects, in this order, must show there. A stale picture therefore cannot
+  appear, and nothing has to be invalidated when other ink changes.
+- **Memory.** All regions of a window share 2 million pixels, about 8 MB. The oldest go first, and room is made
+  before a new region is created, so the limit holds at every moment. Empty tiles, unchanged tiles and tiles that
+  another region holds are not stored. A region is released when the canvas shows the same.
+- **Release.** A new size, zoom, pan, theme or pixel ratio, a lost canvas, leaving the view and closing the document
+  clear the regions of the surface.
+- **Going on top.** If nothing disappears and no later stroke comes within a pixel, drawing only the added strokes
+  gives the same pixels as drawing the area.
+- **The end of a move** draws the changed area exactly in the first frame. The ink must show between the strokes it
+  belongs between, and no stored picture has this combination yet. This is the slowest edit (§6.5).
+- **Without these pictures**, for example without `OffscreenCanvas` or beyond the limit, §6.3 applies.
+- Undo and Redo get back the same decoded objects through weak references, which keep nothing alive.
+
+### 6.5 Experimental WebGL renderer (Q12, off by default)
+
+**Problem.** The exact end of a move needs new curves between existing ones. Canvas 2D paints them on one processor
+thread, which misses the limit of 75 ms on some runs. None of the four other ways that were tried is exact, looks the
+same and is fast enough. Numbers are in [verification](../../docs/verification.md#exact-ink-after-every-edit).
+
+**Status.** The renderer is part of the app's source, but only as an experiment. Using it in production needs approval.
+
+```mermaid
+flowchart LR
+    S[Surface draws] --> Q{Renderer ready?}
+    Q -- yes --> C[Draw the changed area on one shared hidden canvas]
+    C --> D[Copy it to the page canvas]
+    Q -- no: off, not supported, no graphics card, context lost --> E[Canvas 2D, as in 6.3 and 6.4]
+    E --> D2[Page canvas]
+```
+
+**Shared rules.** `strokeShape.ts` is the only place that decides how a stroke looks. `strokeStyle` gives color,
+transparency, blending and ends. `traceStroke` walks along a stroke and reports each line, curve and width. Canvas 2D,
+WebGL and the SVG export all use both, so a new tool or another thickness is written once.
+
+| Module                  | Responsibility                                                               |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `strokeShape.ts`        | Shape and look of a stroke, for every renderer and the export                |
+| `renderer.ts`           | Canvas 2D. The default and the fallback                                      |
+| `areaPainter.ts`        | What a renderer must offer to replace Canvas 2D, and drawing ink in progress |
+| `inkRenderer.ts`        | The switch, loading, sharing, fallback and release of the renderer           |
+| `basePainter.ts`        | What must be drawn again. Uses either renderer, never both on one page       |
+| `webgl/webglPainter.ts` | The graphics context and everything on the graphics card                     |
+| `webgl/strokePieces.ts` | Turns the shape into numbers for the graphics card, in fixed memory          |
+| `webgl/shaders.ts`      | Calculates which share of a pixel the ink covers                             |
+
+**Contract of a renderer** (`AreaPainter.paint`). It replaces all ink in an area, in order. A pixel may depend on the
+strokes and the view, but never on the area, so a small repair is equal to a complete redraw. If it returns false, the
+caller draws the whole page with Canvas 2D.
+
+**The switch.** `connectInkRenderer` works only in development and in builds made with
+`VITE_EXPERIMENTAL_INK=webgl`. Other builds do not contain the WebGL code at all. There it is still off until
+`localStorage.setItem('paperleaf.experimental.inkRenderer', 'webgl')` is set and the page is loaded again.
+
+**Start.** Every surface draws with Canvas 2D first. One second after the first surface has opened, and when the browser is idle and nobody is
+writing, the WebGL code loads and compiles, and each surface draws once more when it is ready. The delay is needed because asking for a WebGL context
+stops the page until the graphics process has finished its work. Right after a full page opened, that took about 0.3 seconds, and
+after the delay 6 ms. Nothing is prepared for each page.
+
+**Fallback**
+
+| What happens                                           | Result                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| No WebGL 2, or only a slow one without a graphics card | Canvas 2D, no second attempt until the page is loaded again               |
+| Shaders do not compile, or the code cannot load        | The same                                                                  |
+| The context is lost, also during an action             | The page canvas keeps its ink. In the next frame Canvas 2D draws the page |
+| The context comes back                                 | The resources are made again, and each surface draws with WebGL           |
+| The context is lost three times                        | Canvas 2D until the page is loaded again                                  |
+
+Strokes are never stored in the renderer, so a failure cannot lose data.
+
+**Resources.** One surface of 1024 by 1024 pixels serves the whole window. Larger areas are drawn in several tiles at
+fixed places. Next to it there are one texture of the same size with one byte per pixel, one buffer of at most 0.25 MB,
+two shader programs and a canvas of one pixel for reading colors. `webglPainter.ts` owns all of them. They are released 10 seconds after the last handwriting surface
+has closed. The stored pictures of §6.4 are not used and are released, so the two never add up.
+
+**Ink in progress** uses the same renderer as finished ink. Dragged strokes therefore do not change when they are put
+down.
+
+**Differences.** WebGL output is not identical to Canvas 2D. Soft edges differ, which is measured for each tool in
+[verification](../../docs/verification.md#webgl-as-an-experiment). Within one renderer every edit is exact.
+
+**Testing without a graphics card.** Unit tests cover shape, pieces, selection and fallback without a browser.
+`webgl-renderer.spec.ts` allows the slow software version, so it also runs in CI-like conditions. That checks the
+result, not the speed. A run with `--headed` uses the graphics card. `INK_RENDERER=webgl` runs the other ink specs with this
+renderer, and a test fails if WebGL has not drawn. `PLAYWRIGHT_BROWSER=firefox` or `webkit` runs `webgl-browsers.spec.ts`
+in another browser. Playwright's WebKit is not Safari on a real device.
+
+**Costs.** About 680 lines, most of them for the graphics card. Shaders need some knowledge of graphics programming.
+Pixel tests must also run headed on a computer with graphics hardware, which CI does not have.
 
 ## 7. Canvas lifecycle and memory
 
@@ -822,6 +950,14 @@ The 60 second writing test needs its full length to be reliable.
 - A long finger stroke is discarded when a second finger touches, as today.
 - The eraser removes whole strokes only.
 - In typed notes, one Undo can remove several strokes that were drawn quickly.
+- Zoom, a new size, another theme and another pixel ratio still draw the whole page once. While
+  zooming with keys or the wheel, the picture is soft until the pause.
+- Without graphics acceleration, a few soft edge pixels can differ from a complete redraw at the
+  border of a changed area. They do not add up.
+- The end of a move is drawn exactly at once and can take longer than 75 ms on a full page (§6.5). A stroke that
+  begins in that moment appears after this drawing.
+- The limit for stored pictures holds about 20 moves of 50 strokes, and fewer at pixel ratio 2 or a high zoom. Older
+  Undo steps are painted again and can take longer than the limit.
 - PDF and EPUB export draws each stroke with its average pressure width.
 - Ink at a pixel ratio above 2, or on a very large zoomed page, is slightly soft because
   canvas memory is limited. Handwriting areas in zoomed typed notes are soft too, because
@@ -829,11 +965,11 @@ The 60 second writing test needs its full length to be reliable.
 
 ## 14. Diagrams to update during implementation
 
-| Archify diagram                   | Change                                                                         |
-| --------------------------------- | ------------------------------------------------------------------------------ |
-| `handwriting-flow`                | One gesture per window, pen before touch, save or discard, two-finger pan      |
-| `performance-memory-architecture` | Undo steps share unchanged strokes. The live canvas follows the active gesture |
-| `document-editing-flow`           | Check only. Update if it shows what happens when an editor closes              |
-| `component-architecture`          | Check only. Update if it lists the ink modules                                 |
+| Archify diagram                   | Change                                                                                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `handwriting-flow`                | One gesture per window, pen before touch, save or discard, two-finger pan                                                                     |
+| `performance-memory-architecture` | Edits draw only the changed areas. Undo steps share unchanged strokes. The live canvas follows the active gesture. Pictures for Undo and Redo |
+| `document-editing-flow`           | Check only. Update if it shows what happens when an editor closes                                                                             |
+| `component-architecture`          | Check only. Update if it lists the ink modules                                                                                                |
 
 `multi-tab-coordination-flow` and the database diagrams do not change.
