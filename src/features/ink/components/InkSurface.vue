@@ -125,6 +125,8 @@ let frame = 0
 let baseFrame = 0
 let smartTimer: ReturnType<typeof setTimeout> | null = null
 let spaceDown = false
+/** True once the held Space has moved the area. Its release must then do nothing else. */
+let spacePanned = false
 
 const selection = shallowRef<string[]>([])
 const selectionBounds = computed<Bounds | null>(() => {
@@ -275,7 +277,8 @@ function onPointerDown(event: PointerEvent) {
   if (!active.value) return
   const contact = contactOf(event)
   const middleButton = event.pointerType === 'mouse' && event.button === 1
-  const panning = props.pannable && (middleButton || (spaceDown && contact))
+  const bySpace = props.pannable && !middleButton && spaceDown && contact !== null
+  const panning = bySpace || (props.pannable && middleButton)
   if (!contact && !panning) return
   const device = contact?.device ?? 'mouse'
   const scrolls = device === 'touch' && settings.settings.stylusOnly
@@ -299,6 +302,7 @@ function onPointerDown(event: PointerEvent) {
       ink.activeBlockId = props.surfaceId
       if (gesture.kind === 'pinch') return pinchHandlers(gesture)
       action.begin()
+      if (bySpace) spacePanned = true
       return action
     },
   )
@@ -669,8 +673,22 @@ function belongsElsewhere(target: EventTarget | null) {
   return isTextTarget(target) || Boolean((target as Element | null)?.closest?.(layers))
 }
 
+/** Space over a handwriting area moves it. In text it types, and it still works a button. */
+function onSpaceDown(event: KeyboardEvent) {
+  if (!props.pannable || !active.value || belongsElsewhere(event.target)) return
+  spaceDown = true
+  // The browser would scroll now, before it is known whether the pointer will press.
+  const onControl = (event.target as Element | null)?.closest?.('button, a, summary, [role="tab"]')
+  if (!onControl && liveCanvas.value?.matches(':hover')) event.preventDefault()
+}
+
+function releaseSpace() {
+  spaceDown = false
+  spacePanned = false
+}
+
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === ' ' && active.value) spaceDown = true
+  if (event.key === ' ') onSpaceDown(event)
   if (!selection.value.length || !isCurrent.value || belongsElsewhere(event.target)) return
   if (event.key === 'Delete' || event.key === 'Backspace') {
     event.preventDefault()
@@ -681,12 +699,16 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 function onKeyup(event: KeyboardEvent) {
-  if (event.key === ' ') spaceDown = false
+  if (event.key !== ' ') return
+  // Buttons react to the release of the key.
+  if (spacePanned) event.preventDefault()
+  releaseSpace()
 }
 
 /** The key can be released in another window, which is never reported here. */
 function onWindowBlur() {
-  spaceDown = false
+  if (spacePanned) ink.gesture.interrupt(gestureId)
+  releaseSpace()
 }
 
 /** The browser can drop the content of a canvas, for example after a graphics driver restart. */
@@ -761,6 +783,7 @@ watch([() => ink.pinching, () => ink.drawing], () => {
 watch(active, (value) => {
   if (value) return
   ink.gesture.interrupt(gestureId)
+  releaseSpace()
   selection.value = []
 })
 
