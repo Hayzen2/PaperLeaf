@@ -9,7 +9,7 @@ import { useSettingsStore } from '@/features/settings/settingsStore'
 import type { InkPaper } from '@/features/paper/guidelines'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import {
-  decodeStroke,
+  boundsOf,
   hitStroke,
   replaceStrokes,
   shapePoints,
@@ -18,9 +18,10 @@ import {
   strokeInLasso,
   translateStroke,
   unionBounds,
-  type Bounds,
 } from '../drawing/geometry'
 import { createBasePainter } from '../drawing/basePainter'
+import { inkExtent } from '../drawing/changedAreas'
+import { decodeStrokes } from '../drawing/decodedStrokes'
 import { drawStroke } from '../drawing/renderer'
 import { sizeCanvas, viewContext, type SurfaceView } from '../drawing/surfaceCanvas'
 import type { ActiveGesture, GestureHandlers } from '../gestures'
@@ -101,19 +102,21 @@ const active = computed(() => props.active)
 const isCurrent = computed(() => ink.activeBlockId === props.surfaceId)
 
 const encoded = computed(() => plainStrokes(props.strokes))
-/** Decoded strokes of the current list only. Unchanged strokes keep their decoded objects. */
+/** Decoded strokes of the current list only. */
 let decoded = new Map<EncodedStroke, InkStroke>()
 const inkStrokes = computed<InkStroke[]>(() => {
-  const next = new Map<EncodedStroke, InkStroke>()
-  for (const stroke of encoded.value) next.set(stroke, decoded.get(stroke) ?? decodeStroke(stroke))
-  decoded = next
-  return [...next.values()]
+  decoded = decodeStrokes(encoded.value, decoded)
+  return [...decoded.values()]
 })
 
 // What the canvases show of the action in progress. Not reactive, to keep pointer handling fast.
 let current: InkStroke | null = null
 let lasso: { x: number; y: number }[] | null = null
 let moveDelta: { x: number; y: number } | null = null
+/** True while the canvas in front holds the selected strokes and is moved instead of drawn. */
+let carrying = false
+/** Zooming with keys or the wheel is over after this time without another step. */
+const ZOOM_PAUSE_MS = 120
 /** Stays filled after erasing until the new list arrives, so no stroke flashes back. */
 const erased = new Set<string>()
 const painter = createBasePainter()
@@ -123,17 +126,19 @@ let stretched = false
 let gestureId = 0
 let frame = 0
 let baseFrame = 0
+/** Runs until zooming has paused. */
+let zoomTimer: ReturnType<typeof setTimeout> | null = null
 let smartTimer: ReturnType<typeof setTimeout> | null = null
 let spaceDown = false
 /** True once the held Space has moved the area. Its release must then do nothing else. */
 let spacePanned = false
 
 const selection = shallowRef<string[]>([])
-const selectionBounds = computed<Bounds | null>(() => {
-  if (!selection.value.length) return null
+const selectedStrokes = computed(() => {
   const ids = new Set(selection.value)
-  return unionBounds(inkStrokes.value.filter((s) => ids.has(s.id)).map(strokeBounds))
+  return ids.size ? inkStrokes.value.filter((stroke) => ids.has(stroke.id)) : []
 })
+const selectionBounds = computed(() => unionBounds(selectedStrokes.value.map(boundsOf)))
 const selectionStyle = computed(() => {
   const b = selectionBounds.value
   if (!b) return {}
@@ -161,9 +166,9 @@ const view = (): SurfaceView => ({
 })
 
 /**
- * Draws finished strokes, or stretches what is already drawn while a pinch changes the size.
- * If a pen interrupts the pinch, the exact drawing waits until it lifts, because drawing a full
- * page would delay the first strokes.
+ * Draws finished strokes, or stretches what is already drawn while the zoom still changes, because
+ * a new zoom means drawing the full page. If a pen interrupts, the exact drawing waits until it
+ * lifts, so that the first strokes are not delayed.
  */
 function drawBase() {
   const canvas = baseCanvas.value
@@ -175,7 +180,8 @@ function drawBase() {
   }
   const kind = ink.gesture.active?.kind
   const addsOnly = kind === 'draw' || kind === 'shape' || kind === 'select'
-  if (painter.painted && (kind === 'pinch' || (stretched && addsOnly))) {
+  const zooming = zoomTimer !== null && kind !== 'erase' && kind !== 'move'
+  if (painter.painted && (kind === 'pinch' || zooming || (stretched && addsOnly))) {
     stretchBase(canvas, painter.painted)
     return
   }
@@ -206,16 +212,22 @@ function drawLive() {
   frame = 0
   const canvas = liveCanvas.value
   if (!canvas) return
+  if (moveDelta && carrying) {
+    carryTo(canvas, moveDelta)
+    return
+  }
+  canvas.style.transform = ''
+  carrying = false
   sizeCanvas(canvas, view(), visible.value && (!props.liveOnlyWhenActive || isCurrent.value))
   const ctx = viewContext(canvas, view())
   if (!ctx) return
   if (current) drawStroke(ctx, current, isDarkMode.value)
-  if (moveDelta && selection.value.length) {
-    const ids = new Set(selection.value)
-    for (const stroke of inkStrokes.value) {
-      if (ids.has(stroke.id))
-        drawStroke(ctx, translateStroke(stroke, moveDelta.x, moveDelta.y), isDarkMode.value)
-    }
+  if (moveDelta) {
+    carrying = isSelectionInView()
+    const { x, y } = moveDelta
+    for (const stroke of selectedStrokes.value)
+      drawStroke(ctx, carrying ? stroke : translateStroke(stroke, x, y), isDarkMode.value)
+    if (carrying) carryTo(canvas, moveDelta)
   }
   if (lasso && lasso.length > 1) {
     ctx.save()
@@ -230,6 +242,26 @@ function drawLive() {
   }
 }
 
+/** Ink outside the view is not on the canvas, so it would be missing when it moves into view. */
+function isSelectionInView() {
+  const b = unionBounds(selectedStrokes.value.map(inkExtent))
+  if (!b) return false
+  const { width, height, zoom, pan } = view()
+  return (
+    b.minX * zoom + pan.x >= 0 &&
+    b.minY * zoom + pan.y >= 0 &&
+    b.maxX * zoom + pan.x <= width &&
+    b.maxY * zoom + pan.y <= height
+  )
+}
+
+/** Moves in whole pixels of the canvas, because the ink would be blurred between two. */
+function carryTo(canvas: HTMLCanvasElement, delta: { x: number; y: number }) {
+  const pixels = canvas.width / Math.max(1, width.value)
+  const toPixel = (distance: number) => Math.round(distance * zoom.value * pixels) / pixels
+  canvas.style.transform = `translate(${toPixel(delta.x)}px, ${toPixel(delta.y)}px)`
+}
+
 function scheduleLive() {
   if (!frame) frame = requestAnimationFrame(drawLive)
 }
@@ -240,7 +272,7 @@ function measureWidth() {
 }
 
 /**
- * The finished strokes can be stretched for a while, but this box stays.
+ * The canvases can be moved or stretched for a while, but this box stays.
  * The browser reports a new size only with the next frame. A pen can touch the surface before
  * that, so the width is measured together with the box. Otherwise the stroke is saved beside the pen.
  */
@@ -521,6 +553,7 @@ function moveAction(from: StrokePoint): StartedAction {
     begin() {
       moveDelta = { x: 0, y: 0 }
       drawBase()
+      scheduleLive()
     },
     move(event) {
       const p = toBlock(event)
@@ -535,11 +568,9 @@ function moveAction(from: StrokePoint): StartedAction {
         drawBase()
         return
       }
-      const moved = new Map<string, InkStroke>()
-      const ids = new Set(selection.value)
-      for (const stroke of inkStrokes.value)
-        if (ids.has(stroke.id)) moved.set(stroke.id, translateStroke(stroke, delta.x, delta.y))
-      commitStrokes(moved)
+      commitStrokes(
+        new Map(selectedStrokes.value.map((s) => [s.id, translateStroke(s, delta.x, delta.y)])),
+      )
     },
   }
 }
@@ -769,6 +800,7 @@ onBeforeUnmount(() => {
   if (frame) cancelAnimationFrame(frame)
   if (baseFrame) cancelAnimationFrame(baseFrame)
   if (smartTimer) clearTimeout(smartTimer)
+  if (zoomTimer) clearTimeout(zoomTimer)
   decoded.clear()
   painter.forget()
   // A canvas keeps its memory until it is resized to zero or garbage collected.
@@ -777,10 +809,25 @@ onBeforeUnmount(() => {
   }
 })
 
+/** Changed strokes must show at once, even if the zoom has only just changed. */
+function stopWaitingForZoom() {
+  if (zoomTimer) clearTimeout(zoomTimer)
+  zoomTimer = null
+}
 watch(inkStrokes, () => {
   if (!ink.gesture.isActive(gestureId)) erased.clear()
+  stopWaitingForZoom()
+})
+watch(zoom, () => {
+  stopWaitingForZoom()
+  if (ink.pinching) return
+  zoomTimer = setTimeout(() => {
+    zoomTimer = null
+    scheduleBase()
+  }, ZOOM_PAUSE_MS)
 })
 watch([inkStrokes, width, height, zoom, visible, isDarkMode, pixelRatio], () => {
+  carrying = false
   drawBase()
   // Nothing is in progress during a pinch, and fitting the empty canvas to every step is slow.
   if (!ink.pinching) scheduleLive()
@@ -828,6 +875,8 @@ const pendingHere = computed(() => smart.blockId === props.surfaceId && smart.st
       ref="baseCanvas"
       class="ink-canvas ink-base"
       aria-hidden="true"
+      :style="{ touchAction }"
+      @pointerdown="onPointerDown"
       @contextrestored="onContextRestored"
     />
     <canvas

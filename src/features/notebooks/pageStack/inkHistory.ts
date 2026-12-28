@@ -1,4 +1,4 @@
-import type { EncodedStroke } from '@/features/ink/types'
+import { isSameStroke } from '@/features/ink/drawing/decodedStrokes'
 import type { InkPageData } from './inkPageContent'
 
 export interface InkHistoryEntry {
@@ -56,7 +56,7 @@ export class InkHistory {
     const byId = new Map(known.strokes.map((stroke) => [stroke.i, stroke]))
     const strokes = page.strokes.map((stroke) => {
       const held = byId.get(stroke.i)
-      return held && isSame(held, stroke) ? held : stroke
+      return held && isSameStroke(held, stroke) ? held : stroke
     })
     return { ...page, strokes }
   }
@@ -66,17 +66,4 @@ export class InkHistory {
     this.done = this.done.filter((entry) => pageIds.has(entry.pageId))
     this.undone = this.undone.filter((entry) => pageIds.has(entry.pageId))
   }
-}
-
-function isSame(a: EncodedStroke, b: EncodedStroke): boolean {
-  return (
-    a.c === b.c &&
-    a.w === b.w &&
-    a.t === b.t &&
-    a.s === b.s &&
-    a.pr === b.pr &&
-    a.t0 === b.t0 &&
-    a.p.length === b.p.length &&
-    a.p.every((value, n) => value === b.p[n])
-  )
 }

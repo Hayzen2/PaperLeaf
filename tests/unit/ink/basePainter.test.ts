@@ -3,16 +3,17 @@ import { createBasePainter } from '@/features/ink/drawing/basePainter'
 import type { InkStroke } from '@/features/ink/types'
 import { recordedContext } from '../../support/canvasContext'
 
-const stroke = (id: string): InkStroke => ({
+/** A short line from (x, y). Strokes at the default place cover each other. */
+const stroke = (id: string, x = 0, y = 0, width = 2): InkStroke => ({
   id,
   color: `#${id}`,
-  width: 2,
+  width,
   points: [
-    { x: 0, y: 0, pressure: 0.5, timestamp: 0 },
-    { x: 10, y: 10, pressure: 0.5, timestamp: 8 },
+    { x, y, pressure: 0.5, timestamp: 0 },
+    { x: x + 10, y: y + 10, pressure: 0.5, timestamp: 8 },
   ],
 })
-const [a, b, c, d] = ['a', 'b', 'c', 'd'].map(stroke) as [
+const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((id) => stroke(id)) as [
   InkStroke,
   InkStroke,
   InkStroke,
@@ -62,14 +63,30 @@ describe('finished strokes', () => {
   it.each([
     ['erased', [a, c], 'ac'],
     ['erased at the end', [a, b], 'ab'],
-    ['reordered', [b, a, c], 'bac'],
     ['replaced', [a, stroke('b'), c], 'abc'],
     ['added in the middle', [a, d, b, c], 'adbc'],
     ['all erased', [], ''],
-  ])('draws everything again when strokes are %s', (_, strokes, drawn) => {
+  ])('draws what lies on the changed area again when strokes are %s', (_, strokes, drawn) => {
     const { painter, canvas, result } = setup()
     painter.paint(canvas, view, strokes, false)
     expect(result()).toEqual({ cleared: true, drawn })
+  })
+
+  it('draws everything again when strokes are reordered', () => {
+    const { painter, canvas, result } = setup()
+    painter.paint(canvas, view, [b, a, c], false)
+    expect(result()).toEqual({ cleared: true, drawn: 'bac' })
+  })
+
+  it.each([
+    ['an empty list', []],
+    ['the same strokes', [a, b, c]],
+  ])('does nothing for %s painted twice', (_, strokes) => {
+    const { painter, canvas, result } = setup()
+    painter.paint(canvas, view, strokes, false)
+    result()
+    painter.paint(canvas, view, strokes, false)
+    expect(result()).toEqual({ cleared: false, drawn: '' })
   })
 
   it('leaves out hidden strokes until they are shown again', () => {
@@ -120,5 +137,186 @@ describe('finished strokes', () => {
     expect(painter.painted).toMatchObject(view)
     painter.forget()
     expect(painter.painted).toBeNull()
+  })
+})
+
+describe('the changed area', () => {
+  const wide = { width: 400, height: 400, zoom: 1, pan: { x: 0, y: 0 } }
+  const left = stroke('1', 20, 100)
+  const over = stroke('2', 26, 104)
+  const near = stroke('3', 60, 100)
+  const far = stroke('4', 300, 300)
+
+  function start(strokes: InkStroke[], painted = wide) {
+    const painter = createBasePainter()
+    const { canvas, log } = fakeCanvas()
+    painter.paint(canvas, painted, strokes, false)
+    log.length = 0
+    return (next: InkStroke[], view = painted) => {
+      painter.paint(canvas, view, next, false)
+      const names = (call: string) => log.filter(([name]) => name === call)
+      const drawn = log
+        .filter(([call, name]) => call === 'set' && name === 'strokeStyle')
+        .map(([, , color]) => (color as string).slice(1))
+        .join('')
+      return {
+        drawn,
+        clips: names('clip').length,
+        rects: names('rect').map(([, ...args]) => args as number[]),
+        saves: names('save').length - names('restore').length,
+      }
+    }
+  }
+
+  it('is cleared, and only strokes on it are drawn again, in their order', () => {
+    const paint = start([left, over, near, far])
+    expect(paint([over, near, far])).toMatchObject({ drawn: '2', clips: 1, saves: 0 })
+  })
+
+  it('ends on whole pixels and covers the widest pressure and the edges of the ink', () => {
+    const paint = start([left, far], { ...wide, zoom: 1.37, pan: { x: 0.3, y: 0.7 } })
+    const [rect] = paint([far]).rects
+    expect(rect!.every(Number.isInteger)).toBe(true)
+    const [x, y, width, height] = rect as [number, number, number, number]
+    // Full pressure is 1.5 times the width of 2.
+    expect(x).toBeLessThanOrEqual((20 - 1.5) * 1.37 + 0.3 - 1)
+    expect(y).toBeLessThanOrEqual((100 - 1.5) * 1.37 + 0.7 - 1)
+    expect(x + width).toBeGreaterThanOrEqual((30 + 1.5) * 1.37 + 0.3 + 1)
+    expect(y + height).toBeGreaterThanOrEqual((110 + 1.5) * 1.37 + 0.7 + 1)
+    expect(width).toBeLessThan(30)
+  })
+
+  it('is two areas when a stroke moves far, without what lies between', () => {
+    const paint = start([left, near, far])
+    const result = paint([stroke('1', 300, 296), near, far])
+    expect(result).toMatchObject({ drawn: '14', clips: 2, saves: 0 })
+  })
+
+  it('is one area when a stroke moves a little', () => {
+    const paint = start([left, near, far])
+    expect(paint([stroke('1', 24, 100), near, far])).toMatchObject({ drawn: '1', clips: 1 })
+  })
+
+  it('needs no drawing outside the canvas', () => {
+    const outside = stroke('5', 900, 900)
+    const paint = start([left, outside])
+    expect(paint([left])).toMatchObject({ drawn: '', clips: 0 })
+  })
+
+  it('is the whole canvas after a change of the view', () => {
+    const paint = start([left, near, far])
+    expect(paint([near, far], { ...wide, zoom: 1.1 })).toMatchObject({ drawn: '34', clips: 0 })
+  })
+})
+
+describe('pictures of ink with many points', () => {
+  const wide = { width: 400, height: 400, zoom: 1, pan: { x: 0, y: 0 } }
+  /** Enough points that copying is worth it. */
+  const long = (id: string, x: number, y = 100, more: Partial<InkStroke> = {}): InkStroke => ({
+    ...stroke(id, x, y),
+    points: Array.from({ length: 500 }, (_, n) => ({
+      x: x + n / 50,
+      y: y + n / 50,
+      pressure: 0.5,
+      timestamp: n,
+    })),
+    ...more,
+  })
+  const [moving, other] = [long('1', 20), long('2', 24)]
+
+  beforeEach(() =>
+    vi.stubGlobal(
+      'OffscreenCanvas',
+      class {
+        constructor(
+          public width: number,
+          public height: number,
+        ) {}
+        getContext = () => recordedContext().ctx
+      },
+    ),
+  )
+
+  function start(strokes: InkStroke[]) {
+    const painter = createBasePainter()
+    const { canvas, log } = fakeCanvas()
+    const result = () => {
+      const drawn = log
+        .filter(([call, name]) => call === 'set' && name === 'strokeStyle')
+        .map(([, , color]) => (color as string).slice(1))
+      const pictures = log.filter(([call]) => call === 'drawImage').length
+      log.length = 0
+      return { drawn: drawn.join(''), copied: pictures > 0 }
+    }
+    painter.paint(canvas, wide, strokes, false)
+    result()
+    return { painter, canvas, result }
+  }
+
+  it('are copied back when the same strokes must show again', () => {
+    const { painter, canvas, result } = start([moving, other])
+    painter.paint(canvas, wide, [other], false)
+    expect(result()).toEqual({ drawn: '2', copied: false })
+    painter.paint(canvas, wide, [moving, other], false)
+    expect(result()).toEqual({ drawn: '', copied: true })
+    painter.paint(canvas, wide, [other], false)
+    expect(result()).toEqual({ drawn: '', copied: true })
+  })
+
+  it('are not used when other ink there has changed', () => {
+    const { painter, canvas, result } = start([moving, other])
+    painter.paint(canvas, wide, [other], false)
+    const third = long('3', 22)
+    painter.paint(canvas, wide, [other, third], false)
+    result()
+    painter.paint(canvas, wide, [moving, other, third], false)
+    expect(result()).toEqual({ drawn: '123', copied: false })
+  })
+
+  it.each([
+    ['zoom', { ...wide, zoom: 1.1 }, false],
+    ['theme', wide, true],
+  ])('are dropped after a change of %s', (_, view, dark) => {
+    const { painter, canvas, result } = start([moving, other])
+    painter.paint(canvas, wide, [other], false)
+    painter.paint(canvas, view, [other], dark)
+    painter.paint(canvas, wide, [other], false)
+    result()
+    painter.paint(canvas, wide, [moving, other], false)
+    expect(result()).toEqual({ drawn: '12', copied: false })
+  })
+
+  it('are not needed: without them everything is drawn', () => {
+    vi.stubGlobal('OffscreenCanvas', undefined)
+    const { painter, canvas, result } = start([moving, other])
+    painter.paint(canvas, wide, [other], false)
+    result()
+    painter.paint(canvas, wide, [moving, other], false)
+    expect(result()).toEqual({ drawn: '12', copied: false })
+  })
+
+  it('are not needed for a stroke that comes down on top of the others', () => {
+    const { painter, canvas, result } = start([other, moving])
+    painter.paint(canvas, wide, [other, moving], false, new Set(['1']))
+    result()
+    painter.paint(canvas, wide, [other, long('1', 28)], false)
+    expect(result()).toEqual({ drawn: '1', copied: false })
+  })
+
+  it('are not needed for a stroke that comes down where later ones do not reach', () => {
+    const far = long('2', 200)
+    const { painter, canvas, result } = start([moving, far])
+    painter.paint(canvas, wide, [moving, far], false, new Set(['1']))
+    result()
+    painter.paint(canvas, wide, [long('1', 60), far], false)
+    expect(result()).toEqual({ drawn: '1', copied: false })
+  })
+
+  it('draw a stroke below later ones that it touches', () => {
+    const { painter, canvas, result } = start([moving, other])
+    painter.paint(canvas, wide, [moving, other], false, new Set(['1']))
+    result()
+    painter.paint(canvas, wide, [long('1', 28), other], false)
+    expect(result()).toEqual({ drawn: '12', copied: false })
   })
 })

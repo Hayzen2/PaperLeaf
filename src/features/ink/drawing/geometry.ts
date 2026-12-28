@@ -98,6 +98,18 @@ export function strokeBounds(stroke: InkStroke): Bounds {
   return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad }
 }
 
+const knownBounds = new WeakMap<InkStroke, Bounds>()
+
+/** Bounds of a finished stroke, which never changes. They are worked out only once. */
+export function boundsOf(stroke: InkStroke): Bounds {
+  let bounds = knownBounds.get(stroke)
+  if (!bounds) knownBounds.set(stroke, (bounds = strokeBounds(stroke)))
+  return bounds
+}
+
+export const overlaps = (a: Bounds, b: Bounds) =>
+  a.minX <= b.maxX && b.minX <= a.maxX && a.minY <= b.maxY && b.minY <= a.maxY
+
 export function unionBounds(list: Bounds[]): Bounds | null {
   if (!list.length) return null
   return list.reduce((acc, b) => ({
@@ -123,9 +135,9 @@ export function distanceToSegment(
   return Math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 }
 
-/** True when a circle of `radius` at (x, y) touches the stroke. */
+/** True when a circle of `radius` at (x, y) touches the finished stroke. */
 export function hitStroke(stroke: InkStroke, x: number, y: number, radius: number): boolean {
-  const b = strokeBounds(stroke)
+  const b = boundsOf(stroke)
   if (x < b.minX - radius || x > b.maxX + radius || y < b.minY - radius || y > b.maxY + radius) {
     return false
   }

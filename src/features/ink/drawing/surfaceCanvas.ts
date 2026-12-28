@@ -17,6 +17,13 @@ export function sizeCanvas(canvas: HTMLCanvasElement, view: SurfaceView, on = tr
   if (canvas.height !== height) canvas.height = height
 }
 
+/** How paper positions become pixels, in the order `setTransform` takes. */
+export function viewTransform(canvas: HTMLCanvasElement, view: SurfaceView) {
+  const scale = canvas.width / Math.max(1, view.width)
+  const zoom = scale * view.zoom
+  return [zoom, 0, 0, zoom, scale * view.pan.x, scale * view.pan.y] as const
+}
+
 /** A context that draws in paper positions. Null if the canvas has no pixels. */
 export function viewContext(
   canvas: HTMLCanvasElement,
@@ -29,8 +36,6 @@ export function viewContext(
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
   }
-  const scale = canvas.width / Math.max(1, view.width)
-  const zoom = scale * view.zoom
-  ctx.setTransform(zoom, 0, 0, zoom, scale * view.pan.x, scale * view.pan.y)
+  ctx.setTransform(...viewTransform(canvas, view))
   return ctx
 }
