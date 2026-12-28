@@ -234,7 +234,22 @@ function scheduleLive() {
   if (!frame) frame = requestAnimationFrame(drawLive)
 }
 
-function toBlock(event: PointerEvent, rect = liveCanvas.value!.getBoundingClientRect()) {
+function measureWidth() {
+  if (props.viewWidth === undefined && wrapper.value)
+    observedWidth.value = wrapper.value.clientWidth
+}
+
+/**
+ * The finished strokes can be stretched for a while, but this box stays.
+ * The browser reports a new size only with the next frame. A pen can touch the surface before
+ * that, so the width is measured together with the box. Otherwise the stroke is saved beside the pen.
+ */
+function surfaceRect() {
+  measureWidth()
+  return wrapper.value!.getBoundingClientRect()
+}
+
+function toBlock(event: PointerEvent, rect = surfaceRect()) {
   return {
     ...toSurfacePoint({ x: event.clientX, y: event.clientY }, rect, view()),
     pressure: 0.5,
@@ -351,7 +366,7 @@ function scrollAction(event: PointerEvent): StartedAction {
 /** Space or the middle button moves the content of a handwriting area. */
 function panAction(event: PointerEvent): StartedAction {
   const start = { ...pan.value }
-  const scale = screenScale(liveCanvas.value!.getBoundingClientRect(), view())
+  const scale = screenScale(surfaceRect(), view())
   return {
     kind: 'pan',
     begin() {},
@@ -421,7 +436,7 @@ function moveContent(
     scrollRoot()?.scrollBy(-moved.x, -moved.y)
     return
   }
-  const rect = liveCanvas.value!.getBoundingClientRect()
+  const rect = surfaceRect()
   const scale = screenScale(rect, view())
   const x = (anchor.clientX - rect.left) / scale.x
   const y = (anchor.clientY - rect.top) / scale.y
@@ -463,7 +478,7 @@ function eraseAction(point: StrokePoint): StartedAction {
       eraseAt(point, width / 2 / zoom.value)
     },
     move(event) {
-      const rect = liveCanvas.value!.getBoundingClientRect()
+      const rect = surfaceRect()
       // The eraser keeps its size on the screen, so it covers less paper when zoomed in.
       const radius = width / 2 / zoom.value
       for (const next of allEvents(event).map((e) => toBlock(e, rect))) {
@@ -589,7 +604,7 @@ function strokeAction(first: PointerEvent, tool: InkTool): StartedAction {
   let pressure: number | undefined
   let reported = device !== 'pen'
   const positions = (event: PointerEvent): StrokePoint[] => {
-    const rect = liveCanvas.value!.getBoundingClientRect()
+    const rect = surfaceRect()
     return allEvents(event).map((e) => {
       if (e.pressure > 0) reported = true
       pressure = normalizePressure(device, e.pressure, pressure)
@@ -722,9 +737,7 @@ let intersection: IntersectionObserver | null = null
 
 onMounted(() => {
   if (props.viewWidth === undefined) {
-    resizeObserver = new ResizeObserver(([entry]) => {
-      observedWidth.value = Math.round(entry!.contentRect.width)
-    })
+    resizeObserver = new ResizeObserver(measureWidth)
     resizeObserver.observe(wrapper.value!)
   }
   // Free canvas memory of surfaces that are far out of view.

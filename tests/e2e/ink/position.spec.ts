@@ -180,3 +180,42 @@ test('pages show the same strokes after leaving the view', async ({ page }) => {
   await expect.poll(() => inkBox(surface)).toEqual(before)
   expect(await storedStrokes(page, 'p1')).toEqual(strokes)
 })
+
+test('a stroke right after zooming stays under the pen, before the size change is reported', async ({
+  page,
+}) => {
+  // A busy browser reports the new size of an area late. Here it waits until the pen has lifted.
+  await page.addInitScript(() => {
+    const waiting: (() => void)[] = []
+    const Original = window.ResizeObserver
+    const state = Object.assign(window, { holdSizes: false, reportSizes })
+    function reportSizes() {
+      state.holdSizes = false
+      for (const report of waiting.splice(0)) report()
+    }
+    window.ResizeObserver = class extends Original {
+      constructor(callback: ResizeObserverCallback) {
+        super((entries, observer) => {
+          if (state.holdSizes) waiting.push(() => callback(entries, observer))
+          else callback(entries, observer)
+        })
+      }
+    }
+  })
+  const surface = await openInk(page, { pages: 0 })
+  const input = await pointerInput(page)
+  await page.evaluate(() => Object.assign(window, { holdSizes: true }))
+  await setZoom(page, 200)
+  await surface.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  const { at } = await onSurface(surface)
+  const [from, to] = [at(100, 60), at(180, 100)]
+  await penLine(input, from, to, 8)
+  await expectStrokes(surface, 1)
+  await page.evaluate(() => (window as unknown as { reportSizes(): void }).reportSizes())
+  await expect
+    .poll(async () => {
+      const ink = (await inkBox(surface))!
+      return Math.abs((ink.left + ink.right) / 2 - (from[0] + to[0]) / 2)
+    })
+    .toBeLessThan(1.01)
+})
