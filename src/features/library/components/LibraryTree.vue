@@ -79,7 +79,9 @@ const tabbableId = computed(() => {
   return rows.value[0]?.item.id ?? null
 })
 
-const menuFor = useItemActions({ rename: (item) => startRename(item) })
+/** True from choosing Rename in a menu until that menu is gone. */
+let menuClosing = false
+const menuFor = useItemActions({ rename: (item) => startRename(item, true) })
 
 // While searching, "select all" takes only the matches, not the ancestors shown
 // to give them context.
@@ -251,15 +253,29 @@ function renameInput() {
   return listEl.value?.querySelector<HTMLInputElement>('input[data-rename]')
 }
 
-function startRename(item: LibraryItem) {
+function startRename(item: LibraryItem, fromMenu = false) {
+  menuClosing = fromMenu
   renamingId.value = item.id
   renameExpected = item.title
   renameDraft.value = item.title
-  void nextTick(() => {
-    const input = renameInput()
-    input?.focus()
-    input?.select()
-  })
+  // A menu takes focus straight back until it has closed, which is at the end of this task.
+  if (fromMenu) setTimeout(focusRename)
+  else void nextTick(focusRename)
+}
+
+function focusRename() {
+  const input = renameInput()
+  if (input === document.activeElement) return
+  input?.focus()
+  input?.select()
+}
+
+/** A menu that has faded out returns focus to its row, where Delete would trash the item being renamed. */
+function onMenuGone(event: Event) {
+  if (menuClosing) event.preventDefault()
+  menuClosing = false
+  // Moving the pointer over the fading menu can take focus away again.
+  focusRename()
 }
 
 async function commitRename() {
@@ -283,7 +299,7 @@ function cancelRename() {
 let redrawing = false
 
 function onRenameBlur() {
-  if (!redrawing) void commitRename()
+  if (!redrawing && !menuClosing) void commitRename()
 }
 
 // A move or an update from another tab can redraw the row the user is working in. Runs
@@ -333,8 +349,6 @@ watch(
     if (id) focusedId.value = id
   },
 )
-
-defineExpose({ startRename, focusRow })
 </script>
 
 <template>
@@ -448,7 +462,12 @@ defineExpose({ startRename, focusRow })
                   <MoreHorizontal class="size-4" aria-hidden="true" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" side="right" class="w-52">
+              <DropdownMenuContent
+                align="start"
+                side="right"
+                class="w-52"
+                @close-auto-focus="onMenuGone"
+              >
                 <ActionMenuItems :actions="menuFor(row.item)" variant="dropdown" />
               </DropdownMenuContent>
             </DropdownMenu>
@@ -463,7 +482,7 @@ defineExpose({ startRename, focusRow })
         </template>
       </div>
     </ContextMenuTrigger>
-    <ContextMenuContent v-if="contextItem" class="w-52">
+    <ContextMenuContent v-if="contextItem" class="w-52" @close-auto-focus="onMenuGone">
       <ActionMenuItems :actions="menuFor(contextItem)" variant="context" />
     </ContextMenuContent>
   </ContextMenu>
