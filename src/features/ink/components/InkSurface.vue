@@ -19,10 +19,11 @@ import {
   translateStroke,
   unionBounds,
 } from '../drawing/geometry'
+import { drawStrokes } from '../drawing/areaPainter'
 import { createBasePainter } from '../drawing/basePainter'
 import { inkExtent } from '../drawing/changedAreas'
 import { decodeStrokes } from '../drawing/decodedStrokes'
-import { drawStroke } from '../drawing/renderer'
+import { connectInkRenderer } from '../drawing/inkRenderer'
 import { sizeCanvas, viewContext, type SurfaceView } from '../drawing/surfaceCanvas'
 import type { ActiveGesture, GestureHandlers } from '../gestures'
 import { useInkStore } from '../inkStore'
@@ -119,7 +120,16 @@ let carrying = false
 const ZOOM_PAUSE_MS = 120
 /** Stays filled after erasing until the new list arrives, so no stroke flashes back. */
 const erased = new Set<string>()
-const painter = createBasePainter()
+/** Draws everything again when the ink must look like it comes from another renderer. */
+const renderer = connectInkRenderer(
+  () => {
+    carrying = false
+    scheduleBase()
+    scheduleLive()
+  },
+  () => ink.gesture.active !== null,
+)
+const painter = createBasePainter(renderer.painter)
 /** True while the finished strokes are stretched instead of drawn for the current zoom. */
 let stretched = false
 /** The gesture this surface started last. It may have ended already. */
@@ -208,6 +218,9 @@ function scheduleBase() {
   })
 }
 
+const drawInk = (canvas: HTMLCanvasElement, strokes: InkStroke[]) =>
+  drawStrokes(renderer.painter(), canvas, view(), strokes, isDarkMode.value)
+
 function drawLive() {
   frame = 0
   const canvas = liveCanvas.value
@@ -221,12 +234,13 @@ function drawLive() {
   sizeCanvas(canvas, view(), visible.value && (!props.liveOnlyWhenActive || isCurrent.value))
   const ctx = viewContext(canvas, view())
   if (!ctx) return
-  if (current) drawStroke(ctx, current, isDarkMode.value)
+  // A copy, because the bounds of a stroke are remembered and this one still grows.
+  if (current) drawInk(canvas, [{ ...current }])
   if (moveDelta) {
     carrying = isSelectionInView()
     const { x, y } = moveDelta
-    for (const stroke of selectedStrokes.value)
-      drawStroke(ctx, carrying ? stroke : translateStroke(stroke, x, y), isDarkMode.value)
+    const moved = selectedStrokes.value.map((s) => (carrying ? s : translateStroke(s, x, y)))
+    drawInk(canvas, moved)
     if (carrying) carryTo(canvas, moveDelta)
   }
   if (lasso && lasso.length > 1) {
@@ -803,6 +817,7 @@ onBeforeUnmount(() => {
   if (zoomTimer) clearTimeout(zoomTimer)
   decoded.clear()
   painter.forget()
+  renderer.release()
   // A canvas keeps its memory until it is resized to zero or garbage collected.
   for (const canvas of [baseCanvas.value, liveCanvas.value]) {
     if (canvas) canvas.width = canvas.height = 0

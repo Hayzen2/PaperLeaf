@@ -1,5 +1,6 @@
 import type { InkStroke } from '../types'
-import { changedAreas, inkExtent, type PixelArea } from './changedAreas'
+import type { AreaPainter } from './areaPainter'
+import { changedAreas, inkExtent, pixelArea, type PixelArea } from './changedAreas'
 import { overlaps, type Bounds } from './geometry'
 import { createRegionStore } from './regionStore'
 import { drawStroke } from './renderer'
@@ -12,6 +13,8 @@ interface Painted extends SurfaceView {
   pixelHeight: number
   dark: boolean
   strokes: readonly InkStroke[]
+  /** Null for Canvas 2D. */
+  by: AreaPainter | null
 }
 
 function drawArea(
@@ -93,12 +96,20 @@ export interface BasePainter {
  * Both give the same pixels as a complete redraw. Unchanged strokes must keep their objects.
  *
  * Undo and Redo copy stored pictures instead of painting many curves while the user waits.
+ *
+ * An area painter is fast enough without stored pictures. It never shares a page with Canvas 2D,
+ * because the soft edges of the two look slightly different.
  */
-export function createBasePainter(): BasePainter {
+export function createBasePainter(areaPainter: () => AreaPainter | null = () => null): BasePainter {
   let painted: Painted | null = null
   const store = createRegionStore()
 
-  function isCurrent(canvas: HTMLCanvasElement, view: SurfaceView, dark: boolean) {
+  function isCurrent(
+    canvas: HTMLCanvasElement,
+    view: SurfaceView,
+    dark: boolean,
+    by: AreaPainter | null,
+  ) {
     return (
       painted !== null &&
       painted.canvas === canvas &&
@@ -109,7 +120,8 @@ export function createBasePainter(): BasePainter {
       painted.zoom === view.zoom &&
       painted.pan.x === view.pan.x &&
       painted.pan.y === view.pan.y &&
-      painted.dark === dark
+      painted.dark === dark &&
+      painted.by === by
     )
   }
 
@@ -163,6 +175,23 @@ export function createBasePainter(): BasePainter {
     return true
   }
 
+  function paintWith(
+    painter: AreaPainter,
+    canvas: HTMLCanvasElement,
+    view: SurfaceView,
+    before: readonly InkStroke[] | null,
+    after: readonly InkStroke[],
+    dark: boolean,
+  ) {
+    const ctx = viewContext(canvas, view, false)
+    if (!ctx) return false
+    if (!before) store.clear()
+    const areas = (before && changedAreas(canvas, view, before, after)) ?? [
+      pixelArea(canvas, view, 0, 0, canvas.width, canvas.height),
+    ]
+    return areas.every((area) => painter.paint(ctx, canvas, view, area, after, dark))
+  }
+
   return {
     get painted() {
       return painted
@@ -170,8 +199,10 @@ export function createBasePainter(): BasePainter {
     paint(canvas, view, strokes, dark, hidden) {
       const shown = hidden?.size ? strokes.filter((stroke) => !hidden.has(stroke.id)) : strokes
       sizeCanvas(canvas, view)
-      const before = isCurrent(canvas, view, dark) ? painted!.strokes : null
-      if (!paintWithCanvas(canvas, view, before, shown, dark)) {
+      let by = areaPainter()
+      let before = isCurrent(canvas, view, dark, by) ? painted!.strokes : null
+      if (by && !paintWith(by, canvas, view, before, shown, dark)) by = before = null
+      if (!by && !paintWithCanvas(canvas, view, before, shown, dark)) {
         painted = null
         return
       }
@@ -182,6 +213,7 @@ export function createBasePainter(): BasePainter {
         pixelHeight: canvas.height,
         dark,
         strokes: shown,
+        by,
       }
     },
     forget() {

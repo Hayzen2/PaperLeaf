@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AreaPainter } from '@/features/ink/drawing/areaPainter'
 import { createBasePainter } from '@/features/ink/drawing/basePainter'
+import { storedPixels } from '@/features/ink/drawing/regionStore'
 import type { InkStroke } from '@/features/ink/types'
 import { recordedContext } from '../../support/canvasContext'
 
@@ -318,5 +320,90 @@ describe('pictures of ink with many points', () => {
     result()
     painter.paint(canvas, wide, [long('1', 28), other], false)
     expect(result()).toEqual({ drawn: '12', copied: false })
+  })
+})
+
+describe('with an area painter', () => {
+  const wide = { width: 400, height: 400, zoom: 1, pan: { x: 0, y: 0 } }
+  const [left, right] = [stroke('1', 20, 100), stroke('2', 300, 300)]
+
+  /** `works` tells whether the area painter can draw at the moment. */
+  function start(works = () => true) {
+    const { canvas, log } = fakeCanvas()
+    const areas: { x: number; width: number; drawn: string }[] = []
+    const fast: AreaPainter = {
+      paint(_ctx, _canvas, _view, { x, width }, strokes) {
+        areas.push({ x, width, drawn: strokes.map(({ id }) => id).join('') })
+        return works()
+      },
+    }
+    let current: AreaPainter | null = fast
+    const painter = createBasePainter(() => current)
+    const paint = (strokes: InkStroke[], view = wide) => {
+      painter.paint(canvas, view, strokes, false)
+      const byCanvas = log
+        .filter(([call, name]) => call === 'set' && name === 'strokeStyle')
+        .map(([, , color]) => (color as string).slice(1))
+        .join('')
+      log.length = 0
+      return { byCanvas, areas: areas.splice(0) }
+    }
+    return { paint, use: (next: AreaPainter | null) => (current = next), fast }
+  }
+
+  it('draws nothing itself: first everything, then only changed areas', () => {
+    const { paint } = start()
+    expect(paint([left, right])).toEqual({
+      byCanvas: '',
+      areas: [{ x: 0, width: 400, drawn: '12' }],
+    })
+    const { byCanvas, areas } = paint([left, right, stroke('3', 60, 100)])
+    expect(byCanvas).toBe('')
+    expect(areas).toHaveLength(1)
+    expect(areas[0]!.width).toBeLessThan(30)
+    expect(paint([left, right, ...[]]).areas).toHaveLength(1)
+  })
+
+  it('draws the whole page with Canvas 2D when an area cannot be painted', () => {
+    let works = true
+    const { paint } = start(() => works)
+    paint([left, right])
+    works = false
+    expect(paint([right]).byCanvas).toBe('2')
+    expect(paint([left, right]).byCanvas).toBe('12')
+  })
+
+  it('never leaves parts from two renderers on one page', () => {
+    const { paint, use, fast } = start()
+    paint([left, right])
+    use(null)
+    // The same strokes, but every one of them is drawn again.
+    expect(paint([left, right])).toEqual({ byCanvas: '12', areas: [] })
+    use(fast)
+    expect(paint([left, right])).toEqual({
+      byCanvas: '',
+      areas: [{ x: 0, width: 400, drawn: '12' }],
+    })
+  })
+
+  it('keeps no pictures for Undo, which would only take memory', () => {
+    const picture = vi.fn()
+    vi.stubGlobal('OffscreenCanvas', picture)
+    const long: InkStroke = {
+      ...left,
+      points: Array.from({ length: 900 }, (_, n) => ({
+        x: 20 + n / 50,
+        y: 100,
+        pressure: 0.5,
+        timestamp: n,
+      })),
+    }
+    const { paint } = start()
+    const before = storedPixels()
+    paint([long, right])
+    paint([right])
+    paint([long, right])
+    expect(picture).not.toHaveBeenCalled()
+    expect(storedPixels()).toBe(before)
   })
 })
