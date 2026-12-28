@@ -13,6 +13,19 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: origin,
+    // `INK_RENDERER=webgl` turns the experimental renderer on for every page of every test. Without
+    // `--headed` there is no graphics card, and most tests would draw with Canvas 2D after all.
+    ...(process.env.INK_RENDERER === 'webgl' && {
+      storageState: {
+        cookies: [],
+        origins: [
+          {
+            origin,
+            localStorage: [{ name: 'paperleaf.experimental.inkRenderer', value: 'webgl' }],
+          },
+        ],
+      },
+    }),
     browserName: 'chromium',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

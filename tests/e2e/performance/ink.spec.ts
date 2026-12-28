@@ -1,8 +1,18 @@
-import { cpus, freemem } from 'node:os'
 import { expect, test, type Page } from '@playwright/test'
-import type { EncodedStroke } from '../../../src/features/ink/types'
 import { canvas, saved } from '../support/documentTabs'
-import { expectStrokes, openInk } from '../support/ink'
+import { expectStrokes } from '../support/ink'
+import {
+  collectGarbage,
+  FULL_PAGE,
+  fullPage,
+  growth,
+  memory,
+  MOVE_EVERY_MS,
+  openFilled,
+  report,
+  steadily,
+} from '../support/inkPerformance'
+import { RUNS_WITH_WEBGL } from '../support/inkRenderer'
 import { treeRow } from '../support/library'
 import { markStorageWrites, record } from '../support/performanceTrace'
 import { pointerInput, type PointerInput } from '../support/pointer'
@@ -14,74 +24,6 @@ import { pointerInput, type PointerInput } from '../support/pointer'
 // The trace recorder runs on the page's own thread, which would be measured too.
 test.use({ trace: 'off', viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 })
 test.describe.configure({ mode: 'default', timeout: 360_000 })
-
-const FULL_PAGE = 500
-const MOVE_EVERY_MS = 8
-
-/** 500 strokes of 40 points, the same every time. The top 200 px stay free. */
-function fullPage(): EncodedStroke[] {
-  return Array.from({ length: FULL_PAGE }, (_, n) => ({
-    i: `full${n}`,
-    c: 'ink',
-    w: 2.4,
-    pr: 1,
-    p: Array.from({ length: 40 }, (_, k) => [
-      Math.round((40 + (n % 25) * 28 + k * 0.6) * 10) / 10,
-      Math.round((220 + Math.floor(n / 25) * 42 + 12 * Math.sin(k / 3 + n)) * 10) / 10,
-      40 + ((k * 7 + n) % 40),
-      k * 8,
-    ]).flat(),
-    t0: 1000 + n,
-  }))
-}
-
-/** Opens a note and lets loading and the first save settle. */
-async function openFilled(page: Page, pages: number, strokes: EncodedStroke[]) {
-  const surface = await openInk(page, { pages, strokes })
-  // Playwright uses any program that already answers on its port.
-  await expect(page).toHaveTitle(/Paperleaf/)
-  await page.waitForTimeout(1500)
-  return surface
-}
-
-/** Reports a result with the conditions it was measured in. */
-async function report(page: Page, name: string, result: object) {
-  const busy = () =>
-    cpus().reduce(
-      ([idle, all], { times }) => [
-        idle! + times.idle,
-        all! + Object.values(times).reduce((a, b) => a + b, 0),
-      ],
-      [0, 0],
-    )
-  const before = busy()
-  await page.waitForTimeout(500)
-  const after = busy()
-  const conditions = {
-    browser: page.context().browser()!.version(),
-    cpuPercent: Math.round(100 - (100 * (after[0]! - before[0]!)) / (after[1]! - before[1]!)),
-    freeMb: Math.round(freemem() / 1024 ** 2),
-  }
-  const description = JSON.stringify({ name, ...result, conditions })
-  console.log(`Ink measurement: ${description}`)
-  test.info().annotations.push({ type: 'measurement', description })
-}
-
-/**
- * Calls `act` every 8 ms without waiting for the browser, as a real device would. Otherwise a
- * slow build would get slower input. Returns when the browser has handled all of it.
- */
-async function steadily(count: number, act: (index: number) => Promise<void>) {
-  const sent: Promise<void>[] = []
-  let next = performance.now()
-  for (let i = 0; i < count; i++) {
-    // Timers on Windows are too coarse for 8 ms.
-    while (performance.now() < next) await new Promise((resolve) => setImmediate(resolve))
-    sent.push(act(i))
-    next += MOVE_EVERY_MS
-  }
-  return () => Promise.all(sent)
-}
 
 interface Origin {
   x: number
@@ -137,7 +79,7 @@ test('writing on a full page', async ({ page }) => {
     strokes: written,
     scriptPerFrame,
     frameIntervals: trace.frameIntervals(),
-    pointerUpToFrame: trace.pointerUpToFrame(),
+    pointerUpToFrame: trace.eventToFrame(),
   })
   expect.soft(scriptPerFrame.median).toBeLessThanOrEqual(8)
   expect.soft(scriptPerFrame.p95).toBeLessThanOrEqual(16)
@@ -152,7 +94,7 @@ test('finishing strokes on a full page', async ({ page }) => {
     writeStrokes(input, origin, { moves: 20, pause: 800, until: (n) => n === 50 }),
   )
   await expectStrokes(surface, FULL_PAGE + 50)
-  const pointerUpToFrame = trace.pointerUpToFrame()
+  const pointerUpToFrame = trace.eventToFrame()
   expect(pointerUpToFrame.drawn.samples).toBeGreaterThanOrEqual(50)
   await report(page, 'finishing', { pointerUpToFrame })
   const { drawn, presented } = pointerUpToFrame
@@ -285,10 +227,12 @@ for (const ratio of [1, 2])
       await page.waitForTimeout(1000)
       const scrolled = await canvases(page)
       await report(page, `canvas memory, pixel ratio ${ratio}`, { atStart, zoomed, scrolled })
+      // The WebGL renderer keeps its surface and one pixel for reading colors, never more.
+      const kept = RUNS_WITH_WEBGL ? [1024 * 1024, 1] : []
       for (const { largestMegapixels, live, detached } of [atStart, zoomed, scrolled]) {
         expect.soft(largestMegapixels).toBeLessThanOrEqual(8)
         expect.soft(live).toBeLessThanOrEqual(1)
-        expect.soft(detached).toBe(0)
+        expect.soft(detached).toEqual(kept)
       }
     })
   })
@@ -317,38 +261,13 @@ async function canvases(page: Page) {
     largestMegapixels: Math.round(Math.max(0, ...list.map(([pixels]) => pixels)) / 1e4) / 100,
     finished: list.filter(([, live]) => !live).length,
     live: list.filter(([, live]) => live).length,
-    detached: list.filter(([, , connected]) => !connected).length,
+    /** Pixels of each, largest first. */
+    detached: list
+      .filter(([, , connected]) => !connected)
+      .map(([pixels]) => pixels)
+      .sort((a, b) => b - a),
   }
 }
-
-type Session = Awaited<ReturnType<ReturnType<Page['context']>['newCDPSession']>>
-
-/** The second pass frees what the first one made unreachable. */
-async function collectGarbage(session: Session) {
-  await session.send('HeapProfiler.collectGarbage')
-  await session.send('HeapProfiler.collectGarbage')
-}
-
-/** JavaScript memory in MB and other resources, after garbage collection. */
-async function memory(page: Page) {
-  await saved(page)
-  // The saved copy is released shortly after the message appears.
-  await page.waitForTimeout(500)
-  const session = await page.context().newCDPSession(page)
-  await collectGarbage(session)
-  const { usedSize } = await session.send('Runtime.getHeapUsage')
-  const { documents, nodes, jsEventListeners } = await session.send('Memory.getDOMCounters')
-  await session.detach()
-  return { heapMb: usedSize / 1024 ** 2, documents, nodes, listeners: jsEventListeners }
-}
-type Memory = Awaited<ReturnType<typeof memory>>
-const growth = (before: Memory, after: Memory) => ({
-  beforeMb: Math.round(before.heapMb * 10) / 10,
-  addedMb: Math.round((after.heapMb - before.heapMb) * 10) / 10,
-  addedDocuments: after.documents - before.documents,
-  addedNodes: after.nodes - before.nodes,
-  addedListeners: after.listeners - before.listeners,
-})
 
 for (const place of ['page', 'typed note'] as const)
   test(`undo memory of 100 short strokes in a full ${place}`, async ({ page }) => {

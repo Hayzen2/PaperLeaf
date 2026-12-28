@@ -14,21 +14,31 @@ import {
   savedStrokes,
   useSettings,
 } from '../support/ink'
+import { RUNS_WITH_WEBGL } from '../support/inkRenderer'
 import { pointerInput, type Finger } from '../support/pointer'
 
-/** Counts the lines drawn on canvases of finished strokes. */
+/**
+ * Counts what is drawn on canvases of finished strokes: lines, or the parts that WebGL copies there.
+ * One part can hold many lines.
+ */
 const countDrawing = (page: Page) =>
-  page.addInitScript(() => {
+  page.addInitScript((names) => {
     const counted = { lines: 0 }
     Object.assign(window, { counted })
-    for (const name of ['stroke', 'fill'] as const) {
-      const original = CanvasRenderingContext2D.prototype[name] as () => void
-      CanvasRenderingContext2D.prototype[name] = function (this: CanvasRenderingContext2D) {
+    for (const name of names) {
+      const original = CanvasRenderingContext2D.prototype[name] as (...args: unknown[]) => void
+      CanvasRenderingContext2D.prototype[name] = function (
+        this: CanvasRenderingContext2D,
+        ...args: unknown[]
+      ) {
         if (!this.canvas.classList.contains('ink-live')) counted.lines++
-        original.call(this)
+        original.apply(this, args)
       }
     }
-  })
+  }, DRAWING)
+const DRAWING = RUNS_WITH_WEBGL ? (['drawImage'] as const) : (['stroke', 'fill'] as const)
+/** The least a complete redraw of `lines` lines can count. */
+const complete = (lines: number) => (RUNS_WITH_WEBGL ? 1 : lines)
 const linesDrawn = (page: Page) =>
   page.evaluate(() => {
     const { counted } = window as unknown as { counted: { lines: number } }
@@ -41,7 +51,13 @@ const linesDrawn = (page: Page) =>
 const keepPixels = (surface: Locator) =>
   surface.evaluate((live) => {
     const base = live.parentElement!.querySelector('canvas')!
-    const { data } = base.getContext('2d')!.getImageData(0, 0, base.width, base.height)
+    // Read from a copy, because reading a canvas often makes the browser draw it differently.
+    const copy = document.createElement('canvas')
+    copy.width = base.width
+    copy.height = base.height
+    const reader = copy.getContext('2d', { willReadFrequently: true })!
+    reader.drawImage(base, 0, 0)
+    const { data } = reader.getImageData(0, 0, base.width, base.height)
     const before = (window as unknown as { kept?: Uint8ClampedArray }).kept
     Object.assign(window, { kept: data })
     if (!before) return { different: -1, painted: data.some((value) => value > 0) }
@@ -89,7 +105,7 @@ for (const theme of ['light', 'dark'])
       expect(await linesDrawn(page)).toBeLessThanOrEqual(60)
       expect((await keepPixels(surface)).painted).toBe(true)
       await redraw(page)
-      expect(await linesDrawn(page)).toBeGreaterThan(60)
+      expect(await linesDrawn(page)).toBeGreaterThanOrEqual(complete(61))
       expect((await keepPixels(surface)).different).toBe(0)
     })
 
@@ -288,5 +304,5 @@ test('strokes come back after the browser loses a canvas', async ({ page }) => {
     const base = live.parentElement!.querySelector('canvas')!
     base.dispatchEvent(new Event('contextrestored'))
   })
-  expect(await linesDrawn(page)).toBeGreaterThanOrEqual(many.length)
+  expect(await linesDrawn(page)).toBeGreaterThanOrEqual(complete(many.length))
 })

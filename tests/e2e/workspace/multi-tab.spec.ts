@@ -125,6 +125,17 @@ test('presence shows a document open in another tab', async ({ page }) => {
   await expect(page.getByText('Also open in another tab')).toBeVisible()
   await expect(b.getByText('Also open in another tab')).toBeVisible()
   await b.close()
+  // A busy browser can need several seconds to really close a tab. Until then the tab is still open.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const { held } = await navigator.locks.query()
+          return held!.filter(({ name }) => name!.startsWith('paperleaf.tab.')).length
+        }),
+      { timeout: 20_000 },
+    )
+    .toBe(1)
   await expect(page.getByText('Also open in another tab')).toHaveCount(0)
 })
 

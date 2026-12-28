@@ -28,7 +28,13 @@ async function twoFingers(input: PointerInput, from: Finger[], to: Finger[], ste
       })),
     )
 }
-const settled = (page: Page) => page.waitForTimeout(100)
+/** The app draws in the next frame, which can come late on a busy computer. */
+async function settled(page: Page) {
+  await page.waitForTimeout(100)
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  )
+}
 
 for (const stylusOnly of [false, true])
   test(`two fingers scroll the page, stylus-only ${stylusOnly ? 'on' : 'off'}`, async ({

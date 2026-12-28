@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import type { EncodedStroke } from '../../../src/features/ink/types'
 import { canvas, flush, seedDocument } from './documentTabs'
+import { expectWebgl, isWatched, RUNS_WITH_WEBGL, useWebgl, waitForWebgl } from './inkRenderer'
 import { storedStrokes, type PointerInput } from './pointer'
 
 export const desk = (page: Page) => page.locator('[data-scroll-root]:visible')
@@ -23,6 +24,9 @@ export async function openInk(
   page: Page,
   { pages = 1, strokes = [], height = 760 }: InkOptions = {},
 ): Promise<Locator> {
+  // A test that turned it on itself also checks what draws.
+  const turnsOnWebgl = RUNS_WITH_WEBGL && !isWatched(page)
+  if (turnsOnWebgl) await useWebgl(page)
   await seedDocument(page, pages)
   await page.evaluate(
     async ({ target, strokes, height }) => {
@@ -76,6 +80,7 @@ export async function openInk(
   if (!pages) await page.getByRole('radio', { name: 'Handwriting' }).click()
   const surface = pages ? canvas(page) : area(page)
   await expectStrokes(surface, strokes.length)
+  if (turnsOnWebgl) await (strokes.length ? expectWebgl(page) : waitForWebgl(page))
   if (!pages) await surface.evaluate((el) => el.scrollIntoView({ block: 'start' }))
   return surface
 }

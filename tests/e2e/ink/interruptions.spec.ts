@@ -13,6 +13,7 @@ import {
   penMove,
   savedStrokes,
   scrollTop,
+  useSettings,
 } from '../support/ink'
 import { pointerInput, storedStrokes } from '../support/pointer'
 
@@ -263,6 +264,8 @@ test('Space is released when the window loses focus', async ({ page }) => {
 })
 
 test('writing without a pause is covered by the recovery journal', async ({ page }) => {
+  // The longest delay in the settings, so that a stall of the computer is not a pause in writing.
+  await useSettings(page, { autosaveDelayMs: 3000 })
   await openInk(page)
   const input = await pointerInput(page)
   const { at } = await onSurface(canvas(page))

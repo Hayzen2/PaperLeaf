@@ -107,6 +107,12 @@ function readTrace(all: TraceEvent[]) {
   const activations = named('ActivateLayerTree')
   const animationFrames = named('AnimationFrame', main).filter((event) => event.ph === 'b')
   const ups = pointer(/^pointerup$/)
+  /** Events of a page script by type, or performance marks by name. */
+  const eventsOf = (type: string) =>
+    main.filter(
+      (event) =>
+        event.name === type || (event.name === 'EventDispatch' && event.args.data?.type === type),
+    )
 
   /** Times from the first to the last event of each stroke or finger gesture. */
   const gestures: { start: number; stop: number }[] = []
@@ -152,16 +158,18 @@ function readTrace(all: TraceEvent[]) {
       callbacks: between(callbacks),
     }),
     /**
-     * From each pointer up to the frame with the finished stroke, as drawn and as presented. This
-     * is the first frame committed after the event. It can have begun before the event, and the
-     * next one may show nothing new, so that its presentation is reported much later. A pointer up
-     * without a matching frame has no time, so the number of those is part of the result.
+     * From each event, by default a pointer up, to the frame with its result, as drawn and as
+     * presented. This is the first frame committed after the event. It can have begun before the
+     * event, and the next one may show nothing new, so that its presentation is reported much
+     * later. An event without a matching frame has no time, so the number of those is part of
+     * the result.
      */
-    pointerUpToFrame() {
+    eventToFrame(type = 'pointerup') {
+      const events = eventsOf(type)
       const toDrawn: number[] = []
       const toPresented: number[] = []
-      for (const up of ups) {
-        const commit = commits.find((event) => event.ts >= end(up))
+      for (const source of events) {
+        const commit = commits.find((event) => event.ts >= end(source))
         const begin = commit && begins.findLast((event) => event.ts <= commit.ts)
         const frame = begin?.args.data?.frameId
         if (!begin || frame === undefined) continue
@@ -169,14 +177,16 @@ function readTrace(all: TraceEvent[]) {
           (event) => event.ts > begin.ts && (event.args.frameId ?? -1) >= frame,
         )
         const shown = active && drawn.find((ts) => ts >= active.ts)
-        if (shown) toDrawn.push((shown - up.ts) / 1000)
+        if (shown) toDrawn.push((shown - source.ts) / 1000)
         const id = animationFrames.findLast((event) => event.ts <= begin.ts)?.args.id
         const presentation = presentations.find((event) => event.args.id === id)
-        if (id && presentation) toPresented.push((presentation.ts - up.ts) / 1000)
+        if (id && presentation) toPresented.push((presentation.ts - source.ts) / 1000)
       }
       return {
-        drawn: { ...summarize(toDrawn), unmatched: ups.length - toDrawn.length },
-        presented: { ...summarize(toPresented), unmatched: ups.length - toPresented.length },
+        drawn: { ...summarize(toDrawn), unmatched: events.length - toDrawn.length },
+        presented: { ...summarize(toPresented), unmatched: events.length - toPresented.length },
+        /** Every presented time in ms, to add up several recordings. */
+        times: toPresented.map(round),
       }
     },
     /** Seconds from the start at which the app wrote to browser storage. */
