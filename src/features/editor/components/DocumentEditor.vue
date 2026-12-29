@@ -16,6 +16,8 @@ import {
 import { useDocumentStore } from '@/features/documents/documentStore'
 import { useLibraryStore } from '@/features/library/state/libraryStore'
 import { kindLabels } from '@/features/library/types'
+import { useInkStore } from '@/features/ink/inkStore'
+import { useNotebookLookup } from '@/features/notebooks/useNotebookLookup'
 import { useSettingsStore } from '@/features/settings/settingsStore'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import { pageNavigator, useEditorBridge } from '../editorBridgeStore'
@@ -35,10 +37,16 @@ const library = useLibraryStore()
 const settings = useSettingsStore()
 const workspace = useWorkspaceStore()
 const bridge = useEditorBridge()
+const ink = useInkStore()
+const notebooks = useNotebookLookup()
 
 const record = computed(() => documents.get(props.documentId))
 const item = computed(() => library.get(props.documentId))
-const isActive = computed(() => workspace.activeId === props.documentId)
+// At startup a handwritten note can open here before the library has loaded. Its page view then
+// replaces this one, which stays in memory and must not take over Undo.
+const isActive = computed(
+  () => workspace.activeId === props.documentId && !notebooks.isInkView(props.documentId),
+)
 const findOpen = ref(false)
 const ready = ref(false)
 const desk = ref<HTMLDivElement>()
@@ -84,7 +92,7 @@ function onEdit() {
 let composition = 0
 function startComposition() {
   composition++
-  documents.interact(props.documentId, true)
+  documents.interact(props.documentId, true, 'composition')
 }
 function endComposition() {
   if (!composition) return
@@ -93,7 +101,7 @@ function endComposition() {
     if (composition !== active) return
     composition = 0
     pushContent()
-    documents.interact(props.documentId, false)
+    documents.interact(props.documentId, false, 'composition')
   })
 }
 let creating = false
@@ -250,13 +258,17 @@ onActivated(() => {
   if (isActive.value) activate()
 })
 onDeactivated(() => {
+  // The stroke must be in the editor before its content is pushed.
+  ink.gesture.interrupt()
   pushContent()
 })
 
 documents.registerFlusher(props.documentId, pushContent)
 
 onBeforeUnmount(() => {
+  ink.gesture.interrupt()
   pushContent()
+  documents.interact(props.documentId, false, 'composition')
   documents.unregisterFlusher(props.documentId)
   bridge.detach(props.documentId)
   sheetObserver?.disconnect()

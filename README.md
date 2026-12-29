@@ -46,6 +46,8 @@ database server, backend, API key, account, or LLM is required.
   Guidelines are a separate layer that erasing never touches. Ctrl+Z and
   Ctrl+Y undo and redo strokes and paper changes. Smart Pen converts
   handwriting only through an available on-device engine; it never invents text.
+  Pen, touch and palm handling is checked with simulated input. No physical
+  stylus, tablet or touchscreen has been tested yet.
 - Full-page handwriting anywhere: a handwritten note (standalone or in a
   notebook) or chapter is a stack of notebook-paper pages you can write on
   with a stylus or mouse. Paper (every template, size, orientation, margins,

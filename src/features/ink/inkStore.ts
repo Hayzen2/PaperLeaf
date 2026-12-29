@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { computed, markRaw, ref, shallowRef, watch } from 'vue'
+import { useDocumentStore } from '@/features/documents/documentStore'
 import { readJson, writeJson } from '@/lib/persist'
+import { createGestureOwner, type ActiveGesture } from './gestures'
 import type { InkTool, ShapeKind } from './types'
 
 const KEY = 'paperleaf.ink'
@@ -37,8 +39,19 @@ export const useInkStore = defineStore('ink', () => {
   const activeBlockId = ref<string | null>(null)
   /** Per-block view zoom, not persisted in the document. */
   const zoomByBlock = ref<Record<string, number>>({})
-  /** True while a pointer is down on an ink canvas. */
-  const drawing = ref(false)
+  const activeGesture = shallowRef<ActiveGesture | null>(null)
+  /** The one gesture of this window. A document stays protected while it can change it. */
+  const gesture = markRaw(
+    createGestureOwner(
+      (documentId, active) => useDocumentStore().interact(documentId, active),
+      (active) => (activeGesture.value = active),
+    ),
+  )
+  const pinching = computed(() => activeGesture.value?.kind === 'pinch')
+  /** True during an action that can change strokes or the selection. */
+  const drawing = computed(
+    () => activeGesture.value !== null && !pinching.value && activeGesture.value.kind !== 'pan',
+  )
 
   watch(
     [tool, color, widths, shape],
@@ -81,6 +94,8 @@ export const useInkStore = defineStore('ink', () => {
     shape,
     activeBlockId,
     zoomByBlock,
+    gesture,
+    pinching,
     drawing,
     widthFor,
     setWidth,

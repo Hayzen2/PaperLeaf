@@ -16,7 +16,7 @@ This document has two parts:
 
 - **Completed features** (C001 to C011): built and verified. Their former
   backlog IDs are kept for traceability.
-- **Feature backlog** (F001 to F018): features tracked in
+- **Feature backlog** (F001 to F021): features tracked in
   dependency-aware implementation order. Dependencies or performance
   findings may justify moving a feature earlier.
 
@@ -29,9 +29,10 @@ No deadlines or time estimates are included.
 - `[ ]` means planned, partly built, or built but not yet verified. The
   scope lines say which parts are built and which are planned. A partly
   built feature stays unchecked until all of its scope is done.
-- Simulated pointer events do not prove stylus, Wacom or touch hardware
+- Simulated pointer events do not prove mouse, pen tablet or touch hardware
   compatibility. A feature that depends on real hardware stays unchecked
-  until it has been tried on a supported device.
+  until it has been tried on a supported device, or until the project owner
+  accepts it without that. Its entry then says so and lists what was not tested.
 
 ## Completed features
 
@@ -164,10 +165,23 @@ be finished first; completed features (C-numbers) are already in place.
 
 ### Handwriting and recognition
 
-- [ ] **F003: Ink Input and Hardware Verification** (formerly F011)
+- [x] **F003: Ink Input and Hardware Verification** (formerly F011)
   - Built: pen, pencil, highlighter, eraser, lasso, shapes, pressure,
     stylus-only mode, pan and zoom, dockable toolbar, notebook paper layer.
-  - Pending: verification on real stylus, Wacom and touch hardware.
+  - Complete since 2026-12-29, based on automated checks and acceptance by the
+    project owner: one gesture per window with palm
+    rejection, two-finger pan and pinch, exact position at every zoom,
+    pressure rules, shared Undo data and drawing only what changed. Checked
+    with simulated input; see [verification.md](verification.md).
+  - Not tested: every physical device. The owner accepted the feature without
+    a check by hand of a mouse, a touchscreen or a pen tablet, so no device may
+    be called tested or supported. Also not tested: Wacom, a stylus on a
+    touchscreen, Safari, other graphics cards and the delay from pen to screen.
+    The [assisted check](hardware-check.md) stays available and is optional.
+  - Specification (revision 8):
+    [spec](../specs/003-ink-input-hardware-verification/spec.md),
+    [design](../specs/003-ink-input-hardware-verification/design.md) and
+    [implementation plan](../specs/003-ink-input-hardware-verification/implementation-plan.md).
   - Depends on: none.
 
 - [ ] **F004: Model Management and Integrity** (formerly F015)
@@ -188,7 +202,8 @@ be finished first; completed features (C-numbers) are already in place.
   - Built: native OS handwriting input path and a clearly labelled preview
     mode.
   - Planned: conversion through an approved on-device model (F005).
-  - Depends on: F005; real-device checks from F003.
+  - Depends on: F005; the software part of F003. Its claims are limited to
+    devices tested in F003.
 
 ### Offline
 
@@ -269,6 +284,8 @@ be finished first; completed features (C-numbers) are already in place.
   - Built: a rename in the library tree stays open, with the typed name and
     caret, when its item is moved or changed in this or another tab. See
     [verification](verification.md#rename-interrupted-by-a-move).
+  - Built: Rename from a menu puts the focus in the name field, so typing and
+    Delete change the name and not the item.
   - Problem: when another tab trashes the item, the rename ends and the typed
     name is dropped without a message.
   - Not verified: text being composed with an input method (IME), for example
@@ -279,7 +296,55 @@ be finished first; completed features (C-numbers) are already in place.
     a row moves and fix it if text is lost, and test permanent deletion.
   - Depends on: none.
 
-**Total: 18 backlog features; 11 completed features.**
+- [ ] **F019: Restored Tabs Open Their Documents**
+  - Problem: after a reload, only the active tab loads its document. Choosing
+    another restored tab, by click, keyboard or closing the active one, shows
+    a loading placeholder that never ends. Opening the same note from the
+    library works. The fault is older than F003 and also on `main`.
+  - Planned: load a document when its tab becomes active, without loading
+    all tabs at startup, with browser tests for each way to change tabs.
+  - Depends on: none.
+
+- [ ] **F020: Faster Redraw of Full Pages**
+  - Built: erasing, moving, Undo, Redo and changes from another tab redraw only
+    the changed areas, with the same pixels as a complete redraw. A moved
+    selection follows the pointer as one picture. Zooming with keys or the
+    wheel stretches the picture and draws it once after a pause.
+  - Built: Undo and Redo copy stored pictures of the ink, at most 8 MB per
+    window. Every edit, also the end of a move, is exact in its first frame.
+  - Verified with 500 strokes in three runs: erasing with its Undo and Redo takes
+    at most 24 ms (p95, limit 50). Undo and Redo of moving about 50 strokes take
+    at most 42 ms (p95, limit 75). See
+    [verification](verification.md#exact-ink-after-every-edit).
+  - Problem: the exact end of a move of about 50 strokes misses its limit of
+    75 ms in some runs, with up to 117 ms (p95). The performance test then fails,
+    and it stays that way.
+  - Built as an experiment: a WebGL renderer, off by default and not in normal
+    builds. In three runs every limit was met, with at most 54 ms (p95) for the end
+    of a move. Its ink edges look slightly different. See
+    [verification](verification.md#webgl-as-an-experiment).
+  - Accepted on condition: its look and about 9.5 MB of memory, if handwriting stays
+    consistent and the memory stays limited.
+  - Verified with both renderers: steady ink in every frame, lost graphics contexts,
+    and the complete test suites. The slowest actions were traced to Windows, the
+    graphics driver and the browser. On a busy computer single moves and their Undo
+    or Redo later took up to 504 ms. Those were not traced. On a quiet one all limits are met.
+  - Pending before it can be the default: Safari, other graphics cards and a real
+    pen. None is available for automated tests. See the
+    [checks that could not be done](verification.md#webgl-as-an-experiment).
+  - Still drawn completely: zoom, size, theme and pixel ratio changes.
+  - Built and merged with F003. Checked with simulated input.
+  - Depends on: none. The targets for handwriting in F003 stay as they are.
+
+- [x] **F021: Space Scrolls While Panning**
+  - Built: Space pans a handwriting area without scrolling the page or pressing
+    a focused button, and ends when it is released or the window loses focus. It
+    works as usual in text, dialogs and on buttons, and away from the area. See
+    [verification](verification.md#faster-ink-edits-space-and-rename).
+  - Built and merged with F003.
+  - Depends on: none.
+
+**Total: 21 backlog features, 4 of them done (F001, F002, F003, F021); 11 completed features.**
 
 Schema changes (F001, F002, F009, F010, F011) must ship with a versioned, transactional,
 idempotent migration and a matching backup upgrade. Storage errors, privacy

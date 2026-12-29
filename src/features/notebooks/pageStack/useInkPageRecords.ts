@@ -1,15 +1,19 @@
 import { shallowRef, triggerRef, watch, type Ref } from 'vue'
 import { useDocumentStore } from '@/features/documents/documentStore'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
+import type { InkHistory } from './inkHistory'
 import { type InkPageData, readInkPage, writeInkPage } from './inkPageContent'
 import { type PageSlot, slotsInView } from './pageStackLayout'
 
 /** Loads the strokes of pages near the viewport and releases distant ones to save memory. */
-export function useInkPageRecords(view: {
-  slots: Ref<PageSlot[]>
-  scrollTop: Ref<number>
-  height: Ref<number>
-}) {
+export function useInkPageRecords(
+  view: {
+    slots: Ref<PageSlot[]>
+    scrollTop: Ref<number>
+    height: Ref<number>
+  },
+  history: InkHistory,
+) {
   const documents = useDocumentStore()
   const workspace = useWorkspaceStore()
   const data = shallowRef(new Map<string, InkPageData>())
@@ -27,7 +31,7 @@ export function useInkPageRecords(view: {
     loading.add(id)
     try {
       const record = await documents.open(id)
-      if (record) setData(id, readInkPage(record.content))
+      if (record) setData(id, history.share(id, readInkPage(record.content)))
       else {
         failed.value.add(id)
         triggerRef(failed)

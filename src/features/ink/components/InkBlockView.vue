@@ -90,7 +90,7 @@ onMounted(() => {
       :view-height="height"
       label="Handwriting area"
       @commit="onCommit"
-      @zoom="(z) => ink.setZoom(blockId, z)"
+      @zoom="(next) => ink.setZoom(blockId, next)"
     />
     <div
       v-if="editor.isEditable"

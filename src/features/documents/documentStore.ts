@@ -42,6 +42,7 @@ interface Session {
   stuck?: ReturnType<typeof setTimeout>
   rewrite?: ReturnType<typeof setTimeout>
 }
+type InteractionSource = 'pointer' | 'composition'
 export interface DocumentPatch {
   content?: JSONContent
   page?: DocumentRecord['page']
@@ -459,13 +460,24 @@ export const useDocumentStore = defineStore('documents', () => {
   }
 
   const interactions = { revalidate: () => {} }
-  function interact(id: string, active: boolean) {
+  const interacting = new Map<string, Set<InteractionSource>>()
+
+  /**
+   * Protects a document from other tabs' updates while the user is changing it. Drawing and text
+   * composition can overlap, so protection lasts until both have ended.
+   */
+  function interact(id: string, active: boolean, source: InteractionSource = 'pointer') {
+    const sources = interacting.get(id) ?? new Set()
     if (active) {
+      interacting.set(id, sources.add(source))
       busy.add(id)
       return
     }
-    if (!busy.delete(id)) return
+    if (!sources.delete(source)) return
     flushers.get(id)?.()
+    if (sources.size) return
+    interacting.delete(id)
+    busy.delete(id)
     const reason = deferred.get(id)
     deferred.delete(id)
     if (reason) {

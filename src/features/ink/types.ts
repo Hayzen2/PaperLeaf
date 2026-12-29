@@ -22,17 +22,20 @@ export interface InkStroke {
 
 export type InkTool = 'pen' | 'pencil' | 'highlighter' | 'eraser' | 'lasso' | 'shape' | 'smart'
 
-/** Stored form of a stroke: rounded [x, y, pressure*100, dt] numbers per point. */
+/**
+ * Stored form of a stroke: rounded [x, y, pressure*100, dt] numbers per point. Undo steps share
+ * these objects, so a change always makes a new one.
+ */
 export interface EncodedStroke {
-  i: string
-  c: string
-  w: number
-  t?: StrokeTool
-  s?: ShapeKind
-  pr?: 0 | 1
-  p: number[]
+  readonly i: string
+  readonly c: string
+  readonly w: number
+  readonly t?: StrokeTool
+  readonly s?: ShapeKind
+  readonly pr?: 0 | 1
+  readonly p: readonly number[]
   /** Start time; point times are stored as deltas from it. */
-  t0?: number
+  readonly t0?: number
 }
 
 export interface InkConversion {

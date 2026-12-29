@@ -176,3 +176,98 @@ test('leaving the field and Escape still end a rename', async ({ page }) => {
   await expect(treeRow(page, 'Alps')).toBeVisible()
   expect((await stored(page)).n1!.title).toBe('Alps')
 })
+
+/** Opens a menu of Alpha and chooses Rename. */
+async function chooseRename(page: Page, menu: 'right-click' | 'more', input: 'mouse' | 'keyboard') {
+  if (menu === 'right-click') await treeRow(page, 'Alpha').click({ button: 'right' })
+  else {
+    await treeRow(page, 'Alpha').hover()
+    await page.getByRole('button', { name: 'More actions for Alpha' }).click()
+  }
+  const rename = page.getByRole('menuitem', { name: /^Rename/ })
+  if (input === 'mouse') return rename.click()
+  await rename.focus()
+  await page.keyboard.press('Enter')
+}
+
+for (const menu of ['right-click', 'more'] as const)
+  for (const input of ['mouse', 'keyboard'] as const)
+    test(`Rename in the ${menu} menu is ready for typing: ${input}`, async ({ page }) => {
+      await seed(page)
+      await chooseRename(page, menu, input)
+      await expect(nameField(page)).toBeFocused()
+      // The menu fades out for a moment and must not take focus away afterwards.
+      await expect(page.getByRole('menu')).toHaveCount(0)
+      await expect(nameField(page)).toBeFocused()
+      // The old name is selected, so typing replaces it.
+      await page.keyboard.type('Alpss')
+      await page.keyboard.press('Backspace')
+      await page.keyboard.press('Home')
+      await page.keyboard.press('Delete')
+      await expect(nameField(page)).toHaveValue('lps')
+      await page.keyboard.press('Enter')
+      await expect(treeRow(page, 'lps')).toBeFocused()
+      expect((await stored(page)).n1).toMatchObject({ title: 'lps', trashedAt: null })
+    })
+
+test('Delete right after Rename empties the name and keeps the document', async ({ page }) => {
+  await seed(page)
+  await chooseRename(page, 'right-click', 'mouse')
+  await expect(nameField(page)).toBeFocused()
+  await page.keyboard.press('Delete')
+  await expect(nameField(page)).toHaveValue('')
+  // An empty name is not a name, so the old one stays.
+  await page.keyboard.press('Enter')
+  await expect(treeRow(page, 'Alpha')).toBeFocused()
+  expect((await stored(page)).n1).toMatchObject({ title: 'Alpha', trashedAt: null })
+})
+
+test('Escape after Rename in a menu keeps the old name', async ({ page }) => {
+  await seed(page)
+  await chooseRename(page, 'right-click', 'mouse')
+  await expect(nameField(page)).toBeFocused()
+  await page.keyboard.type('Other')
+  await page.keyboard.press('Escape')
+  await expect(treeRow(page, 'Alpha')).toBeFocused()
+  expect((await stored(page)).n1!.title).toBe('Alpha')
+})
+
+test('a menu closed without Rename returns focus to the row', async ({ page }) => {
+  await seed(page)
+  await treeRow(page, 'Alpha').click({ button: 'right' })
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(treeRow(page, 'Alpha')).toBeFocused()
+})
+
+test('a move in another tab keeps a rename that was started in a menu', async ({ page }) => {
+  await seed(page)
+  const other = await secondTab(page)
+  await chooseRename(page, 'right-click', 'mouse')
+  await expect(nameField(page)).toBeFocused()
+  await page.keyboard.type('Alps')
+  await moveTo(other, 'Alpha', /^Ideas/)
+  await expect.poll(() => rowAbove(page, 'n1')).toBe('c2')
+  await expect(nameField(page)).toBeFocused()
+  await page.keyboard.type('X')
+  await expect(nameField(page)).toHaveValue('AlpsX')
+})
+
+for (const start of ['menu', 'F2'] as const)
+  test(`text from an input method goes into the name: ${start}`, async ({ page }) => {
+    await seed(page)
+    if (start === 'menu') await chooseRename(page, 'right-click', 'mouse')
+    else {
+      await treeRow(page, 'Alpha').focus()
+      await page.keyboard.press('F2')
+    }
+    await expect(nameField(page)).toBeFocused()
+    const session = await page.context().newCDPSession(page)
+    for (const text of ['v', 'vi', 'vie', 'việ'])
+      await session.send('Input.imeSetComposition', { text, selectionStart: 3, selectionEnd: 3 })
+    await session.send('Input.insertText', { text: 'việt' })
+    await expect(nameField(page)).toHaveValue('việt')
+    await page.keyboard.press('Enter')
+    await expect(treeRow(page, 'việt')).toBeFocused()
+  })

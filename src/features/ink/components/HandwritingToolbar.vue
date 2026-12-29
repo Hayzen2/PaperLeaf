@@ -14,6 +14,7 @@ import {
   PanelTop,
   Pen,
   Pencil,
+  PointerOff,
   Redo2,
   Shapes,
   Sparkles,
@@ -44,7 +45,7 @@ import type { ToolbarDock } from '@/features/settings/settings'
 import { inkPalette, useInkStore } from '../inkStore'
 import { insertInkBlock } from '../inkCommands'
 import PaperPopover from './PaperPopover.vue'
-import { resolveInkColor } from '../drawing/renderer'
+import { resolveInkColor } from '../drawing/strokeShape'
 import { isDarkMode } from '@/features/settings/theme'
 import type { InkTool, ShapeKind } from '../types'
 import type { HistoryTarget } from '@/features/editor/editorBridgeStore'
@@ -275,6 +276,15 @@ const dockOptions: { id: ToolbarDock; label: string; icon: unknown }[] = [
           </label>
         </PopoverContent>
       </Popover>
+
+      <ToolButton
+        label="Stylus only"
+        :side="tooltipSide"
+        :pressed="settings.settings.stylusOnly"
+        @click="settings.settings.stylusOnly = !settings.settings.stylusOnly"
+      >
+        <PointerOff aria-hidden="true" />
+      </ToolButton>
 
       <PaperPopover v-if="editor" :editor="editor" :side="tooltipSide" :compact="vertical" />
       <slot name="page" :side="tooltipSide" :vertical="vertical" />

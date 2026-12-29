@@ -11,6 +11,7 @@ export default tseslint.config(
       'coverage/**',
       'playwright-report/**',
       'test-results/**',
+      'hardware-results/**',
       '.husky/_/**',
       // Local tooling runtime files, generated outside the project.
       '.github/modernize/.runtime/**',

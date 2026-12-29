@@ -1,3 +1,4 @@
+import { isSameStroke } from '@/features/ink/drawing/decodedStrokes'
 import type { InkPageData } from './inkPageContent'
 
 export interface InkHistoryEntry {
@@ -41,6 +42,23 @@ export class InkHistory {
     if (!entry) return null
     this.done.push(entry)
     return entry
+  }
+
+  /**
+   * Gives a page that was loaded again the stroke objects that its last step already holds.
+   * Otherwise the history would keep a full copy of the page for each time it was loaded.
+   */
+  share(pageId: string, page: InkPageData): InkPageData {
+    const known =
+      this.done.findLast((entry) => entry.pageId === pageId)?.after ??
+      this.undone.findLast((entry) => entry.pageId === pageId)?.before
+    if (!known) return page
+    const byId = new Map(known.strokes.map((stroke) => [stroke.i, stroke]))
+    const strokes = page.strokes.map((stroke) => {
+      const held = byId.get(stroke.i)
+      return held && isSameStroke(held, stroke) ? held : stroke
+    })
+    return { ...page, strokes }
   }
 
   /** Drops entries for pages that no longer exist (deleted or moved away). */

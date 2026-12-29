@@ -29,7 +29,7 @@ const toolbarPositions: { id: ToolbarDock; label: string }[] = [
 <template>
   <SettingRow
     label="Pressure sensitivity"
-    description="Stroke width follows pen pressure on supported pens and tablets, including Wacom devices."
+    description="Stroke width follows the pressure that a pen or tablet reports to the browser."
   >
     <Switch v-model="store.settings.penPressure" aria-label="Pressure sensitivity" />
   </SettingRow>

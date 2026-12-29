@@ -105,8 +105,10 @@ export async function seedDocument(page: Page, pages = 0, legacy = false) {
 export async function openTab(
   page: Page,
   options: { silent?: boolean; pages?: boolean; fail?: string; noLocks?: boolean } = {},
+  prepare?: (other: Page) => Promise<unknown>,
 ) {
   const other = await page.context().newPage()
+  await prepare?.(other)
   await other.addInitScript(({ silent, fail, noLocks }) => {
     if (noLocks) Object.defineProperty(navigator, 'locks', { value: undefined })
     if (silent) {

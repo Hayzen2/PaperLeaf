@@ -1,6 +1,6 @@
 import { guidelinesSvg, normalizeInkPaper, type InkPaper } from '@/features/paper/guidelines'
-import { decodeStroke, widthAt } from './geometry'
-import { resolveInkColor } from './renderer'
+import { decodeStroke, dotPressure, widthAt } from './geometry'
+import { strokeStyle, traceStroke } from './strokeShape'
 import type { EncodedStroke, InkConversion, InkStroke } from '../types'
 
 function escapeAttr(text: string): string {
@@ -14,36 +14,37 @@ function r(n: number): number {
   return Math.round(n * 10) / 10
 }
 
+/** One path has one width, so the export uses the average pressure. */
 function pathData(stroke: InkStroke): string {
-  const pts = stroke.points
-  const first = pts[0]!
-  let d = `M${r(first.x)} ${r(first.y)}`
-  if (stroke.tool === 'shape' || pts.length < 3) {
-    for (let i = 1; i < pts.length; i++) d += `L${r(pts[i]!.x)} ${r(pts[i]!.y)}`
-    return d
-  }
-  for (let i = 1; i < pts.length - 1; i++) {
-    const a = pts[i]!
-    const b = pts[i + 1]!
-    d += `Q${r(a.x)} ${r(a.y)} ${r((a.x + b.x) / 2)} ${r((a.y + b.y) / 2)}`
-  }
-  const last = pts[pts.length - 1]!
-  return `${d}L${r(last.x)} ${r(last.y)}`
+  let d = ''
+  traceStroke(
+    { ...stroke, pressure: false },
+    {
+      dot: () => {},
+      begin: (_width, x, y) => void (d += `M${r(x)} ${r(y)}`),
+      curve: (controlX, controlY, x, y) =>
+        void (d += `Q${r(controlX)} ${r(controlY)} ${r(x)} ${r(y)}`),
+      line: (x, y) => void (d += `L${r(x)} ${r(y)}`),
+      end: () => {},
+    },
+  )
+  return d
 }
 
 function strokeMarkup(stroke: InkStroke): string {
   const pts = stroke.points
   if (!pts.length) return ''
-  const color = escapeAttr(resolveInkColor(stroke.color, false))
-  const tool = stroke.tool ?? 'pen'
-  const alpha = tool === 'highlighter' ? 0.32 : tool === 'pencil' ? 0.82 : 1
-  const opacity = alpha < 1 ? ` opacity="${alpha}"` : ''
-  const avgPressure = pts.reduce((sum, p) => sum + p.pressure, 0) / pts.length
-  const width = widthAt(stroke.width, avgPressure, Boolean(stroke.pressure) && tool !== 'shape')
-  if (pts.length === 1) {
+  const style = strokeStyle(stroke, false)
+  const color = escapeAttr(style.color)
+  const opacity = style.alpha < 1 ? ` opacity="${style.alpha}"` : ''
+  const dot = dotPressure(pts)
+  const pressure = dot ?? pts.reduce((sum, p) => sum + p.pressure, 0) / pts.length
+  const usesPressure = Boolean(stroke.pressure) && stroke.tool !== 'shape'
+  const width = widthAt(stroke.width, pressure, usesPressure)
+  if (dot !== null) {
     return `<circle cx="${r(pts[0]!.x)}" cy="${r(pts[0]!.y)}" r="${r(width / 2)}" fill="${color}"${opacity}/>`
   }
-  const cap = tool === 'highlighter' ? 'square' : 'round'
+  const cap = style.squareEnds ? 'square' : 'round'
   return `<path d="${pathData(stroke)}" fill="none" stroke="${color}" stroke-width="${r(width)}" stroke-linecap="${cap}" stroke-linejoin="round"${opacity}/>`
 }
 

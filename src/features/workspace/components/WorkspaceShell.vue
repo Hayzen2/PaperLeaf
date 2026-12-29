@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch 
 import { useMediaQuery } from '@vueuse/core'
 import { Minimize2 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
+import { isTextTarget } from '@/lib/textTarget'
 import { Sidebar, useSidebar } from '@/components/ui/sidebar'
 import {
   Sheet,
@@ -171,12 +172,6 @@ const inkKeys: Record<string, InkTool> = {
   s: 'smart',
 }
 
-function isTextTarget(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null
-  if (!el) return false
-  return el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)
-}
-
 function onKeydown(event: KeyboardEvent) {
   if (event.defaultPrevented) return
   if (runShortcut(event)) return
@@ -241,6 +236,8 @@ function selectInkTool(event: KeyboardEvent) {
 }
 
 function onPageHide() {
+  // Fingers may lift unseen while the page is hidden, so they are forgotten too.
+  ink.gesture.reset()
   documents.journalPending()
   void documents.flushAll()
 }

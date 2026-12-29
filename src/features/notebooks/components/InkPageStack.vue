@@ -26,6 +26,7 @@ import { useSettingsStore } from '@/features/settings/settingsStore'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
 import { currentSlot, layoutPages, PAGE_GAP, slotsInView } from '../pageStack/pageStackLayout'
 import { hasOverrides, pageGuideArea, pagePaper } from '../pageSettings'
+import { InkHistory } from '../pageStack/inkHistory'
 import { isDefaultPageTitle } from '../pageStack/inkPageContent'
 import { convertStrokes, restoreStrokes } from '../pageStack/strokeConversion'
 import { useInkPageActions } from '../pageStack/useInkPageActions'
@@ -126,10 +127,37 @@ function onScroll() {
 // Keep the reader on the same spot of the same page when zoom or fit changes.
 watch(zoom, (next, previous) => {
   const el = scroller.value
-  if (!el || !previous) return
+  if (!el || !previous || anchored) return
   el.scrollTop = el.scrollTop * (next / previous)
   scrollTop.value = el.scrollTop
 })
+
+/** True while a pinch sets the scroll position itself. */
+let anchored = false
+
+/** Zooms so that the paper at `anchor` stays there, as far as the scroll limits allow. */
+async function zoomPageTo(id: string, next: number, anchor?: { clientX: number; clientY: number }) {
+  const pageBox = () =>
+    scroller.value?.querySelector(`[data-page-id="${CSS.escape(id)}"]`)?.getBoundingClientRect()
+  const before = pageBox()
+  if (!anchor || !before) {
+    setZoom(next)
+    return
+  }
+  const x = (anchor.clientX - before.left) / before.width
+  const y = (anchor.clientY - before.top) / before.height
+  anchored = true
+  setZoom(next)
+  await nextTick()
+  anchored = false
+  const after = pageBox()
+  if (!after) return
+  scroller.value?.scrollBy({
+    left: after.left + x * after.width - anchor.clientX,
+    top: after.top + y * after.height - anchor.clientY,
+    behavior: 'instant',
+  })
+}
 
 function onWheel(event: WheelEvent) {
   if (!(event.ctrlKey || event.metaKey)) return
@@ -146,9 +174,15 @@ function zoomBy(direction: -1 | 0 | 1) {
 }
 
 const slots = computed(() => layout.value.slots)
-const records = useInkPageRecords({ slots, scrollTop, height: viewportHeight })
+const history = new InkHistory()
+const records = useInkPageRecords({ slots, scrollTop, height: viewportHeight }, history)
 const { data, failed } = records
-const { historyTarget, apply } = useInkPageHistory(records, pages, (id) => scrollToPage(id, true))
+const { historyTarget, apply } = useInkPageHistory(
+  records,
+  pages,
+  (id) => scrollToPage(id, true),
+  history,
+)
 
 function onCommit(id: string, strokes: EncodedStroke[]) {
   const before = data.value.get(id)
@@ -277,7 +311,10 @@ watch(
 )
 
 onActivated(() => isActive.value && activate())
-onDeactivated(() => deactivate())
+onDeactivated(() => {
+  ink.gesture.interrupt()
+  deactivate()
+})
 
 let resizeObserver: ResizeObserver | null = null
 onMounted(() => {
@@ -291,6 +328,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  // The stroke must reach the store before its record is closed.
+  ink.gesture.interrupt()
   resizeObserver?.disconnect()
   if (scrollFrame) cancelAnimationFrame(scrollFrame)
   if (isActive.value) deactivate()
@@ -391,7 +430,7 @@ const inkActive = computed(() => isActive.value && workspace.mode === 'handwriti
               :guide-area="entries[i]!.guideArea"
               :margin-x="entries[i]!.marginX"
               @commit="(strokes) => onCommit(slot.id, strokes)"
-              @zoom="(z) => setZoom(z / fit)"
+              @zoom="(next, anchor) => zoomPageTo(slot.id, next / fit, anchor)"
             >
               <span
                 v-for="conversion in data.get(slot.id)!.conversions.filter((c) => c.box)"
