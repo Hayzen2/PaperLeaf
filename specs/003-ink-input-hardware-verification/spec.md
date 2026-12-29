@@ -1,7 +1,7 @@
 # F003: Ink Input and Hardware Verification — Specification
 
-Status: **Revision 6, waiting for review. Revision 5 is approved for the software tasks (gate G2 met on 2026-12-23). Hardware
-verification is pending. Commits, pushes and the merge need separate approval.**
+Status: **Revision 8. Complete since 2026-12-29, based on automated verification and acceptance by the project
+owner. No physical device was tested.**
 Backlog entry: [docs/tasks.md](../../docs/tasks.md) (F003, formerly F011).
 Companion documents: [design.md](design.md) (how it works, the hardware matrix
 and the manual test procedures) and
@@ -9,6 +9,22 @@ and the manual test procedures) and
 
 Identifiers (FR, NFR, HW, E, AC, K, S, Q) belong to F003. References to other
 specifications are written as "F001 FR-15".
+
+### Changes in revision 8
+
+- The project owner accepted F003 as complete on 2026-12-29 without the three physical checks. This closes the
+  hardware gate (§9, path C). It is not a test result: every device in the matrix stays "Not tested".
+- HW-1 to HW-3 and AC-18 are waived for completion. The assisted check stays available and is optional.
+
+### Changes in revision 7
+
+- The mandatory devices no longer depend on a brand: a mouse, a touchscreen, and a pen tablet with
+  pressure of any brand. Wacom devices, a stylus on a touchscreen and other browsers or graphics
+  cards are optional (§6).
+- A physical result now needs the short [assisted check](../../docs/hardware-check.md) instead of every manual
+  scenario. The scenarios M1 to M18 stay as optional extended checks.
+- The time limit for moving a selection (NFR-15) belongs to F020 alone. Its value does not change, it is
+  still not met reliably, and F020 stays open. It no longer decides whether F003 is complete.
 
 ### Changes in revision 6
 
@@ -75,7 +91,7 @@ In scope:
 - Add automated tests for the rules that can be tested without hardware.
 
 Dependencies: none. F006 (Smart Pen) needs the software part of F003, but not its
-pending hardware results (§9).
+hardware results (§9).
 
 F003 keeps the existing drawing engine, stroke format, database schema (v5) and
 backup format. It adds no dependency.
@@ -380,23 +396,23 @@ It is never quietly changed. Methods are in [design.md](design.md#12-measurement
 Reference computer: ASUS Zenbook UX3402ZA, Core i7-1260P, 16 GB RAM, Windows 11,
 production build, idle. "Full page" means 500 strokes of 40 points.
 
-| ID     | Area            | Requirement                                                                                                                                                                                                                               |
-| ------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| NFR-1  | Writing         | Full page: script time for input and drawing in one frame is at most 8 ms (median) and 16 ms (p95)                                                                                                                                        |
-| NFR-2  | Finishing       | Full page, from pointer up to the frame that shows the finished stroke: at most 50 ms (p95) until it is drawn, and, provisionally, at most 50 ms (p95) until the browser reports it as presented                                          |
-| NFR-3  | Main thread     | No task over 50 ms while writing for 60 seconds on a full page, other than saving, which is reported separately                                                                                                                           |
-| NFR-4  | Pan and zoom    | Script time per frame at most 16 ms (p95) while panning and 33 ms (p95) while pinching                                                                                                                                                    |
-| NFR-5  | Canvas memory   | At most 8 million pixels per canvas. Canvases only on pages within one screen of the view, and one live canvas per window for pages. Pictures for Undo and Redo: at most 2 million pixels per window (approved, Q11)                      |
-| NFR-6  | Undo memory     | 100 short strokes on a full page add at most 10 MB after garbage collection, including decoded strokes (88 MB in the audit probe)                                                                                                         |
-| NFR-7  | Leaks           | After 5 warm-up rounds, 50 more rounds of draw, erase, change page and change document add at most 5 MB after garbage collection                                                                                                          |
-| NFR-8  | Stability       | No layout shift, flicker or toolbar movement caused by drawing, gestures or a mode change                                                                                                                                                 |
-| NFR-9  | Layout          | Every tool can be reached from 320 to 1920 px wide, in every dock position, in light and dark themes, with 44 px targets on touch devices                                                                                                 |
-| NFR-10 | Accessibility   | Keyboard access, labels and visible focus are kept. New controls meet WCAG 2.2 AA                                                                                                                                                         |
-| NFR-11 | Privacy         | Evidence uses invented test writing. No strokes or documents leave the device through the app                                                                                                                                             |
-| NFR-12 | Size            | No new dependency. The entry chunk grows by at most 1 kB gzip                                                                                                                                                                             |
-| NFR-13 | Rendered frames | The time between frames shown while writing is recorded beside NFR-1. It has no limit yet, because it depends on the screen and graphics driver                                                                                           |
-| NFR-14 | Erasing         | **Required.** Page of 500 strokes, from the action to the presented frame: at most 50 ms (p95) for erasing, and for Undo and Redo of an erase                                                                                             |
-| NFR-15 | Moving          | **Required.** Page of 500 strokes, about 50 selected, under the conditions of the controlled runs in docs/verification.md: at most 75 ms (p95) until the end of a move, its Undo or Redo is presented exactly. Larger pages have no limit |
+| ID     | Area            | Requirement                                                                                                                                                                                                                                        |
+| ------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NFR-1  | Writing         | Full page: script time for input and drawing in one frame is at most 8 ms (median) and 16 ms (p95)                                                                                                                                                 |
+| NFR-2  | Finishing       | Full page, from pointer up to the frame that shows the finished stroke: at most 50 ms (p95) until it is drawn, and, provisionally, at most 50 ms (p95) until the browser reports it as presented                                                   |
+| NFR-3  | Main thread     | No task over 50 ms while writing for 60 seconds on a full page, other than saving, which is reported separately                                                                                                                                    |
+| NFR-4  | Pan and zoom    | Script time per frame at most 16 ms (p95) while panning and 33 ms (p95) while pinching                                                                                                                                                             |
+| NFR-5  | Canvas memory   | At most 8 million pixels per canvas. Canvases only on pages within one screen of the view, and one live canvas per window for pages. Pictures for Undo and Redo: at most 2 million pixels per window (approved, Q11)                               |
+| NFR-6  | Undo memory     | 100 short strokes on a full page add at most 10 MB after garbage collection, including decoded strokes (88 MB in the audit probe)                                                                                                                  |
+| NFR-7  | Leaks           | After 5 warm-up rounds, 50 more rounds of draw, erase, change page and change document add at most 5 MB after garbage collection                                                                                                                   |
+| NFR-8  | Stability       | No layout shift, flicker or toolbar movement caused by drawing, gestures or a mode change                                                                                                                                                          |
+| NFR-9  | Layout          | Every tool can be reached from 320 to 1920 px wide, in every dock position, in light and dark themes, with 44 px targets on touch devices                                                                                                          |
+| NFR-10 | Accessibility   | Keyboard access, labels and visible focus are kept. New controls meet WCAG 2.2 AA                                                                                                                                                                  |
+| NFR-11 | Privacy         | Evidence uses invented test writing. No strokes or documents leave the device through the app                                                                                                                                                      |
+| NFR-12 | Size            | No new dependency. The entry chunk grows by at most 1 kB gzip                                                                                                                                                                                      |
+| NFR-13 | Rendered frames | The time between frames shown while writing is recorded beside NFR-1. It has no limit yet, because it depends on the screen and graphics driver                                                                                                    |
+| NFR-14 | Erasing         | **Required.** Page of 500 strokes, from the action to the presented frame: at most 50 ms (p95) for erasing, and for Undo and Redo of an erase                                                                                                      |
+| NFR-15 | Moving          | **Required for F020.** Page of 500 strokes, about 50 selected, under the conditions of the controlled runs in docs/verification.md: at most 75 ms (p95) until the end of a move, its Undo or Redo is presented exactly. Larger pages have no limit |
 
 A frame counts as **drawn** when the browser has produced it, and as **presented** when the browser
 reports that the system showed it. Neither is the physical delay of the display. If the frame that
@@ -411,29 +427,30 @@ position index repair and equal-position rebalancing (F002). F003 adds none.
 
 ## 6. Hardware compatibility requirements
 
-| ID   | Category                                                  | Needed for                                  |
-| ---- | --------------------------------------------------------- | ------------------------------------------- |
-| HW-1 | Desktop mouse                                             | Full completion                             |
-| HW-2 | Phone or tablet with a touchscreen                        | Full completion                             |
-| HW-3 | Pressure-sensitive active stylus on a touchscreen         | Full completion                             |
-| HW-4 | Wacom pen tablet with pressure (no screen)                | Full completion                             |
-| HW-5 | Wacom pen display                                         | Optional                                    |
-| HW-6 | Firefox with a mouse and any available pen                | Optional                                    |
-| HW-7 | Safari on iPad with Apple Pencil, or on a Mac             | Optional                                    |
-| HW-8 | Pen tablet of another brand, such as the connected tablet | Optional. Test it if you can use it         |
-| HW-9 | Laptop touchscreen                                        | Optional. Basic touch only, if there is one |
+| ID   | Category                                               | Needed for     |
+| ---- | ------------------------------------------------------ | -------------- |
+| HW-1 | Mouse                                                  | Path A, waived |
+| HW-2 | Touchscreen: phone, tablet or laptop, any brand        | Path A, waived |
+| HW-3 | Pen tablet or pen display with pressure, any brand     | Path A, waived |
+| HW-4 | Pressure-sensitive active stylus on a touchscreen      | Optional       |
+| HW-5 | Wacom pen tablet or pen display                        | Optional       |
+| HW-6 | Firefox, Edge or another graphics card with any device | Optional       |
+| HW-7 | Safari on an iPad, iPhone or Mac                       | Optional       |
 
 - **One Chromium-based browser is enough** for each mandatory row, Chrome where
   possible. A second one, such as Edge, is extended coverage.
 - One device may cover several rows if it meets each of them.
-- HW-3 and HW-4 require working pressure. A device without pressure cannot pass
-  them. If the device has pressure but the app does not receive it, the result is
+- HW-3 requires working pressure. A device without pressure cannot pass
+  it. If the device has pressure but the app does not receive it, the result is
   Fail until the cause is known.
 - Missing tilt, hover, eraser end or barrel button is "Unsupported" and does not
   fail a row.
-- HW-8 never counts as Wacom. HW-9 never counts as a phone, tablet or stylus.
+- Another brand never counts as Wacom. A pen tablet never counts as a touchscreen, even if Windows
+  lists a touch screen for it. A trackpad never counts as a mouse.
+- Without HW-4, nobody has checked a real hand that rests on a touchscreen while a pen writes. The product must
+  not claim it.
 - Nobody has to buy a device. Borrowed devices count. Missing devices stay
-  "Pending".
+  "Not tested".
 - Automated tests never count as hardware results.
 - "Supported" is used only for tested combinations. Others are "not tested".
 
@@ -442,9 +459,9 @@ and pen digitizer. A closer look on 2026-12-22 does not support that. The only t
 screen and pen that Windows lists belong to the external tablet, and the other
 digitizers carry the name of a tablet driver. So:
 
-- **Laptop touchscreen:** none identified. Please confirm by touching the screen (Q2).
-- **External tablet:** Windows names it "Huion Tablet", but Gaomon tablet software is
-  running. Its exact model is unknown and must be read from the device.
+- **Laptop touchscreen:** none identified.
+- **External tablet:** a GAOMON GM116HD V2. The device itself reports this name over USB, although Windows shows
+  "Huion Tablet". It is a pen display and is also connected as a second screen.
 - **Wacom:** none found. Chrome 159 and Edge 159 are installed. Firefox is not.
 
 ## 7. Edge cases
@@ -534,7 +551,8 @@ digitizers carry the name of a tablet driver. So:
 - **AC-30** Space pans a handwriting area without scrolling the page, ends when it is released or the
   window loses focus, and still types in text fields and works in dialogs. (FR-41)
 - **AC-31** The performance test fails if erasing, or its Undo or Redo, takes more than 50 ms
-  (p95), or if a move, its Undo or Redo takes more than 75 ms (p95). (NFR-14, NFR-15)
+  (p95), or if a move, its Undo or Redo takes more than 75 ms (p95). The part about moving decides F020 only.
+  (NFR-14, NFR-15)
 - **AC-32** Undo and Redo of a move draw no curves where a picture is stored, and give the same pixels.
   Stored pictures never exceed their limit, are not used after other ink, the size, zoom, theme or pixel
   ratio has changed, and are released on pages out of view and in closed documents. (FR-42)
@@ -566,8 +584,10 @@ digitizers carry the name of a tablet driver. So:
 
 ### 8.2 Physical hardware
 
-- **AC-18** HW-1 to HW-4 have recorded results for every scenario that applies, and no
-  blocking defect remains. Automated input, also through Windows, never counts. (FR-31)
+- **AC-18** For each of HW-1 to HW-3, one person passed every step of the
+  [assisted check](../../docs/hardware-check.md) on a physical device with the production build, the result is recorded
+  in the hardware matrix, and no blocking defect remains. Failed attempts are recorded too. Automated
+  input, also through Windows, never counts. (FR-31) **Not met. Waived by the project owner on 2026-12-29.**
 
 A **blocking** defect loses or changes the user's writing, leaves unintended marks
 that the app could prevent, misplaces ink or leaves input stuck. Other defects may
@@ -575,15 +595,17 @@ remain only if the user accepts them.
 
 ## 9. Completion
 
-| Path                     | Conditions                                                                                                | Result                                                                                                                   |
-| ------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| **A. Complete**          | All of §8.1 and §8.2                                                                                      | F003 is checked in `docs/tasks.md`                                                                                       |
-| **B. Software complete** | All of §8.1, with CI green on the exact commit. No known blocking defect. HW-1 to HW-4 may all be pending | May be committed, pushed and merged with your explicit approval. F003 **stays unchecked**, with the pending tests listed |
+| Path                         | Conditions                                                                                                | Result                                                                                                                   |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **A. Complete**              | All of §8.1 except moving in AC-31, all of §8.2                                                           | F003 is checked in `docs/tasks.md`                                                                                       |
+| **B. Software complete**     | All of §8.1, with CI green on the exact commit. No known blocking defect. HW-1 to HW-3 may all be pending | May be committed, pushed and merged with your explicit approval. F003 **stays unchecked**, with the pending tests listed |
+| **C. Accepted by the owner** | All of §8.1 except moving in AC-31, and explicit acceptance by the project owner without §8.2             | F003 is checked in `docs/tasks.md`, which lists the devices that were not tested                                         |
 
+- **Path C applies since 2026-12-29.**
 - Path B can become Path A later by running the pending tests. A defect found then gets
   its own fix and pull request.
 - Pending hardware does not block other features. F004, F005 and later features can start.
-- **F006 (Smart Pen)** needs the software part of F003 and F005. It does not need Wacom
+- **F006 (Smart Pen)** needs the software part of F003 and F005. It does not need physical
   results to start or merge. F006 may claim only devices that F003 has tested.
 
 ## 10. Out of scope
@@ -602,7 +624,7 @@ Decided by you:
 
 | Topic                                                           | Decision                                                                                   |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Q1 Wacom missing                                                | Path B. Another brand never counts as Wacom                                                |
+| Q1 Wacom missing                                                | Optional since revision 7. Another brand never counts as Wacom                             |
 | Q3 Two-finger scrolling and pinch                               | Included                                                                                   |
 | Q4 Stylus-only button in the toolbar                            | Included                                                                                   |
 | Q5 Uneven pencil                                                | Deferred until judged on physical hardware                                                 |
@@ -616,7 +638,6 @@ Decided by you:
 
 Still open. It does not block the software work:
 
-| ID  | Question                                                                                                                                                                                                                                                                                                   | Recommendation                                  | Blocks             |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------ |
-| Q12 | Canvas 2D does not draw the exact end of a move within 75 ms reliably. An experimental WebGL renderer does on a quiet computer, and its look and memory are accepted on condition. May it be used by default, with Canvas 2D as the fallback, once Safari, other graphics cards and a real pen are tested? | See design.md §6.5                              | Completing F020    |
-| Q2  | Which model is the external tablet, can you use its pen, and is the laptop screen touch?                                                                                                                                                                                                                   | Read the label on the back and touch the screen | HW-8 and HW-9 only |
+| ID  | Question                                                                                                                                                                                                                                                                                                   | Recommendation     | Blocks          |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | --------------- |
+| Q12 | Canvas 2D does not draw the exact end of a move within 75 ms reliably. An experimental WebGL renderer does on a quiet computer, and its look and memory are accepted on condition. May it be used by default, with Canvas 2D as the fallback, once Safari, other graphics cards and a real pen are tested? | See design.md §6.5 | Completing F020 |

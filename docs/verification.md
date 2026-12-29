@@ -16,7 +16,7 @@ Same branch, before the merge. Compared with commit `1ce52f1` ("old"). The fixes
 approved. The build described here did not meet the limit for moving
 reliably. The [last part](#exact-ink-after-every-edit) describes the current build, which still
 misses it at times, and a prototype that meets it. F020 stays open. All input was simulated.
-**Physical mouse, pen, tablet and touchscreen tests are still pending.**
+**No physical mouse, pen, tablet or touchscreen was tested.**
 
 | Check                                                                      | Result                                                       |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -517,14 +517,14 @@ after one more failure at opening the app. In WebKit the page showed its ink 0.7
 
 **Checks that could not be done**
 
-| Check                                 | Why                                                                      | What was done instead, which does not replace it  |
-| ------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------- |
-| Safari on a Mac or iPad               | No device. Safari does not exist for Windows                             | Playwright's WebKit, which **is not Safari**      |
-| NVIDIA, AMD, Apple or phone graphics  | The only graphics card here is Intel Iris Xe                             | Same card and maker, through OpenGL and Vulkan    |
-| A physical pen, with pressure         | Needs a person. A Huion tablet is connected, its model is not known (Q2) | Simulated pen input                               |
-| A finger or pen on a real touchscreen | Needs a person                                                           | Simulated touch input                             |
-| Delay from the pen to the light       | The browser cannot measure it                                            | Time until the browser reports the frame          |
-| A real driver restart or sleep        | Would disturb other programs on this computer                            | Context taken away by the browser's test function |
+| Check                                 | Why                                              | What was done instead, which does not replace it  |
+| ------------------------------------- | ------------------------------------------------ | ------------------------------------------------- |
+| Safari on a Mac or iPad               | No device. Safari does not exist for Windows     | Playwright's WebKit, which **is not Safari**      |
+| NVIDIA, AMD, Apple or phone graphics  | The only graphics card here is Intel Iris Xe     | Same card and maker, through OpenGL and Vulkan    |
+| A physical pen, with pressure         | Needs a person. A GAOMON GM116HD V2 is connected | Simulated pen input                               |
+| A finger or pen on a real touchscreen | Needs a person                                   | Simulated touch input                             |
+| Delay from the pen to the light       | The browser cannot measure it                    | Time until the browser reports the frame          |
+| A real driver restart or sleep        | Would disturb other programs on this computer    | Context taken away by the browser's test function |
 
 **Test with a real pen, for a person.** Start `npm run dev` and open the app. For WebGL, run
 `localStorage.setItem('paperleaf.experimental.inkRenderer', 'webgl')` in the browser console and reload. Remove the entry for Canvas 2D.
@@ -651,6 +651,39 @@ Recommended, all of them open:
 5. Writing with a real pen works. Until then the default would rest on simulated input.
 6. Canvas 2D stays as the fallback, with a setting to go back to it.
 
+### Repeated checks before completion
+
+Made on 2026-12-29 with the production build and Canvas 2D, headed, without changed time limits. Runs marked with a star
+overlapped with tests of other projects. All runs are listed, in the order they were made.
+
+| Run                                   | Passed     | Result                                                                    |
+| ------------------------------------- | ---------- | ------------------------------------------------------------------------- |
+| `npm run check`, 1\*                  | 477 / 477  |                                                                           |
+| Writing, panning, zoom and memory 1\* | 11 / 11    | Finished stroke presented after 30 ms (p95, limit 50)                     |
+| Erase, move and memory 1\*            | 2 / 2      | See below                                                                 |
+| Writing, panning, zoom and memory 2\* | **9 / 11** | "Writing on a full page" and "long tasks" ran out of time after 6 minutes |
+| Erase, move and memory 2              | 2 / 2      | See below                                                                 |
+| Writing, panning, zoom and memory 3   | 11 / 11    | 22 ms                                                                     |
+| Erase, move and memory 3              | 2 / 2      | See below                                                                 |
+| `npm run check`, 2                    | 477 / 477  |                                                                           |
+| Writing, panning, zoom and memory 4   | 11 / 11    | 21 ms                                                                     |
+| Erase, move and memory 4              | **1 / 2**  | Undo of a move missed its limit                                           |
+| Writing, panning, zoom and memory 5   | 11 / 11    | 22 ms                                                                     |
+
+| p95 in ms                     | Limit | Run 1\* | Run 2 | Run 3 | Run 4   |
+| ----------------------------- | ----- | ------- | ----- | ----- | ------- |
+| Erase, Undo and Redo, highest | 50    | 23      | 24    | 23    | 24      |
+| Move finished                 | 75    | 62      | 53    | 53    | 53      |
+| Undo that move                | 75    | 23      | 24    | 22    | **835** |
+| Redo that move                | 75    | 24      | 23    | 25    | 23      |
+
+- **The two tests that ran out of time:** Windows reported too little memory at 02:00 and 02:06, during that run, and
+  another program's database service crashed. This is the likely cause, but it is not proven. In the writing test the page
+  element was missing, so the number of strokes was never compared.
+- **The slow Undo:** two of the 20 key presses took 835 and 1,624 ms. They are one pause apart, which fits a single stall of about
+  1.6 seconds. The app had already painted at its start. The cause is not known. No other tests ran and Windows
+  reported nothing. Single stalls were also seen in earlier runs. The limit for moving decides F020 only.
+
 ### Memory, size and startup before the stored pictures
 
 | Value                                               | Old                 | New              |
@@ -681,8 +714,8 @@ them. No detached canvas or extra listener was found. The difference at startup 
 
 ## Ink input: results
 
-Same branch, after the software changes. All input was simulated. **Physical mouse, pen, tablet and
-touchscreen tests are still pending**, so nothing here says how a real device behaves.
+Same branch, after the software changes. All input was simulated. **No physical mouse, pen, tablet or
+touchscreen was tested**, so nothing here says how a real device behaves.
 
 | Check                                                      | Result                                                             |
 | ---------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -777,7 +810,7 @@ enlarged to 300%. The later ink run above used the corrected build.
 **This is not a physical test.** A script sent mouse and keyboard input through the Windows `SendInput`
 function to Chrome 159.0.8154.113 with a new, empty profile, a 1400 × 840 window at 200% scaling and the
 production build. The browser received it as trusted mouse events. No person held a mouse or judged the
-result, so the mouse row R1 in the hardware matrix stays pending.
+result, so it does not count for the mouse row R1 in the hardware matrix.
 
 | Scenario                      | Result | Notes                                                                                  |
 | ----------------------------- | ------ | -------------------------------------------------------------------------------------- |
@@ -1042,8 +1075,19 @@ each pull request and again on `main` after each merge. All runs passed.
 | F002: Library Bulk Actions | [#2](https://github.com/Hayzen2/PaperLeaf/pull/2) | `3bf915fe3a86b3989024f5ce34bf7b54a5e9986d` | [Passed](https://github.com/Hayzen2/PaperLeaf/actions/runs/50998358560) | [Passed](https://github.com/Hayzen2/PaperLeaf/actions/runs/50998639214), 238 of 238 unit tests |
 
 CI does not run Playwright, and the full Playwright suite was not run for
-either feature. Relevant browser specs passed locally before the merges: 52 of
+F001 or F002. Relevant browser specs passed locally before the merges: 52 of
 52 for F001 and 72 of 72 for F002.
+
+**F003: Ink Input and Hardware Verification** was completed on 2026-12-29, based on
+automated verification and acceptance by the project owner. Its pull request holds
+the merge commit and the CI results.
+
+- **The hardware gate was closed by this acceptance, not by tests.** No physical mouse,
+  touchscreen or pen tablet was tested. All input was simulated.
+- The last automated results, including the failed runs, are under
+  [Repeated checks before completion](#repeated-checks-before-completion).
+- F020 stays open: the time limit for moving ink is not met reliably. The WebGL renderer stays an
+  experiment, off by default and not part of normal builds.
 
 Open after the merges:
 

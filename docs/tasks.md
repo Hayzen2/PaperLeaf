@@ -29,9 +29,10 @@ No deadlines or time estimates are included.
 - `[ ]` means planned, partly built, or built but not yet verified. The
   scope lines say which parts are built and which are planned. A partly
   built feature stays unchecked until all of its scope is done.
-- Simulated pointer events do not prove stylus, Wacom or touch hardware
+- Simulated pointer events do not prove mouse, pen tablet or touch hardware
   compatibility. A feature that depends on real hardware stays unchecked
-  until it has been tried on a supported device.
+  until it has been tried on a supported device, or until the project owner
+  accepts it without that. Its entry then says so and lists what was not tested.
 
 ## Completed features
 
@@ -164,19 +165,20 @@ be finished first; completed features (C-numbers) are already in place.
 
 ### Handwriting and recognition
 
-- [ ] **F003: Ink Input and Hardware Verification** (formerly F011)
+- [x] **F003: Ink Input and Hardware Verification** (formerly F011)
   - Built: pen, pencil, highlighter, eraser, lasso, shapes, pressure,
     stylus-only mode, pan and zoom, dockable toolbar, notebook paper layer.
-  - Software part done, not merged: one gesture per window with palm
+  - Complete since 2026-12-29, based on automated checks and acceptance by the
+    project owner: one gesture per window with palm
     rejection, two-finger pan and pinch, exact position at every zoom,
     pressure rules, shared Undo data and drawing only what changed. Checked
     with simulated input; see [verification.md](verification.md).
-  - Pending: every physical device. Simulated input does not count.
-    - R1 mouse in Chrome, R3 phone or tablet, R4 active stylus with pressure
-      and R5 Wacom tablet: required before this feature is complete. A merge
-      as Path B needs software verification, CI and approval only.
-    - Also not measured: the delay from pen to screen.
-  - Specification (revision 6, waiting for review):
+  - Not tested: every physical device. The owner accepted the feature without
+    a check by hand of a mouse, a touchscreen or a pen tablet, so no device may
+    be called tested or supported. Also not tested: Wacom, a stylus on a
+    touchscreen, Safari, other graphics cards and the delay from pen to screen.
+    The [assisted check](hardware-check.md) stays available and is optional.
+  - Specification (revision 8):
     [spec](../specs/003-ink-input-hardware-verification/spec.md),
     [design](../specs/003-ink-input-hardware-verification/design.md) and
     [implementation plan](../specs/003-ink-input-hardware-verification/implementation-plan.md).
@@ -331,7 +333,7 @@ be finished first; completed features (C-numbers) are already in place.
     pen. None is available for automated tests. See the
     [checks that could not be done](verification.md#webgl-as-an-experiment).
   - Still drawn completely: zoom, size, theme and pixel ratio changes.
-  - Built with F003 on its branch and not merged. Checked with simulated input.
+  - Built and merged with F003. Checked with simulated input.
   - Depends on: none. The targets for handwriting in F003 stay as they are.
 
 - [x] **F021: Space Scrolls While Panning**
@@ -339,10 +341,10 @@ be finished first; completed features (C-numbers) are already in place.
     a focused button, and ends when it is released or the window loses focus. It
     works as usual in text, dialogs and on buttons, and away from the area. See
     [verification](verification.md#faster-ink-edits-space-and-rename).
-  - Built with F003 on its branch and not merged.
+  - Built and merged with F003.
   - Depends on: none.
 
-**Total: 21 backlog features, 3 of them done (F001, F002, F021); 11 completed features.**
+**Total: 21 backlog features, 4 of them done (F001, F002, F003, F021); 11 completed features.**
 
 Schema changes (F001, F002, F009, F010, F011) must ship with a versioned, transactional,
 idempotent migration and a matching backup upgrade. Storage errors, privacy

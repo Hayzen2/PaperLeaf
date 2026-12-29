@@ -622,45 +622,56 @@ This is a small change to F001 code. The revision checks, conflict rules and jou
 | --------------------- | -------------------------------------------------------------------- |
 | Chrome                | Primary. One Chromium-based browser is enough for each mandatory row |
 | Edge                  | Optional extended coverage                                           |
-| Chrome on Android     | One way to cover HW-2 and HW-3                                       |
+| Chrome on Android     | One way to cover HW-2 and HW-4                                       |
 | Firefox               | Optional. Listed as tested only after a physical test                |
 | Safari on iPad or Mac | Optional. Playwright's WebKit is not Safari and does not count       |
 
-| Capability                  | Kind      | If it is missing                                                    |
-| --------------------------- | --------- | ------------------------------------------------------------------- |
-| Position, contact, lift     | Mandatory | Fail                                                                |
-| Pressure, for HW-3 and HW-4 | Mandatory | The device cannot satisfy the row. The app still draws an even line |
-| Pressure, for other rows    | Optional  | Unsupported. Even line width                                        |
-| Eraser end                  | Optional  | Unsupported. Use the eraser tool or E                               |
-| Tilt, twist, hover          | Optional  | Not used by the app on any device                                   |
-| Barrel button               | Optional  | No action. Contact with it pressed does not draw                    |
-| System palm rejection       | Optional  | Use stylus-only mode                                                |
-| Combined pointer events     | Optional  | Fewer points, so fast curves may look less smooth                   |
+| Capability               | Kind      | If it is missing                                                    |
+| ------------------------ | --------- | ------------------------------------------------------------------- |
+| Position, contact, lift  | Mandatory | Fail                                                                |
+| Pressure, for HW-3       | Mandatory | The device cannot satisfy the row. The app still draws an even line |
+| Pressure, for other rows | Optional  | Unsupported. Even line width                                        |
+| Eraser end               | Optional  | Unsupported. Use the eraser tool or E                               |
+| Tilt, twist, hover       | Optional  | Not used by the app on any device                                   |
+| Barrel button            | Optional  | No action. Contact with it pressed does not draw                    |
+| System palm rejection    | Optional  | Use stylus-only mode                                                |
+| Combined pointer events  | Optional  | Fewer points, so fast curves may look less smooth                   |
 
 ### Hardware matrix
 
-Results are recorded here during verification. **Nothing has been tested yet.**
+Results are recorded here during verification. **No physical result exists.** The project owner
+accepted F003 on 2026-12-29 without them. A later result for R1 to R3 needs every step of the
+[assisted check](../../docs/hardware-check.md). The optional rows may use it too, or the scenarios in §10.
 
-| Row | Category           | Needed for | Device model                                                                       | System     | Browser   | Driver    | Input | Pressure  | Procedure               | Expected                 | Actual     | Status  | Evidence and limits                               |
-| --- | ------------------ | ---------- | ---------------------------------------------------------------------------------- | ---------- | --------- | --------- | ----- | --------- | ----------------------- | ------------------------ | ---------- | ------- | ------------------------------------------------- |
-| R1  | HW-1 Mouse         | Path A     | To record                                                                          | Windows 11 | Chrome    | None      | Mouse | No        | M1, M3–M7, M11–M18      | Each scenario's criteria | Not tested | Pending | None                                              |
-| R2  | HW-1 Mouse         | Optional   | To record                                                                          | Windows 11 | Edge      | None      | Mouse | No        | M1, M4, M11, M15        | Each scenario's criteria | Not tested | Pending | Second Chromium browser                           |
-| R3  | HW-2 Phone, tablet | Path A     | None available                                                                     | To record  | To record | None      | Touch | To record | M1, M3–M7, M10–M15, M17 | Each scenario's criteria | Not tested | Pending | None                                              |
-| R4  | HW-3 Stylus        | Path A     | None confirmed                                                                     | To record  | To record | To record | Pen   | Required  | M1–M18                  | Each scenario's criteria | Not tested | Pending | Needs pressure and a touchscreen                  |
-| R5  | HW-4 Wacom tablet  | Path A     | None available                                                                     | To record  | To record | To record | Pen   | Required  | M1–M7, M11–M18          | Each scenario's criteria | Not tested | Pending | No Wacom device found                             |
-| R6  | HW-5 Wacom display | Optional   | None available                                                                     | To record  | To record | To record | Pen   | To record | M1–M18                  | Each scenario's criteria | Not tested | Pending | None                                              |
-| R7  | HW-8 Other tablet  | Optional   | Connected. Windows says "Huion Tablet", Gaomon software is running. Read the label | Windows 11 | Chrome    | To record | Pen   | To record | M1–M7, M11–M18          | Each scenario's criteria | Not tested | Pending | Never counts as Wacom                             |
-| R8  | HW-9 Laptop screen | Optional   | ASUS Zenbook UX3402ZA, if its screen is touch                                      | Windows 11 | Chrome    | None      | Touch | No        | M1, M3, M10–M14         | Each scenario's criteria | Not tested | Pending | No built-in touchscreen identified. Confirm first |
-| R9  | HW-6 Firefox       | Optional   | To record                                                                          | To record  | Firefox   | To record | Any   | To record | M1–M4, M8–M12           | Each scenario's criteria | Not tested | Pending | Not installed                                     |
-| R10 | HW-7 Safari        | Optional   | None available                                                                     | To record  | Safari    | None      | Any   | To record | M1–M4, M8–M14           | Each scenario's criteria | Not tested | Pending | None                                              |
+| Row | Category                       | Needed for     | Device                                    | System     | Browser    | Driver                           | Status     | Limits                             |
+| --- | ------------------------------ | -------------- | ----------------------------------------- | ---------- | ---------- | -------------------------------- | ---------- | ---------------------------------- |
+| R1  | HW-1 Mouse                     | Path A, waived | USB mouse, name to record (USB 046D:C077) | Windows 11 | Chrome 159 | None                             | Not tested | None                               |
+| R2  | HW-2 Touchscreen               | Path A, waived | None here. Any phone or tablet            | To record  | To record  | None                             | Not tested | No pressure                        |
+| R3  | HW-3 Pen tablet                | Path A, waived | GAOMON GM116HD V2, pen display            | Windows 11 | Chrome 159 | Gaomon Tablet, version to record | Not tested | No touch. Never counts as Wacom    |
+| R4  | HW-4 Stylus on a touchscreen   | Optional       | None                                      | To record  | To record  | To record                        | Not tested | Resting hand not checked           |
+| R5  | HW-5 Wacom                     | Optional       | None                                      | To record  | To record  | To record                        | Not tested | None                               |
+| R6  | HW-6 Other browser or graphics | Optional       | To record                                 | To record  | To record  | To record                        | Not tested | None                               |
+| R7  | HW-7 Safari                    | Optional       | None                                      | To record  | Safari     | None                             | Not tested | Playwright's WebKit does not count |
 
-- **Pass:** all scenarios pass. **Fail:** a mandatory capability or a scenario fails.
-  **Unsupported:** the device lacks an optional capability; say which. **Pending:** not
-  tested.
-- For R4 and R5, no pressure means that the row cannot pass and stays Pending for a
-  suitable device.
-- Record exact version numbers. For R7, record both the name on the device and the driver
-  program with its version.
+| Step of the assisted check                   | Mouse | Touch | Pen | Scenario |
+| -------------------------------------------- | ----- | ----- | --- | -------- |
+| Writing, loops and dots                      | Yes   | Yes   | Yes | M1, M3   |
+| Light and firm pressure                      | -     | -     | Yes | M2       |
+| Leaving the page, hovering, other buttons    | Yes   | -     | Yes | M7, M18  |
+| Pen, pencil, highlighter, shape              | Yes   | Yes   | Yes | M4       |
+| Moving ink, Undo, Redo                       | Yes   | Yes   | Yes | M6       |
+| Erasing, Undo, Redo                          | Yes   | Yes   | Yes | M5       |
+| Writing at 200% and at 50% on page 2         | Yes   | Yes   | Yes | M11, M13 |
+| One finger scrolls, two fingers pan and zoom | -     | Yes   | -   | M10      |
+| Turning the device                           | -     | Yes   | -   | M12      |
+| Reopening the app                            | Yes   | Yes   | Yes | M15      |
+
+M8 and M9 need a stylus on a touchscreen. M14, M16 and M17 do not depend on the device and have automated tests.
+
+- **Pass:** every step passes and the person saw nothing wrong. **Fail:** a mandatory capability or a step fails.
+  **Unsupported:** the device lacks an optional capability; say which. **Not tested:** no physical result.
+- For R3, no pressure means that the row cannot pass and stays Not tested until a suitable device is used.
+- Record exact version numbers, and the name on the device.
 
 ## 10. Manual test procedures
 
@@ -725,7 +736,7 @@ lifting. Describe the delay in your own words.
 Expected: width follows pressure without blobs at the start. With the setting off,
 width is even. **Pass:** heavy lines are clearly thicker, and off gives one width.
 **Unsupported:** the
-pen has no pressure and lines are even. Such a device cannot pass rows R4 or R5.
+pen has no pressure and lines are even. Such a device cannot pass row R3.
 
 **M3. Lines, short strokes and dots**
 

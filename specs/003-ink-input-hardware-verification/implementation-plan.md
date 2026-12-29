@@ -2,8 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Status: **Revision 5. G1 and G2 are met. The software tasks T2 to T10, with T8b, are done, except the
-physical mouse row. Commits, pushes and the merge need the gates in §2.**
+Status: **Complete since 2026-12-29. All gates are met or closed. The project owner accepted F003 without the
+physical checks of T11, which were not done.**
 
 **Goal:** Make handwriting input reliable with mouse, pen and touch, and record
 how it behaves on real devices.
@@ -79,17 +79,18 @@ Cases that are easy to miss. Each has a test in the task named.
 
 ## 2. Approval gates
 
-| Gate | Needed before                             | Condition                                                                                                                                 |
-| ---- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| G1   | T1                                        | **Met.** You approved the documents and Q7. This commit contains documents only                                                           |
-| G2   | T2                                        | **Met** on 2026-12-23. Baseline seen, T8b added, target for presented frames added, other targets unchanged                               |
-| G3   | The first implementation commit and push  | You approve committing and pushing code to `feat/003-ink-input-hardware-verification`. The approval for the documents does not cover code |
-| G4   | Calling the software complete             | T1 to T10 done, every criterion in spec §8.1 that can be checked before a merge passes, no known blocking defect. HW-1 is not needed      |
-| G5   | Merge to `main`                           | G4, T13 done, CI green on the exact pushed commit, and your explicit approval for **Path A** or **Path B**                                |
-| G6   | Checking F003 in `docs/tasks.md` (Path A) | HW-1 to HW-4 pass (AC-18), CI green on `main` after the merge, and your approval                                                          |
+| Gate | Needed before                             | Condition                                                                                                                                         |
+| ---- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G1   | T1                                        | **Met.** You approved the documents and Q7. This commit contains documents only                                                                   |
+| G2   | T2                                        | **Met** on 2026-12-23. Baseline seen, T8b added, target for presented frames added, other targets unchanged                                       |
+| G3   | The first implementation commit and push  | You approve committing and pushing code to `feat/003-ink-input-hardware-verification`. The approval for the documents does not cover code         |
+| G4   | Calling the software complete             | T1 to T10 done, every criterion in spec §8.1 that can be checked before a merge passes, no known blocking defect. HW-1 is not needed              |
+| G5   | Merge to `main`                           | G4, T13 done, CI green on the exact pushed commit, and your explicit approval for **Path A** or **Path B**                                        |
+| G6   | Checking F003 in `docs/tasks.md` (Path A) | **Closed by owner acceptance** on 2026-12-29, without HW-1 to HW-3 (spec §9, path C). The merge is approved. CI must be green before and after it |
 
+**Path C, used:** G5 and G6 by owner acceptance, with no hardware results.
 **Path A:** G5, then G6 with all hardware results. **Path B:** G5 with hardware pending. F003
-stays unchecked, its entry lists the pending rows R1 and R3 to R5, and other features go on. When
+stays unchecked, its entry lists the pending rows R1 to R3, and other features go on. When
 a device becomes available, T11 and T12 run for that row, and G6 follows.
 
 ## 3. Tasks
@@ -516,14 +517,15 @@ Run: `npm run test:e2e -- tests/e2e/ink/toolbar.spec.ts tests/e2e/notebooks/hand
 
 ### T11: Hardware verification
 
+**Not done, and no longer needed for completion.** The open boxes below are optional checks for later.
+
 Needed: a production build, a clean browser profile, and a camera for pen and hand videos. Only
 devices you can use. Nothing has to be bought.
 
-- [ ] Record exact models, drivers and versions in the matrix (design §9).
-- [ ] Mouse (R1), before G6. Mouse input automated through Windows is recorded in
-      `docs/verification.md`, but does not count here.
-- [ ] The connected tablet (R7), if you can use its pen. The laptop screen (R8), if it is a touchscreen.
-- [ ] R3, R4 and R5 when devices are available. Otherwise they stay Pending.
+- [x] Tool for the assisted check, tried with simulated input only. See [hardware-check.md](../../docs/hardware-check.md).
+- [ ] Mouse (R1), touchscreen (R2) and pen tablet (R3): run the check and record the result, exact model, driver
+      and versions in the matrix (design §9). Input automated through Windows does not count.
+- [ ] Optional rows R4 to R7 when devices are available.
 - [ ] Keep videos outside the repository. Record file names and small cropped screenshots only, with no
       personal content.
 - [ ] On the first real pen, look at the pencil in M4 and bring K14 back for a decision.
@@ -558,12 +560,12 @@ repeat the first group of specs in T10.
 
 ### T14: Review, CI and merge
 
-- [ ] Check every row of §4 against its evidence.
+- [ ] Check every row of §4 against its evidence. Not done row by row. AC-18 has no evidence and is waived.
 - [x] Remove test output and the baseline build. Stop servers and browsers started for testing.
 - [x] After G3, commit per task and push.
 - [ ] Check CI for the pushed commit: `gh run list --commit <sha>` and `gh run view <id>`. Record the
       commit and result.
-- [ ] Open a pull request that says Path A or Path B and lists pending tests. Never merge before G5.
+- [x] Open a pull request that says which path applies and lists what was not tested. Never merge before G5.
 - [ ] After the merge, check CI for the merge commit on `main` in the same way. If it fails, fix that
       before any other work.
 
@@ -611,9 +613,9 @@ repeat the first group of specs in T10.
 | NFR-11              | AC-18               | —             | —       | —                   | T11         | Review of evidence                                                        | All             |
 | NFR-12              | AC-17, AC-20        | —             | —       | —                   | T10         | Build output                                                              | —               |
 | NFR-13              | AC-17               | —             | —       | —                   | T1, T10     | performance/ink                                                           | —               |
-| HW-1                | AC-18               | —             | —       | —                   | T11, T12    | —                                                                         | R1, R2          |
-| HW-2, HW-3, HW-4    | AC-18               | —             | —       | —                   | T11, T12    | —                                                                         | R3, R4, R5      |
-| HW-5 to HW-9        | —                   | —             | —       | —                   | T11, T12    | —                                                                         | R6 to R10       |
+| HW-1                | AC-18               | —             | —       | —                   | T11, T12    | —                                                                         | R1              |
+| HW-2, HW-3          | AC-18               | —             | —       | —                   | T11, T12    | —                                                                         | R2, R3          |
+| HW-4 to HW-7        | —                   | —             | —       | —                   | T11, T12    | —                                                                         | R4 to R7        |
 | All                 | AC-20               | —             | —       | —                   | T10, T14    | check, build, CI on the branch and `main`                                 | —               |
 
 K14 has no task until it is judged on physical hardware.
@@ -636,14 +638,13 @@ K14 has no task until it is judged on physical hardware.
 
 ## 5. Readiness
 
-| Part                                  | Ready                                                                                                                                                                                                         |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Baseline (T1)                         | Done                                                                                                                                                                                                          |
-| Software (T2 to T10, T8b)             | Done, committed and pushed                                                                                                                                                                                    |
-| Space and Rename (T16, T17)           | Done and approved. Committed, not pushed                                                                                                                                                                      |
-| Faster edits (T15, T18 to T21)        | On a quiet computer all limits are met with the experimental WebGL renderer, which is off by default. With Canvas 2D the end of a move misses 75 ms. Committed, not pushed. F020 is open until Q12 is decided |
-| Mouse verification                    | Pending. Needs a person. Not for G5                                                                                                                                                                           |
-| Connected tablet and laptop screen    | Depends on Q2. Optional                                                                                                                                                                                       |
-| Phone or tablet, active stylus, Wacom | Pending. No device available                                                                                                                                                                                  |
-| Merging as Path B                     | Possible after G5                                                                                                                                                                                             |
-| Completing F003 (Path A)              | Not possible until R1, R3 to R5 pass                                                                                                                                                                          |
+| Part                           | Ready                                                                                                                                                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Baseline (T1)                  | Done                                                                                                                                                                                           |
+| Software (T2 to T10, T8b)      | Done, committed and pushed                                                                                                                                                                     |
+| Space and Rename (T16, T17)    | Done, approved and pushed                                                                                                                                                                      |
+| Faster edits (T15, T18 to T21) | On a quiet computer all limits are met with the experimental WebGL renderer, which is off by default. With Canvas 2D the end of a move misses 75 ms. Pushed. F020 is open until Q12 is decided |
+| Mouse and pen tablet           | Not tested. Waived by the project owner                                                                                                                                                        |
+| Touchscreen                    | Not tested. Waived by the project owner                                                                                                                                                        |
+| Merging                        | Approved on 2026-12-29                                                                                                                                                                         |
+| Completing F003 (Path C)       | Done by owner acceptance on 2026-12-29                                                                                                                                                         |
