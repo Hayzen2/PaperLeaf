@@ -1079,8 +1079,8 @@ F001 or F002. Relevant browser specs passed locally before the merges: 52 of
 52 for F001 and 72 of 72 for F002.
 
 **F003: Ink Input and Hardware Verification** was completed on 2026-12-29, based on
-automated verification and acceptance by the project owner. Its pull request holds
-the merge commit and the CI results.
+automated verification and acceptance by the project owner. Its pull request,
+[#4](https://github.com/Hayzen2/PaperLeaf/pull/4), holds the merge commit and the CI results.
 
 - **The hardware gate was closed by this acceptance, not by tests.** No physical mouse,
   touchscreen or pen tablet was tested. All input was simulated.
