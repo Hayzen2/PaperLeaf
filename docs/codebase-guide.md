@@ -69,6 +69,13 @@ works, read [architecture.md](architecture.md).
 4. Change the database only by adding a new schema version in
    `src/storage/db.ts`. Never edit a released one.
 
+## Checking a real device
+
+`scripts/hardware-check` serves the production build with a panel that leads a person through a check of a
+mouse, pen tablet or touchscreen. `steps.ts` lists the steps, `judge.ts` decides if one passed, `recorder.ts`
+listens to the input and `server.mjs` stores the results. How to use it is in
+[hardware-check.md](hardware-check.md).
+
 ## Working on the ink renderers
 
 Canvas 2D is the default and the fallback. WebGL is an experiment that is off by default. Why it is built like

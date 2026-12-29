@@ -3,6 +3,8 @@ dist/
 coverage/
 playwright-report/
 test-results/
+# Results of checks with real devices (local only)
+hardware-results/
 .vite/
 *.local
 .env
